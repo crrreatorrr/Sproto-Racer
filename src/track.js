@@ -1217,8 +1217,23 @@ export function createTrack(scene, course = CIRCUITS[0], options = {}) {
       }
     }
     if (course.id === 'track03') {
+      // Each divider occurs only once in its culling tile. Bake the small authored
+      // mesh into the existing road batch to avoid a draw call per visible tile.
+      const divider=makeCircuitProp('divider');
+      const {position,color}=divider.attributes;
+      const tint=new THREE.Color();
       for (const gate of hazards) {
-        trackShape('detail-divider',gate.s,gate.x,gate.height*.5,gate.width,gate.height,gate.depth,0xffffff);
+        const f=frame(gate.s), origin=surface(f,gate.x);
+        origin.y+=gate.height*.5;
+        const matrix=new THREE.Matrix4().makeRotationY(Math.atan2(-f.forward.x,-f.forward.z));
+        matrix.scale(new THREE.Vector3(gate.width,gate.height,gate.depth)).setPosition(origin);
+        const vertices=Array.from({length:position.count},(_,i)=>new THREE.Vector3().fromBufferAttribute(position,i).applyMatrix4(matrix));
+        const indices=divider.index.array;
+        for (let i=0;i<indices.length;i+=3) {
+          const a=indices[i], b=indices[i+1], c=indices[i+2];
+          const faceColor=tint.fromBufferAttribute(color,a).getHex();
+          tri(vertices[a],vertices[b],vertices[c],faceColor);
+        }
         const sides = gate.x === 0 ? [-1, 1] : [-Math.sign(gate.x)];
         for (const side of sides) {
           const from = gate.x + side * (gate.x === 0 ? 1.65 : 0.6);
@@ -1227,6 +1242,7 @@ export function createTrack(scene, course = CIRCUITS[0], options = {}) {
         }
         for (let k = 1; k <= 2; k++) mark(gate.s - k * 4 - 0.48, gate.s - k * 4, gate.x - 1.8, gate.x + 1.8, C.orange, 0.13);
       }
+      divider.dispose();
       for (const i of [1, 2, 4, 5, 7, 8, 10]) {
         const s = at(i, 0.22);
         for (const d of [75, 50, 25]) {

@@ -584,10 +584,13 @@ export function createSimWorld(options = {}) {
     for (let i = 0; i < state.actors.length; i++) {
       const other = state.actors[i];
       if (other === me) continue;
+      // Same order as `standings()`: equal progress (karts side by side on the grid) is
+      // broken by id, so two karts never share a place.
       if (other.finish !== null) {
-        if (me.finish === null || other.finish < me.finish || (other.finish === me.finish && other.id < me.id)) ahead++;
-      } else if (me.finish === null && progressOf(other) >= myS) {
-        ahead++;
+        if (me.finish === null || other.finishUs < me.finishUs || (other.finishUs === me.finishUs && other.id < me.id)) ahead++;
+      } else if (me.finish === null) {
+        const otherS = progressOf(other);
+        if (otherS > myS || (otherS === myS && other.id < me.id)) ahead++;
       }
     }
     return 1 + ahead;

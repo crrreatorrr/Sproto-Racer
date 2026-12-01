@@ -36,6 +36,26 @@ describe('catapult launch after kart contact', () => {
   }
 });
 
+describe('race position ties', () => {
+  // Karts side by side on the grid share a distance; both were counted as behind the
+  // other, so nobody was P1 and the HUD disagreed with the standings.
+  it('gives every kart a distinct place that matches the standings', () => {
+    const world = createSimWorld({
+      courseId: 'track01', seed: 1, finishRule: 'all_humans',
+      seats: [{ kind: 'local', gridIndex: 0 }, { kind: 'remote', gridIndex: 1 }, { kind: 'remote', gridIndex: 2 }],
+    });
+    const places = world.state.actors.map((a) => world.positionOf(a.id));
+    const standings = world.standings();
+    assert.deepEqual([...places].sort(), [1, 2, 3]);
+    for (const row of standings) assert.equal(places[row.seat], row.place);
+  });
+
+  it('does not tie a Test Drive rival alongside', () => {
+    const world = createSimWorld({ courseId: 'track01', mode: 'test', settings: { rivals: 'alongside', sector: 2 } });
+    assert.deepEqual(world.state.actors.map((a) => world.positionOf(a.id)).sort(), [1, 2]);
+  });
+});
+
 describe('sector splits', () => {
   // Reversing over a sector boundary reported a split for a sector that was never driven.
   it('does not report a split when the kart reverses into the previous sector', () => {

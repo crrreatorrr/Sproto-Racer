@@ -80,6 +80,8 @@ export function createSeatView() {
   let sector = -1;
   let splitStart = 0;
   let split = null;
+  // The furthest the kart has been since the countdown ended.
+  let furthest = -Infinity;
   const out = { lap: 1, laps: 3, sector: 0, position: 1, racers: 0, elapsed: 0, countdown: 0, done: false, finish: null, split: null };
 
   return {
@@ -87,6 +89,7 @@ export function createSeatView() {
       sector = -1;
       splitStart = 0;
       split = null;
+      furthest = -Infinity;
     },
     read(world, seat) {
       const state = world.state;
@@ -110,10 +113,15 @@ export function createSeatView() {
       // race starts in sector 0 all the same, and nothing counts before the countdown ends.
       if (sector < 0) sector = test || k.s >= 0 ? section : 0;
       else if (state.countdown === 0 && (test || k.s >= 0) && section !== sector) {
-        split = { sector, seconds: state.elapsed - splitStart, at: state.elapsed };
-        splitStart = state.elapsed;
+        // Only new road finishes a sector: reversing over a boundary, and driving back
+        // over it again, moves the HUD's sector but reports no split.
+        if (raceS >= furthest) {
+          split = { sector, seconds: state.elapsed - splitStart, at: state.elapsed };
+          splitStart = state.elapsed;
+        }
         sector = section;
       }
+      if (state.countdown === 0 && raceS > furthest) furthest = raceS;
       out.sector = sector;
       out.position = world.positionOf(seat);
       out.finish = actor.finish;

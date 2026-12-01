@@ -12,6 +12,40 @@ import { createMatchHost } from '../src/net/match-host.js';
 import { NET_OP } from '../src/net/wire.js';
 import { NET_VERSION, RACER_SIM_VERSION } from '../src/net/protocol.js';
 
+describe('sector splits', () => {
+  // Reversing over a sector boundary reported a split for a sector that was never driven.
+  it('does not report a split when the kart reverses into the previous sector', () => {
+    const runner = createLocalRaceRunner({ courseId: 'track01', mode: 'test', settings: { sector: 3, lap: 1, speed: 'standstill' } });
+    const world = runner.world;
+    const k = runner.localActor.kart;
+    const startSector = runner.hud().sector;
+    const sectionStart = world.track.sections[startSector].start;
+    // Just inside the sector, facing backwards into the previous one.
+    k.s = sectionStart + 1; k.x = 0; k.speed = 0;
+    runner.tick({});
+    const before = runner.hud().split;
+    k.s = sectionStart - 2;
+    runner.tick({});
+    const hud = runner.hud();
+    assert.equal(hud.sector, startSector - 1, 'the HUD follows the kart back');
+    assert.equal(hud.split, before, 'no split for reversing');
+  });
+
+  it('still reports a split when the kart drives forward into the next sector', () => {
+    const view = createSeatView();
+    const runner = createLocalRaceRunner({ courseId: 'track01', mode: 'test', settings: { sector: 3, lap: 1 } });
+    const world = runner.world;
+    const k = runner.localActor.kart;
+    view.read(world, 0);
+    const next = world.track.sections[4].start;
+    k.s = next + 1;
+    world.state.elapsed += 2;
+    const out = view.read(world, 0);
+    assert.equal(out.sector, 4);
+    assert.equal(out.split?.sector, 3);
+  });
+});
+
 describe('Test Drive after the lap counter wraps', () => {
   // The Sky Lane collides with lapOf(s) (clamped to lap 3) but was drawn for the wrapped
   // HUD lap, so after a wrap the drawn obstacles were not the ones that hit the kart.

@@ -406,6 +406,16 @@ function missingRoad(sky,s,length){
   return null;
 }
 
+// The stretch of road between a main lane's catapult line and its missing road.
+function onCatapultPad(sky,s,length){
+  const d=((s%length)+length)%length;
+  for(let i=0;i<sky.lanes.length;i++){
+    const lane=sky.lanes[i];
+    if(!lane.optional && d>=lane.start && d<lane.start+25)return i;
+  }
+  return -1;
+}
+
 function lapBase(kart,road){
   return Math.floor(kart.s/road.length)*road.length;
 }
@@ -711,7 +721,10 @@ export function stepKart(kart, input = {}, road = {}, boost = {}, dt = 1 / 60) {
     kart.trickTime=0;
   }
   if(road.sky && !kart.fall && kart.s>launchS){
-    const lane=catapultCrossed(road.sky,road.length,launchS,launchX,kart.s,kart.x);
+    let lane=catapultCrossed(road.sky,road.length,launchS,launchX,kart.s,kart.x);
+    // A rival's shove moves `s` after this check, so a kart can begin a tick already past a
+    // main lane's catapult line. Moving forward on the pad still launches it.
+    if(lane<0)lane=onCatapultPad(road.sky,launchS,road.length);
     if(lane>=0)startFlight(kart,road,lane);
   }
   if (kart.wallImpact > HARD_WALL_IMPACT) {

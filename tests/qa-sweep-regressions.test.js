@@ -12,6 +12,30 @@ import { createMatchHost } from '../src/net/match-host.js';
 import { NET_OP } from '../src/net/wire.js';
 import { NET_VERSION, RACER_SIM_VERSION } from '../src/net/protocol.js';
 
+describe('catapult launch after kart contact', () => {
+  // A kart shoved over the catapult line by a rival never launched: it rolled on into the
+  // missing road and was rescued at the far end of the lane, skipping the whole flight.
+  for (const courseId of ['track01', 'track02', 'track03']) {
+    it(`launches a kart pushed past the catapult on ${courseId} instead of skipping the lane`, () => {
+      const world = createSimWorld({ courseId, seed: 1, seats: [{ kind: 'local' }, { kind: 'local' }] });
+      world.state.countdown = 0;
+      const lane = world.track.sky.lanes.find((l) => !l.optional);
+      const [a, b] = world.state.actors;
+      b.kart.s = lane.start - 0.3; b.kart.x = 0; b.kart.speed = 0;
+      a.kart.s = lane.start - 2.9; a.kart.x = 0; a.kart.speed = 20;
+      let launched = false;
+      let skipped = false;
+      for (let t = 0; t < 600 && !launched && !skipped; t++) {
+        world.step({ 0: { throttle: t < 2 ? 1 : 0, brake: t < 2 ? 0 : 1 }, 1: { throttle: t < 10 ? 0 : 1 } });
+        if (b.kart.flying) launched = true;
+        if (b.kart.fall) skipped = true;
+      }
+      assert.equal(skipped, false, 'the pushed kart fell into the lane void');
+      assert.equal(launched, true, 'the pushed kart never launched');
+    });
+  }
+});
+
 describe('sector splits', () => {
   // Reversing over a sector boundary reported a split for a sector that was never driven.
   it('does not report a split when the kart reverses into the previous sector', () => {

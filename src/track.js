@@ -5,6 +5,8 @@ import {roadTextureDetail} from './circuit-textures.js';
 import {applySectorPaving,sectorFinishes} from './sector-paving.js';
 import {buildCircuitInstruments} from './circuit-instruments.js';
 import { CIRCUITS } from './circuits.js';
+import { applyRoadBitmap, stageBitmap } from './stage-surfaces.js';
+import { orchidRoadFinish } from './orchid-waterfall.js';
 import { createTrackCore, createTrackSample } from './sim/track-core.js';
 import { createSkyVisuals } from './sky-visuals.js';
 import { createCircuitSkyline } from './circuit-skyline.js';
@@ -17,8 +19,18 @@ import { buildTrackArt as medievalArt } from './track04-art.js';
 import { buildTrackArt as orbitalArt } from './track05-art.js';
 import { buildTrackArt as futureArt } from './track06-art.js';
 
-const themeArt = { track04: medievalArt, track05: orbitalArt, track06: futureArt };
+import { buildTrackArt as harborArt } from './track07-art.js';
+
+import { buildTrackArt as ceibaArt } from './track08-art.js';
+
+import { buildTrackArt as wondersArt } from './track09-art.js';
+import {wonderPaving,wonderRoad,wonderCurb,wonderZone} from './wonders-road.js';
+
+const themeArt = { track04: medievalArt, track05: orbitalArt, track06: futureArt, track07: harborArt, track08: ceibaArt, track09: wondersArt };
 const routeLook = {
+  track09: { style:'wonders', subtitle:'WORLD RALLY', arch:0x706357, accent:0xebc780, edge:0xf5daa6 },
+  track08: { style:'forest', subtitle:'CANOPY FIELD STATION', arch:0x625334, accent:0xe4ba5f, edge:0xecca7f },
+  track07: { style:'quay', subtitle:'BREAKWATER PORT AUTHORITY', arch:0x306766, accent:0xedb956, edge:0xffeed3 },
   track04: { style:'setts', subtitle:'CROWN CIRCUIT', arch:0x5a483b, accent:0xefbf63, edge:0xffd595 },
   track05: { style:'alloy', subtitle:'ORBITAL RACING LEAGUE', arch:0x30466c, accent:0x92eccb, edge:0xb6e3ff },
   track06: { style:'circuit', subtitle:'METROPOLITAN SPEED NETWORK', arch:0x283150, accent:0x41fce4, edge:0x6dfff1 },
@@ -34,6 +46,9 @@ const defaultColors = {
 };
 
 const roadLooks = {
+  track09: { floor:0x8b9474,tarmac:0x66615c,shoulder:0x786d64,curb:0xa26b4e,rails:0xb4aa95,fascia:0x6d6355,dark:0x4f514f,milk:0xf9ebca },
+  track08: { floor:0x426b41,tarmac:0x40434c,shoulder:0x5e5639,curb:0xbf8c40,rails:0x867653,fascia:0x58573f,dark:0x364c3f,milk:0xf7dfae },
+  track07: { floor:0x369d9a,tarmac:0x484957,shoulder:0x615952,curb:0xd83d30,rails:0xb19d79,fascia:0x665f5b,dark:0x324a50,milk:0xffefd4 },
   track01: { floor: 0x8fb198, tarmac: 0x36424d, shoulder: 0x394d51, snow: 0x88aaa1, curb: 0xff6b43, rails: 0xa8cfc6, fascia: 0x244747 },
   track02: { floor: 0xaccee0, tarmac: 0x3f5568, shoulder: 0x607883, snow: 0xddecf5, curb: 0x287caa, rails: 0x8fbfda, fascia: 0x294459, orange: 0xf37b39, foam: 0xcde4ee, mint: 0x74b8ce, steel: 0x456278, milk: 0xeaf4f8 },
   track03: { floor: 0x87917b, tarmac: 0x414753, shoulder: 0x505d66, snow: 0xcbd6de, curb: 0xeeb540, rails: 0x91a5ac, fascia: 0x2a373f, orange: 0xf2a72b, steel: 0x526776, mint: 0x76aea8, milk: 0xf2eddb },
@@ -44,10 +59,10 @@ const roadLooks = {
 
 // Vertex coordinates identify painted road space independent of its world winding.
 // Grain is derivative-filtered so early camera switch/long-distance views do not shimmer.
-function styleRoad(material, finish, id) {
+function styleRoad(material, finish, sections, id) {
   const imageDetail=roadTextureDetail(id,material);
   material.customProgramCacheKey = () => 'sproto-paved-ribbon-hd'+(finish?'--'+finish:'')+(sectorFinishes(id)?'--'+id:'');
-  const overlay = finish === 'setts' ? `
+  const overlay = finish === 'forest' ? orchidRoadFinish(sections) : finish === 'wonders' ? wonderPaving(sections) : finish === 'setts' ? `
     // Larger, hand-laid rectangular setts with mortar, raised bevels and a dusty shoulder.
     float row=floor(q.y/1.60);
     vec2 brick=vec2(q.x/2.48+mod(row,2.)*.5,q.y/1.60);
@@ -258,7 +273,7 @@ export function createTrack(scene, course = CIRCUITS[0], options = {}) {
   const sectorStyles=sectorFinishes(course.id);
   const sceneryAnimations=[];
   let visualsMounted = false;
-  let lastTime = 0;
+  let lastTime = 0, lastPlayerS = 0;
   let extraDisposables = [];
   let skyVisuals = null;
   let lastLap = 1;
@@ -362,6 +377,12 @@ export function createTrack(scene, course = CIRCUITS[0], options = {}) {
     const propMaterial=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.78,metalness:.03});
     const dirt = new THREE.MeshLambertMaterial({ color: C.floor });
     styleGround(dirt);
+    if(course.id==='track08'){
+      const litter=stageBitmap('forest-floor',true);
+      litter.repeat.set(1440,1440);
+      dirt.map=litter;dirt.color.setHex(0xacc49d);
+      dirt.addEventListener('dispose',()=>litter.dispose());
+    }
     const windowMaterial = new THREE.MeshPhongMaterial({shininess:68,specular:0x8eafb8,emissive:0x071420});
     extraDisposables = [...Object.values(geo), solid, dirt, windowMaterial,propMaterial];
 
@@ -430,7 +451,8 @@ export function createTrack(scene, course = CIRCUITS[0], options = {}) {
       const key = tile(pa);
       if (!surfaceTiles.has(key)) surfaceTiles.set(key, { positions: [], colors: [], coords: [], finishes: sectorStyles ? [] : null });
       const { positions, colors, coords, finishes } = surfaceTiles.get(key);
-      const vc = colorValue(color);
+      const baseColor=course.id==='track09'&&color===C.tarmac ? wonderRoad[wonderZone[a.index]] : color;
+      const vc = colorValue(baseColor);
       function vertex(p, f, x) {
         positions.push(p.x, p.y, p.z);
         colors.push(vc.r, vc.g, vc.b);
@@ -550,6 +572,9 @@ export function createTrack(scene, course = CIRCUITS[0], options = {}) {
     const snowBands = [.92, .955, .99, 1.055];
     const precisionPaving=!!theme;
     const routeRail=theme ? {
+      track09: { shoulder:0x9c8a79,line:0xe4cca7,bevel:0xb59d76,inset:0xb49a70,edge:0x8a7f70 },
+      track08: { shoulder:0x8b7945,line:0xd29c48,bevel:0xd29b41,inset:0xa8894b,edge:0x725d3c },
+      track07: { shoulder:0x7e7362,line:0xfcdf9f,bevel:0xbf6247,inset:0xb08a64,edge:0x6c5b54 },
       track04: { shoulder:0x574435, line:0xf1ce86, bevel:0x937357, inset:0xb4693e, edge:0x674f3d },
       track05: { shoulder:0x242f49, line:0xc7e4ff, bevel:0x5b7dab, inset:0xefb664, edge:0x364d72 },
       track06: { shoulder:0x1d2b49, line:0x8ff9e9, bevel:0x327f8f, inset:0xa067d5, edge:0x385b7b },
@@ -592,7 +617,8 @@ export function createTrack(scene, course = CIRCUITS[0], options = {}) {
         }
       }
       if (masked) { a=b; continue; }
-      const curbColor = Math.floor(n / 2) % 2 === 0 ? C.milk : C.curb;
+      const zoneCurb = course.id==='track09' ? wonderCurb[wonderZone[a.index]] : C.curb;
+      const curbColor = Math.floor(n / 2) % 2 === 0 ? C.milk : zoneCurb;
       for (const sign of [-1,1]){
         const open=core.dropAt((n+.5)*segmentLength,sign);
         const edgeColor=open?(n%2?0xffca33:C.ink):curbColor;
@@ -1240,13 +1266,14 @@ export function createTrack(scene, course = CIRCUITS[0], options = {}) {
         mountedSign(s, f.width / 2 + 4.5, 5, 8, 2.7, Math.round(f.center.y) + ' m', 'DECK ELEVATION', C.dark, C.milk);
       }
     }
-    if (course.id === 'track03') {
+    const dividers = hazards.filter(gate => gate.type === 'laneDivider');
+    if (dividers.length) {
       // Each divider occurs only once in its culling tile. Bake the small authored
       // mesh into the existing road batch to avoid a draw call per visible tile.
       const divider=makeCircuitProp('divider');
       const {position,color}=divider.attributes;
       const tint=new THREE.Color();
-      for (const gate of hazards) {
+      for (const gate of dividers) {
         const f=frame(gate.s), origin=surface(f,gate.x);
         origin.y+=gate.height*.5;
         const matrix=new THREE.Matrix4().makeRotationY(Math.atan2(-f.forward.x,-f.forward.z));
@@ -1267,6 +1294,8 @@ export function createTrack(scene, course = CIRCUITS[0], options = {}) {
         for (let k = 1; k <= 2; k++) mark(gate.s - k * 4 - 0.48, gate.s - k * 4, gate.x - 1.8, gate.x + 1.8, C.orange, 0.13);
       }
       divider.dispose();
+    }
+    if (course.id === 'track03') {
       for (const i of [1, 2, 4, 5, 7, 8, 10]) {
         const s = at(i, 0.22);
         for (const d of [75, 50, 25]) {
@@ -1404,11 +1433,18 @@ export function createTrack(scene, course = CIRCUITS[0], options = {}) {
     if (pickupMesh.boundingSphere) pickupMesh.boundingSphere.radius += 3.5;
     trackGroup.add(pickupMesh);
 
-    if (!externalSkyline && course.id !== 'track05' && course.id !== 'track06') trackGroup.add(createCircuitSkyline(course.id));
+    if (!externalSkyline && (!themeArt[course.id] || course.id === 'track04')) trackGroup.add(createCircuitSkyline(course.id));
     const instruments=buildCircuitInstruments(core,sceneryAnimations);
     if(instruments)trackGroup.add(instruments);
     const bespoke=themeArt[course.id]?.(core,sceneryAnimations);
-    if(bespoke) trackGroup.add(bespoke);
+    if(bespoke) {
+      trackGroup.add(bespoke);
+      // Discover stage-owned animation once. The fixed-step render bridge
+      // already handles lazy mounting, pause, restart, and catch-up frames.
+      bespoke.traverse(object=>{
+        if(typeof object.userData.animateScenery==='function')sceneryAnimations.push(object.userData.animateScenery);
+      });
+    }
     const cabins=mountainCabinSites(core);
     const reservedSites=cabins.map(site=>({...site,radius:Math.max(19,site.radius)}));
     const biome=buildCircuitBiome(core,{reservedSites});
@@ -1502,7 +1538,8 @@ export function createTrack(scene, course = CIRCUITS[0], options = {}) {
       }
     } // Winter scenery and mountains are mounted by the biome layer.
     const pavementMaterial = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, flatShading: true });
-    styleRoad(pavementMaterial,theme?.style,course.id);
+    styleRoad(pavementMaterial,theme?.style,sections,course.id);
+    applyRoadBitmap(pavementMaterial,course.id);
     extraDisposables.push(pavementMaterial);
     for (const { positions, colors, coords, finishes } of surfaceTiles.values()) {
       const g=new THREE.BufferGeometry();
@@ -1531,7 +1568,7 @@ export function createTrack(scene, course = CIRCUITS[0], options = {}) {
     }
 
     pickupUniforms.uTime.value = lastTime;
-    for(const animate of sceneryAnimations)animate(lastTime);
+    for(const animate of sceneryAnimations)animate(lastTime,lastPlayerS);
     syncFixtureVisuals(lastTime);
     syncPickups(false);
     skyVisuals = createSkyVisuals(trackGroup, core);
@@ -1548,6 +1585,7 @@ export function createTrack(scene, course = CIRCUITS[0], options = {}) {
   // render instead, so moving scenery is repositioned once per frame however many steps ran.
   function update(time = 0, dt = 0, playerS = 0, lap = 1) {
     lastTime = time;
+    lastPlayerS = playerS;
     lastLap = viewLap ?? lap;
     core.update(time, dt, playerS, lap);
     if (!visualsMounted) return;
@@ -1558,7 +1596,7 @@ export function createTrack(scene, course = CIRCUITS[0], options = {}) {
   function syncVisuals() {
     visualsStale = false;
     pickupUniforms.uTime.value = lastTime;
-    for(const animate of sceneryAnimations)animate(lastTime);
+    for(const animate of sceneryAnimations)animate(lastTime,lastPlayerS);
     syncFixtureVisuals(lastTime);
     syncPickups(false);
     skyVisuals?.update(lastTime, lastLap);
@@ -1568,7 +1606,12 @@ export function createTrack(scene, course = CIRCUITS[0], options = {}) {
     visualsPerFrame = !!on;
   }
 
-  function drawVisuals() {
+  function drawVisuals(viewerS) {
+    // District scenery follows the local camera even if another racer leads.
+    if(course.id==='track09' && Number.isFinite(viewerS) && viewerS!==lastPlayerS){
+      lastPlayerS=viewerS;
+      visualsStale=true;
+    }
     if (visualsMounted && visualsStale) syncVisuals();
   }
 
@@ -1587,6 +1630,7 @@ export function createTrack(scene, course = CIRCUITS[0], options = {}) {
 
   function reset() {
     lastTime = 0;
+    lastPlayerS = 0;
     viewLap = null;
     visualsStale = false;
     core.reset();

@@ -32,12 +32,15 @@ test('lap three opens the central passage while the dock supports remain solid',
   const post=drive(CIRCUITS[0],'dockPost',0,3);
   assert.ok(post.hit);
 });
-test('Switchback Summit dividers stop a direct impact and leave the adjacent line clear',()=>{
-  const blocked=drive(CIRCUITS[2],'laneDivider');
-  assert.ok(blocked.hit && blocked.k.s<blocked.station);
-  const beside=drive(CIRCUITS[2],'laneDivider',6);
-  assert.ok(!beside.hit && beside.k.s>beside.station+4);
-});
+for (const course of CIRCUITS.filter(course => course.gates?.length)) {
+  test(course.name+' dividers stop a direct impact and leave the adjacent line clear',()=>{
+    const blocked=drive(course,'laneDivider');
+    assert.ok(blocked.hit && blocked.k.s<blocked.station);
+    const towardCentre = course.gates[0][2] > 0 ? -6 : 6;
+    const beside=drive(course,'laneDivider',towardCentre);
+    assert.ok(!beside.hit && beside.k.s>beside.station+4);
+  });
+}
 test('a switch bridge upright is solid while the adjacent deck remains driveable',()=>{
   const post=drive(CIRCUITS[0],'bridgePost');
   assert.ok(post.hit);

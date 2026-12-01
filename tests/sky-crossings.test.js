@@ -4,7 +4,7 @@ import {CIRCUITS,createTrackCore} from '../src/sim/track-core.js';
 import {partPose,sweepObstacles} from '../src/sim/sky.js';
 
 test('each main lane has a readable, avoidable timed crossing and unchanged optional gates',()=>{
- const types={track01:'plane',track02:'birds',track03:'satellite',track04:'birds',track05:'satellite',track06:'plane'};
+ const types={track01:'plane',track02:'birds',track03:'satellite',track04:'birds',track05:'satellite',track06:'plane',track07:'birds',track08:'birds',track09:'plane'};
  for(const course of CIRCUITS){
   const track=createTrackCore(course), expected=types[course.id];
   const lane=track.sky.lanes.find(l=>!l.optional);

@@ -4,8 +4,8 @@ import {CIRCUITS} from '../src/circuits.js';
 import {createTrack} from '../src/track.js';
 import {sectorFinishes} from '../src/sector-paving.js';
 
-const finished=new Set(['track01','track02','track03','track04','track05','track06']);
-it.each(CIRCUITS)('scopes paving and animated scenery to the finished courses ($id)',course=>{
+const stationCourses=new Set(['track01','track02','track03','track04','track05','track06']);
+it.each(CIRCUITS)('maps rail trim and scopes sector paving and animated stations ($id)',course=>{
   const scene=new Scene();
   const track=createTrack(scene,course,{deferVisuals:true});
   track.update(8,1/60);
@@ -13,17 +13,18 @@ it.each(CIRCUITS)('scopes paving and animated scenery to the finished courses ($
   const road=track.trackGroup.getObjectByName('pavedCircuit');
   const stations=track.trackGroup.children.find(o=>o.name.endsWith(' stations'));
   try{
-    if(!finished.has(course.id)){
+    const hasStations=stationCourses.has(course.id);
+    if(!hasStations){
       expect(sectorFinishes(course.id)).toBeUndefined();
       expect(road.geometry.getAttribute('aSectorPaving')).toBeUndefined();
       expect(stations).toBeUndefined();
-      return;
-    }
-    expect(stations.children.length).toBeGreaterThanOrEqual(4);
+    } else expect(stations.children.length).toBeGreaterThanOrEqual(4);
+    const rows=course.id==='track09'?7:1;
+    const sampledRows=new Set();
     let low=0,high=0,railFaces=0,invalidRail=false;
     for(const tile of track.trackGroup.children.filter(o=>o.name==='pavedCircuit')){
       const paving=tile.geometry.getAttribute('aSectorPaving');
-      expect(paving.count).toBe(tile.geometry.getAttribute('position').count);
+      if(hasStations)expect(paving.count).toBe(tile.geometry.getAttribute('position').count);
       // At the finish line the U coordinate must keep advancing through the
       // final triangle; wrapping to zero there stretches an entire lap onto it.
       const uv=tile.geometry.getAttribute('aPavement').array;
@@ -31,17 +32,23 @@ it.each(CIRCUITS)('scopes paving and animated scenery to the finished courses ($
         if(uv[i+2]!==-2)continue;
         railFaces++;
         const u=[uv[i],uv[i+3],uv[i+6]],v=[uv[i+1],uv[i+4],uv[i+7]];
+        const row=Math.floor(v[0]*rows);
+        sampledRows.add(row);
+        if(v.some(height=>Math.floor(height*rows)!==row))invalidRail=true;
         if(uv[i+5]!==-2||uv[i+8]!==-2||!(Math.max(...u)-Math.min(...u)<1)||
            !(Math.min(...v)>=0&&Math.max(...v)<=1))invalidRail=true;
       }
+      if(!hasStations)continue;
       const values=paving.array;
       for(let i=0;i<values.length;i+=2){
         low=Math.min(low,values[i]);high=Math.max(high,values[i]);
       }
     }
-    expect([low,high]).toEqual([-127,127]);
+    expect([...sampledRows].sort()).toEqual(Array.from({length:rows},(_,i)=>i));
     expect(railFaces).toBeGreaterThan(100);
     expect(invalidRail).toBe(false);
+    if(!hasStations)return;
+    expect([low,high]).toEqual([-127,127]);
     for(const station of stations.children){
       expect(track.sky.laneAt(station.userData.station)).toBe(-1);
       const pose=track.sample(station.userData.station);

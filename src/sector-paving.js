@@ -108,11 +108,15 @@ export function applySectorPaving(shader,id,imageDetail) {
     ${imageDetail.fragment}
   }
   if(vPavement.z>.001)`);
+  applySurfaceRelief(shader,imageDetail.railFragment);
+}
+
+export function applySurfaceRelief(shader,railFragment) {
   shader.fragmentShader=shader.fragmentShader
     .replace('#include <color_fragment>',`#include <color_fragment>
       float surfaceRelief=0.;
       vec3 railEmission=vec3(0.);
-      ${imageDetail.railFragment}`)
+      ${railFragment}`)
     .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
       // Screen-space bump from the two material layers. The variation follows
       // the track on banked turns and the metal folds on either rail face.

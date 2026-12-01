@@ -4,7 +4,7 @@ import {roadTextureDetail} from './circuit-textures.js';
 import {applySectorPaving,sectorFinishes} from './sector-paving.js';
 import {buildCircuitInstruments} from './circuit-instruments.js';
 import { CIRCUITS } from './circuits.js';
-import { applyRoadBitmap, stageBitmap } from './stage-surfaces.js';
+import { applyRoadBitmap, hasStageRoad, stageBitmap } from './stage-surfaces.js';
 import { orchidRoadFinish } from './orchid-waterfall.js';
 import { createTrackCore, createTrackSample } from './sim/track-core.js';
 import { createSkyVisuals } from './sky-visuals.js';
@@ -543,6 +543,7 @@ export function createTrack(scene, course = CIRCUITS[0], options = {}) {
     }
     // An even repeat count closes the mirrored trim exactly at the lap seam.
     const railRepeatsPerMetre = 2 * Math.round(length / 14) / length;
+    const texturedRail=sectorStyles || hasStageRoad(course.id);
     const tallRailV = [.02,.31,.53,.80,.93,.99,.07];
     const lowRailV = [.02,.39,.93,.99,.42,.02];
     function railSegment(a, b, side, tall) {
@@ -553,9 +554,12 @@ export function createTrack(scene, course = CIRCUITS[0], options = {}) {
       const ends = (f) => profile.map(([x,y]) => lp(f, side * (f.width * .5 - x), y));
       const left = ends(a), right = ends(b);
       const v=tall?tallRailV:lowRailV;
-      const uvAt=distance=>v.map(height=>[distance*railRepeatsPerMetre+(side<0?.5:0),height]);
-      const leftUV=sectorStyles&&uvAt(a.distance);
-      const rightUV=sectorStyles&&uvAt(b.distance<a.distance?length:b.distance);
+      // Both ends use the starting district so a boundary never stretches a
+      // single triangle across atlas rows. Insets protect the trim at distance.
+      const heights=course.id==='track09' ? v.map(h=>(6-wonderZone[a.index]+.025+.95*h)/7) : v;
+      const uvAt=distance=>heights.map(height=>[distance*railRepeatsPerMetre+(side<0?.5:0),height]);
+      const leftUV=texturedRail&&uvAt(a.distance);
+      const rightUV=texturedRail&&uvAt(b.distance<a.distance?length:b.distance);
       for (let i=0; i<profile.length-1; i++) {
         const color = i === profile.length-3 ? C.milk : i % 3 === 0 ? C.steel : a.index === 3 && original ? C.mint : C.rails;
         if(!leftUV){quad(left[i],right[i],right[i+1],left[i+1],color);continue;}

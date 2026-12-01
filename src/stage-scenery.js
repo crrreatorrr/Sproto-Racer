@@ -91,7 +91,7 @@ export function scenery(core, name, surfaceMaterial) {
   }
   function flush(target,buckets){
     for(const [key,bin] of buckets){
-      const tile=new T.Mesh(geometry(bin),material);tile.name=target.name+' / '+key;target.add(tile);
+      const tile=new T.Mesh(geometry(bin),material);tile.userData.sceneryBlocker=true;tile.name=target.name+' / '+key;target.add(tile);
     }
   }
   function standalone(label,build){
@@ -107,7 +107,7 @@ export function scenery(core, name, surfaceMaterial) {
     if(pieces.length){
       const vertices=pieces.reduce((total,bin)=>total+bin.position.length/3,0);
       const props=new T.BatchedMesh(pieces.length,vertices,0,material);
-      props.sortObjects=false;
+      props.sortObjects=false;props.userData.sceneryParcels=true;props.userData.sceneryBlocker=true;
       for(const bin of pieces){
         const g=geometry(bin);props.addInstance(props.addGeometry(g));g.dispose();
       }

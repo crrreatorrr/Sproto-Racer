@@ -1,3 +1,4 @@
+import {sceneryShadowLayer} from './scenery-occlusion.js';
 import * as THREE from 'three';
 import {wonderZone} from './wonders-road.js';
 
@@ -50,6 +51,7 @@ export function createCircuitLighting(world,renderer,{enabled=true}={}){
  }
  sun.castShadow=active;
  const film=sun.shadow;
+ film.camera.layers.enable(sceneryShadowLayer);
  const size=Math.min(2048,renderer.capabilities?.maxTextureSize??2048);
  film.mapSize.set(size,size);
  film.radius=2.2;

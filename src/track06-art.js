@@ -346,6 +346,7 @@ export function buildTrackArt(core) {
   const materials={signal,alloy,solid};
   for(const [mode,cells] of Object.entries(pieces)){
     const mesh=batchScenery(cells,materials[mode]);
+    mesh.userData.sceneryBlocker=mode!=='signal';
     mesh.name=mode==='signal'?'Neon district lights':'Neon district structures';
     group.add(mesh);
   }

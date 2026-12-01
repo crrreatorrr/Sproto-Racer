@@ -160,7 +160,7 @@ function regolith(){
     g.setAttribute('color',sceneryColors(colors));g.setIndex(indices);g.computeBoundingSphere();
     tiles.push(g);
   }
-  const terrain=batchScenery(tiles,mat);terrain.name='Regolith and basin floor';
+  const terrain=batchScenery(tiles,mat);terrain.userData.sceneryBlocker=true;terrain.name='Regolith and basin floor';
   return terrain;
 }
 
@@ -183,7 +183,8 @@ function installation(core){
     dish:new T.LatheGeometry([[0,0],[.19,.023],[.50,.110],[.79,.237],[1,.389],[.979,.365],[.76,.211],[.48,.082],[.14,-.013],[0,-.019]].map(x=>new T.Vector2(...x)),22),
   };
   function stock(name,x,y,z,w,h,d,c,rx=0,ry=0,rz=0,glow=false){
-    const key=(glow?'e':'p')+Math.floor(x/80)+':'+Math.floor(z/80);
+    const span=glow?12:40;
+    const key=(glow?'e':'p')+Math.floor(x/span)+':'+Math.floor(z/span);
     if(!records.has(key))records.set(key,[]);
     if(rx?.isQuaternion)q.copy(rx);else q.setFromEuler(rotation.set(rx,ry,rz,'YXZ'));
     const matrix=new T.Matrix4().compose(p.set(x,y,z),q,scale.set(w,h,d));
@@ -400,6 +401,7 @@ function installation(core){
   }
   for(const [key,material] of [['e',glow],['p',solid]]){
     const mesh=batchScenery(pieces[key],material);
+    mesh.userData.sceneryBlocker=key==='p';
     mesh.name=key==='e'?'Installation lights':'Installation structures';root.add(mesh);
   }
   Object.values(unit).forEach(g=>g.dispose());

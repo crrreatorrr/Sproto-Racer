@@ -329,10 +329,11 @@ function abbey(p,r){
   box(p,x,0,8.26,1.43,.34,1.2,C.mortar);
  }
 }
-function mill(p,water=false){
+function mill(p,water,movingPainter){
  if(water){
   guildHouse(p.sub(-4.2,0,-1.6,.1),8.9,9.3,7.7,2);
-  const q=p.sub(3.1,0,3.1);
+  const q=movingPainter(3.1,3.9,3.1,.32,'Mill waterwheel').sub(0,-3.9,0);
+  const footing=p.sub(3.1,0,3.1);
   const n=16,r=3.7,y=3.9;
   for(let i=0;i<n;i++){
    const a=i/n*TAU,b=(i+1)/n*TAU;
@@ -346,8 +347,8 @@ function mill(p,water=false){
   }
   rod(q,0,y,-.58,0,0,1.2,.36,0x736853,.31,9);
   for(const x of [-1.12,1.12]){
-   box(q,x,0,.0,.23,2.72,1.38,C.stone[2]);
-   box(q,x,2.48,0,.45,.17,1.55,C.stone[3]);
+   box(footing,x,0,.0,.23,2.72,1.38,C.stone[2]);
+   box(footing,x,2.48,0,.45,.17,1.55,C.stone[3]);
   }
   for(let i=0;i<n;i++){
    const a=i/n*TAU,b=(i+1)/n*TAU;
@@ -357,15 +358,16 @@ function mill(p,water=false){
  }else{
   castleTower(p.sub(0,0,-.9),3.4,13,1);
   roof(p.sub(0,0,-.9),7.85,13.75,7.64,3.8,C.roof,.12);
-  const P=(a,r,z)=>p.a(Math.cos(a)*r,11.14+Math.sin(a)*r,z);
+  const sails=movingPainter(0,11.14,3.55,-.22,'Canvas mill sails');
+  const P=(a,r,z)=>sails.a(Math.cos(a)*r,Math.sin(a)*r,z-3.55);
   for(let i=0;i<4;i++){
    const a=i*TAU/4+.56;
-   p.quad(P(a-.055,.56,3.53),P(a-.055,6.38,3.56),P(a+.055,6.36,3.63),P(a+.055,.56,3.57),C.timber);
-   p.quad(P(a+.035,2.1,3.56),P(a+.035,6.38,3.56),P(a+.27,6.38,3.57),P(a+.55,2.63,3.56),0xe2c395);
+   sails.quad(P(a-.055,.56,3.53),P(a-.055,6.38,3.56),P(a+.055,6.36,3.63),P(a+.055,.56,3.57),C.timber);
+   sails.quad(P(a+.035,2.1,3.56),P(a+.035,6.38,3.56),P(a+.27,6.38,3.57),P(a+.55,2.63,3.56),0xe2c395);
    for(let m=0;m<4;m++){
     const t=2.56+m*.87;
-    p.quad(P(a+.03,t,3.59),P(a+.03,t+.13,3.59),P(a+.33,t+.13,3.59),P(a+.34,t,3.59),0x957654);
-    if(m%2===0)p.quad(P(a+.06,t,3.635),P(a+.10,t,3.635),P(a+.10,t+.70,3.635),P(a+.06,t+.70,3.635),0xe5c997);
+    sails.quad(P(a+.03,t,3.59),P(a+.03,t+.13,3.59),P(a+.33,t+.13,3.59),P(a+.34,t,3.59),0x957654);
+    if(m%2===0)sails.quad(P(a+.06,t,3.635),P(a+.10,t,3.635),P(a+.10,t+.70,3.635),P(a+.06,t+.70,3.635),0xe5c997);
    }
   }
   rod(p,0,11.14,3.52,0,0,.37,.29,C.oak,.23,8);
@@ -484,18 +486,19 @@ const SETS=[
  [4,.38,-1,'Upper gargoyle watchtower ruins',21,ridgeRuins],
  [5,.32,1,'Rampart waystation',20,bridgeOutpost],
  [6,.51,-1,'Stone nave and cloister arch',21,abbey],
- [7,.42,1,'Meadow windmill',13,(p)=>mill(p,false)],
- [8,.57,-1,'Watermill and timber wheel',16,(p)=>mill(p,true)],
+ [7,.42,1,'Meadow windmill',13,(p,r,pivot)=>mill(p,false,pivot)],
+ [8,.57,-1,'Watermill and timber wheel',16,(p,r,pivot)=>mill(p,true,pivot)],
  [9,.36,1,'Riverside tithe hamlet',24,village],
- [10,.50,-1,'Orchard farmhouse and mill',14,(p)=>mill(p,false)],
+ [10,.50,-1,'Orchard farmhouse and mill',14,(p,r,pivot)=>mill(p,false,pivot)],
  [11,.38,-1,'King’s Road gate towers',23,ridgeRuins],
 ];
-/** Static visuals only. Normal trackGroup traversal owns and disposes all meshes. */
-export function buildTrackArt(core){
+/** Normal trackGroup traversal owns the stonework and articulated mill parts. */
+export function buildTrackArt(core,animations=[]){
  if(core.id!=='track04')return null;
  const group=new T.Group();
  group.name='Crown & Cloister · castle, abbey, village and gorge';
  const b=createBatch(group),guard=clearance(core),r=rng(0xa340fbd2);
+ const movingParts=[];
  const stats={landmarks:[],woods:0,terrain:0,riverPools:0};
  for(const [index,t,side,label,extent,build] of SETS){
   const {start,end}=core.sections[index],s0=mix(start,end,t);
@@ -514,7 +517,16 @@ export function buildTrackArt(core){
       const rocks=index>=3&&index<=5;
       hill(plinth,level-GROUND+.45,extent*.90,extent*.83,rocks?C.cliff:C.turf,r,true);
      }
-     build(top,r);
+     function movingPainter(x,y,z,speed,name){
+      const mount=new T.Group(), wheel=new T.Group();
+      mount.position.fromArray(top.a(x,y,z));mount.rotation.y=-yaw;
+      wheel.name=name;mount.add(wheel);group.add(mount);
+      const moving=createBatch(wheel);
+      animations.push(time=>{wheel.rotation.z=time*speed;});
+      movingParts.push(moving);
+      return moving.painter([0,0,0]);
+     }
+     build(top,r,movingPainter);
      // Cloth pennants frame the approach but leave the facade readable.
      for(const x of [-extent*.48,extent*.48])
       flag(top.sub(x,0,Math.min(6,extent*.32)),0,4.1,0,C.thread[(index+Math.sign(x)+4)%4]);
@@ -573,5 +585,6 @@ export function buildTrackArt(core){
  }
  group.userData.medievalStats=stats;
  b.finish();
+ for(const part of movingParts)part.finish();
  return group;
 }

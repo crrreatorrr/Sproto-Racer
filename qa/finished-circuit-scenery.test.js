@@ -1,0 +1,71 @@
+import {expect,it} from 'vitest';
+import {Scene} from 'three';
+import {CIRCUITS} from '../src/circuits.js';
+import {createTrack} from '../src/track.js';
+import {sectorFinishes} from '../src/sector-paving.js';
+
+const finished=new Set(['track01','track02','track03','track04','track05','track06']);
+it.each(CIRCUITS)('scopes paving and animated scenery to the finished courses ($id)',course=>{
+  const scene=new Scene();
+  const track=createTrack(scene,course,{deferVisuals:true});
+  track.update(8,1/60);
+  track.mountVisuals();
+  const road=track.trackGroup.getObjectByName('pavedCircuit');
+  const stations=track.trackGroup.children.find(o=>o.name.endsWith(' stations'));
+  try{
+    if(!finished.has(course.id)){
+      expect(sectorFinishes(course.id)).toBeUndefined();
+      expect(road.geometry.getAttribute('aSectorPaving')).toBeUndefined();
+      expect(stations).toBeUndefined();
+      return;
+    }
+    expect(stations.children.length).toBeGreaterThanOrEqual(4);
+    let low=0,high=0,railFaces=0,invalidRail=false;
+    for(const tile of track.trackGroup.children.filter(o=>o.name==='pavedCircuit')){
+      const paving=tile.geometry.getAttribute('aSectorPaving');
+      expect(paving.count).toBe(tile.geometry.getAttribute('position').count);
+      // At the finish line the U coordinate must keep advancing through the
+      // final triangle; wrapping to zero there stretches an entire lap onto it.
+      const uv=tile.geometry.getAttribute('aPavement').array;
+      for(let i=0;i<uv.length;i+=9){
+        if(uv[i+2]!==-2)continue;
+        railFaces++;
+        const u=[uv[i],uv[i+3],uv[i+6]],v=[uv[i+1],uv[i+4],uv[i+7]];
+        if(uv[i+5]!==-2||uv[i+8]!==-2||!(Math.max(...u)-Math.min(...u)<1)||
+           !(Math.min(...v)>=0&&Math.max(...v)<=1))invalidRail=true;
+      }
+      const values=paving.array;
+      for(let i=0;i<values.length;i+=2){
+        low=Math.min(low,values[i]);high=Math.max(high,values[i]);
+      }
+    }
+    expect([low,high]).toEqual([-127,127]);
+    expect(railFaces).toBeGreaterThan(100);
+    expect(invalidRail).toBe(false);
+    for(const station of stations.children){
+      expect(track.sky.laneAt(station.userData.station)).toBe(-1);
+      const pose=track.sample(station.userData.station);
+      expect(Math.hypot(station.position.x-pose.position.x,station.position.z-pose.position.z))
+        .toBeGreaterThan(pose.width/2+2);
+    }
+    const head=stations.children[0].children.find(o=>o.children.some(l=>l.isSprite));
+    const motion=()=>[...head.quaternion.toArray(),head.position.y];
+    track.reset();const start=motion();
+    track.setVisualsPerFrame(true);
+    track.update(4,1/60);
+    expect(motion()).toEqual(start);
+    track.drawVisuals();expect(motion()).not.toEqual(start);
+    track.reset();expect(motion()).toEqual(start);
+    const landmark=track.trackGroup.getObjectByName(course.id==='track04'?'Mill waterwheel':'Transit Mile shuttle');
+    if(course.id==='track04'||course.id==='track06'){
+      expect(landmark).toBeTruthy();
+      landmark.updateMatrix();const initial=landmark.matrix.clone();
+      track.update(5,1/60);track.drawVisuals();landmark.updateMatrix();
+      expect(landmark.matrix.equals(initial)).toBe(false);
+      track.reset();landmark.updateMatrix();expect(landmark.matrix.equals(initial)).toBe(true);
+    }
+  }finally{
+    track.dispose();
+  }
+  expect(scene.children).toHaveLength(0);
+},15000);

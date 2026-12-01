@@ -1,6 +1,9 @@
 import { sceneryColors } from './environment-color.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import {roadTextureDetail} from './circuit-textures.js';
+import {applySectorPaving,sectorFinishes} from './sector-paving.js';
+import {buildCircuitInstruments} from './circuit-instruments.js';
 import { CIRCUITS } from './circuits.js';
 import { createTrackCore, createTrackSample } from './sim/track-core.js';
 import { createSkyVisuals } from './sky-visuals.js';
@@ -41,8 +44,9 @@ const roadLooks = {
 
 // Vertex coordinates identify painted road space independent of its world winding.
 // Grain is derivative-filtered so early camera switch/long-distance views do not shimmer.
-function styleRoad(material, finish, aggregateMap) {
-  material.customProgramCacheKey = () => 'sproto-paved-ribbon-hd'+(finish?'--'+finish:'');
+function styleRoad(material, finish, id) {
+  const imageDetail=roadTextureDetail(id,material);
+  material.customProgramCacheKey = () => 'sproto-paved-ribbon-hd'+(finish?'--'+finish:'')+(sectorFinishes(id)?'--'+id:'');
   const overlay = finish === 'setts' ? `
     // Larger, hand-laid rectangular setts with mortar, raised bevels and a dusty shoulder.
     float row=floor(q.y/1.60);
@@ -86,12 +90,10 @@ function styleRoad(material, finish, aggregateMap) {
     tar+=vec3(.043,.039,.073)*pad;
   ` : '';
   material.onBeforeCompile = (shader) => {
-    shader.uniforms.uAggregate = { value: aggregateMap };
     shader.vertexShader = 'attribute vec3 aPavement; varying vec3 vPavement;\n' + shader.vertexShader.replace(
       '#include <begin_vertex>', '#include <begin_vertex>\n vPavement = aPavement;'
     );
     shader.fragmentShader = `
-      uniform sampler2D uAggregate;
       varying vec3 vPavement;
       float roadHash(vec2 q) { vec3 v=fract(vec3(q.xyx)*.1031); v+=dot(v,v.yzx+33.33); return fract((v.x+v.y)*v.z); }
       float roadNoise(vec2 p) {
@@ -104,7 +106,7 @@ function styleRoad(material, finish, aggregateMap) {
         vec2 q=vPavement.xy;
         float lod=max(length(dFdx(q)),length(dFdy(q)));
         float detail=1.-smoothstep(.055,.30,lod);
-        float aggregate=(texture2D(uAggregate, q/3.2).r-.5)*detail;
+        float aggregate=(roadNoise(q*13.)-.5)*detail;
         float macro=roadNoise(q*vec2(.31,.045));
         float weather=roadNoise(q*vec2(1.14,.17));
         float wander=sin(q.y*.043)*.88+sin(q.y*.015)*1.37;
@@ -116,7 +118,7 @@ function styleRoad(material, finish, aggregateMap) {
         float seamY=abs(fract(q.y/22.6+.5+q.x*.002+macro*.009)-.5)*22.6;
         float groove=1.-smoothstep(.035,.089+lod*.14,min(seamX,seamY));
         float joints=groove*.068*(1.-smoothstep(.25,.88,lod));
-        vec3 tar=diffuseColor.rgb*(.93+macro*.12+weather*.08+aggregate*.80-polishedRuts-joints);
+        vec3 tar=diffuseColor.rgb*(.93+macro*.12+weather*.08+aggregate*.23-polishedRuts-joints);
         tar+=vec3(.010,.014,.014)*shoulders*weather;
         ${overlay}
         if(vPavement.z>.001) {
@@ -141,6 +143,7 @@ function styleRoad(material, finish, aggregateMap) {
       #include <opaque_fragment>
     `);
 
+    applySectorPaving(shader,id,imageDetail);
   };
 }
 
@@ -252,6 +255,8 @@ export function createTrack(scene, course = CIRCUITS[0], options = {}) {
   trackGroup.name = course.name;
   scene.add(trackGroup);
 
+  const sectorStyles=sectorFinishes(course.id);
+  const sceneryAnimations=[];
   let visualsMounted = false;
   let lastTime = 0;
   let extraDisposables = [];
@@ -331,6 +336,9 @@ export function createTrack(scene, course = CIRCUITS[0], options = {}) {
         u: frameScratch.u,
         distance: frameScratch.distance,
         grade: frameScratch.grade,
+        finish: sectorStyles ? Math.round(127*sectorStyles[frameScratch.index] * THREE.MathUtils.smoothstep(
+          Math.min(frameScratch.distance-sections[frameScratch.index].start,
+            sections[frameScratch.index].end-frameScratch.distance),0,12)) : 0,
       };
     }
 
@@ -420,8 +428,8 @@ export function createTrack(scene, course = CIRCUITS[0], options = {}) {
       if (roadGone(a.distance) && roadGone(b.distance)) return;
       const pa = surface(a, x1), pb = surface(a, x2), pc = surface(b, x4), pd = surface(b, x3);
       const key = tile(pa);
-      if (!surfaceTiles.has(key)) surfaceTiles.set(key, { positions: [], colors: [], coords: [] });
-      const { positions, colors, coords } = surfaceTiles.get(key);
+      if (!surfaceTiles.has(key)) surfaceTiles.set(key, { positions: [], colors: [], coords: [], finishes: sectorStyles ? [] : null });
+      const { positions, colors, coords, finishes } = surfaceTiles.get(key);
       const vc = colorValue(color);
       function vertex(p, f, x) {
         positions.push(p.x, p.y, p.z);
@@ -438,6 +446,7 @@ export function createTrack(scene, course = CIRCUITS[0], options = {}) {
             (patch.width == null ? 1 : THREE.MathUtils.smoothstep(lateral, 0, 1.1)));
         }
         coords.push(x, ds, glaze);
+        if(finishes)finishes.push(f.finish,Math.round(254*x/f.width));
       }
       vertex(pa,a,x1); vertex(pb,a,x2); vertex(pc,b,x4);
       vertex(pa,a,x1); vertex(pc,b,x4); vertex(pd,b,x3);
@@ -470,13 +479,18 @@ export function createTrack(scene, course = CIRCUITS[0], options = {}) {
       if (!colorCache.has(n)) colorCache.set(n, new THREE.Color(n));
       return colorCache.get(n);
     }
-    function tri(a, b, c, color) {
+    function tri(a, b, c, color, uvA, uvB, uvC) {
       const key = tile(a);
-      if (!surfaceTiles.has(key)) surfaceTiles.set(key, { positions: [], colors: [], coords: [] });
-      const { positions, colors, coords } = surfaceTiles.get(key);
+      if (!surfaceTiles.has(key)) surfaceTiles.set(key, { positions: [], colors: [], coords: [], finishes: sectorStyles ? [] : null });
+      const { positions, colors, coords, finishes } = surfaceTiles.get(key);
       positions.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
+      if(finishes)finishes.push(0,0,0,0,0,0);
       const v = colorValue(color);
-      for (let i = 0; i < 3; i++){ colors.push(v.r, v.g, v.b); coords.push(0,0,-1); }
+      for (let i = 0; i < 3; i++) colors.push(v.r, v.g, v.b);
+      // Road coordinates use nonnegative glaze. -1 is plain paint or scenery,
+      // -2 is a rail with longitudinal / cross-profile texture coordinates.
+      if(uvA) coords.push(uvA[0],uvA[1],-2,uvB[0],uvB[1],-2,uvC[0],uvC[1],-2);
+      else coords.push(0,0,-1,0,0,-1,0,0,-1);
     }
     function quad(a, b, c, d, color) {
       tri(a, b, c, color);
@@ -506,6 +520,10 @@ export function createTrack(scene, course = CIRCUITS[0], options = {}) {
     function hasGuardrail(f) {
       return (original && f.index === 3) || f.center.y > 22 || f.distance < 185 || f.distance > length - 115 || Math.abs(f.curvature) > 0.009;
     }
+    // An even repeat count closes the mirrored trim exactly at the lap seam.
+    const railRepeatsPerMetre = 2 * Math.round(length / 14) / length;
+    const tallRailV = [.02,.31,.53,.80,.93,.99,.07];
+    const lowRailV = [.02,.39,.93,.99,.42,.02];
     function railSegment(a, b, side, tall) {
       // Two folded faces and a colored crown read as a W-beam even at chase distance.
       // Keep its original footprint and approximate accident/edge guardrail silhouette.
@@ -513,9 +531,15 @@ export function createTrack(scene, course = CIRCUITS[0], options = {}) {
         : [[.14,0],[.12,.11],[.19,.28],[.46,.28],[.53,.11],[.51,0]];
       const ends = (f) => profile.map(([x,y]) => lp(f, side * (f.width * .5 - x), y));
       const left = ends(a), right = ends(b);
+      const v=tall?tallRailV:lowRailV;
+      const uvAt=distance=>v.map(height=>[distance*railRepeatsPerMetre+(side<0?.5:0),height]);
+      const leftUV=sectorStyles&&uvAt(a.distance);
+      const rightUV=sectorStyles&&uvAt(b.distance<a.distance?length:b.distance);
       for (let i=0; i<profile.length-1; i++) {
         const color = i === profile.length-3 ? C.milk : i % 3 === 0 ? C.steel : a.index === 3 && original ? C.mint : C.rails;
-        quad(left[i],right[i],right[i+1],left[i+1],color);
+        if(!leftUV){quad(left[i],right[i],right[i+1],left[i+1],color);continue;}
+        tri(left[i],right[i],right[i+1],color,leftUV[i],rightUV[i],rightUV[i+1]);
+        tri(left[i],right[i+1],left[i+1],color,leftUV[i],rightUV[i+1],leftUV[i+1]);
       }
     }
 
@@ -1381,7 +1405,9 @@ export function createTrack(scene, course = CIRCUITS[0], options = {}) {
     trackGroup.add(pickupMesh);
 
     if (!externalSkyline && course.id !== 'track05' && course.id !== 'track06') trackGroup.add(createCircuitSkyline(course.id));
-    const bespoke=themeArt[course.id]?.(core);
+    const instruments=buildCircuitInstruments(core,sceneryAnimations);
+    if(instruments)trackGroup.add(instruments);
+    const bespoke=themeArt[course.id]?.(core,sceneryAnimations);
     if(bespoke) trackGroup.add(bespoke);
     const cabins=mountainCabinSites(core);
     const reservedSites=cabins.map(site=>({...site,radius:Math.max(19,site.radius)}));
@@ -1476,20 +1502,14 @@ export function createTrack(scene, course = CIRCUITS[0], options = {}) {
       }
     } // Winter scenery and mountains are mounted by the biome layer.
     const pavementMaterial = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, flatShading: true });
-    let aggregateMap = null;
-    if (typeof document !== 'undefined') {
-      aggregateMap = new THREE.TextureLoader().load(new URL('./assets/circuit-aggregate.webp', import.meta.url).href);
-      aggregateMap.wrapS = aggregateMap.wrapT = THREE.RepeatWrapping;
-      aggregateMap.anisotropy = 4;
-      extraDisposables.push(aggregateMap);
-    }
-    styleRoad(pavementMaterial,theme?.style,aggregateMap);
+    styleRoad(pavementMaterial,theme?.style,course.id);
     extraDisposables.push(pavementMaterial);
-    for (const { positions, colors, coords } of surfaceTiles.values()) {
+    for (const { positions, colors, coords, finishes } of surfaceTiles.values()) {
       const g=new THREE.BufferGeometry();
       g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
       g.setAttribute('color',sceneryColors(colors));
       g.setAttribute('aPavement',new THREE.Float32BufferAttribute(coords,3));
+      if(finishes)g.setAttribute('aSectorPaving',new THREE.Int8BufferAttribute(finishes,2,true));
       g.computeVertexNormals(); g.computeBoundingSphere();
       const mesh=new THREE.Mesh(g,pavementMaterial);mesh.name='pavedCircuit';trackGroup.add(mesh);
     }
@@ -1511,6 +1531,7 @@ export function createTrack(scene, course = CIRCUITS[0], options = {}) {
     }
 
     pickupUniforms.uTime.value = lastTime;
+    for(const animate of sceneryAnimations)animate(lastTime);
     syncFixtureVisuals(lastTime);
     syncPickups(false);
     skyVisuals = createSkyVisuals(trackGroup, core);
@@ -1537,6 +1558,7 @@ export function createTrack(scene, course = CIRCUITS[0], options = {}) {
   function syncVisuals() {
     visualsStale = false;
     pickupUniforms.uTime.value = lastTime;
+    for(const animate of sceneryAnimations)animate(lastTime);
     syncFixtureVisuals(lastTime);
     syncPickups(false);
     skyVisuals?.update(lastTime, lastLap);
@@ -1570,6 +1592,7 @@ export function createTrack(scene, course = CIRCUITS[0], options = {}) {
     core.reset();
     if (!visualsMounted) return;
     pickupUniforms.uTime.value = 0;
+    for(const animate of sceneryAnimations)animate(0);
     syncFixtureVisuals(0);
     syncPickups(true, false);
     skyVisuals?.setCollected(-1, 0);
@@ -1580,6 +1603,7 @@ export function createTrack(scene, course = CIRCUITS[0], options = {}) {
   reset();
 
   function dispose() {
+    sceneryAnimations.length=0;
     skyVisuals?.dispose();
     skyVisuals = null;
     const geometries = new Set();

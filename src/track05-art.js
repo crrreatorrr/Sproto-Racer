@@ -1,5 +1,6 @@
 import { sceneryColors } from './environment-color.js';
 import * as T from 'three';
+import {addPaintedHorizon} from './circuit-textures.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 const TAU=Math.PI*2;
@@ -93,6 +94,7 @@ function celestial(){
         #include <colorspace_fragment>
       }`,
   });
+  addPaintedHorizon(shader,'track05','vec3 sun=normalize','bg');
   const o=new T.Mesh(new T.SphereGeometry(1,36,20),shader);
   o.name='Ringed gas giant and fixed stars';o.renderOrder=1400;o.frustumCulled=false;
   return o;

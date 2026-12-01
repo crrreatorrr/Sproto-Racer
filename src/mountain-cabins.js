@@ -226,7 +226,7 @@ function cabin(site){
   const m=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,
    roughness:glow?.45:.93,metalness:glow?.03:0,emissive:glow?0xe06a2a:0,emissiveIntensity:glow?.6:0}));
   m.name=glow?'Warm glass · '+name:'Log timber and slate · '+name;
-  group.add(m);
+  m.userData.sceneryBlocker=!glow;m.userData.sceneryTarget=true;group.add(m);
  }
  return group;
 }

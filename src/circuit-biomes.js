@@ -68,7 +68,7 @@ function batches(group){
    pieces.push(g);
   }
   if (pieces.length) {
-   const mesh=batchScenery(pieces,mat);mesh.name='Biome scenery';group.add(mesh);
+   const mesh=batchScenery(pieces,mat);mesh.userData.sceneryBlocker=true;mesh.name='Biome scenery';group.add(mesh);
   } else mat.dispose();
  }
  return {painter,finish};

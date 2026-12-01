@@ -1546,7 +1546,9 @@ export function createTrack(scene, course = CIRCUITS[0], options = {}) {
       g.setAttribute('aPavement',new THREE.Float32BufferAttribute(coords,3));
       if(finishes)g.setAttribute('aSectorPaving',new THREE.Int8BufferAttribute(finishes,2,true));
       g.computeVertexNormals(); g.computeBoundingSphere();
-      const mesh=new THREE.Mesh(g,pavementMaterial);mesh.name='pavedCircuit';trackGroup.add(mesh);
+      const mesh=new THREE.Mesh(g,pavementMaterial);mesh.name='pavedCircuit';
+      // Static tiles include the sculpted banks and elevated roadbeds.
+      mesh.userData.sceneryBlocker=true;trackGroup.add(mesh);
     }
     if (enclosures) for (const {kind,parts} of instances.values()) {
       if (kind==='box') for (const [matrix] of parts) enclosures.add(matrix);
@@ -1566,6 +1568,9 @@ export function createTrack(scene, course = CIRCUITS[0], options = {}) {
       const mesh = batch ? new THREE.BatchedMesh(exposed.length,g.attributes.position.count,g.index?.count ?? 0,material)
                          : new THREE.InstancedMesh(g,material,exposed.length);
       if (batch) { mesh.sortObjects=false; mesh.addGeometry(g); }
+      mesh.userData.sceneryBlocker=['box','bevel','glaze','detail-workshop','detail-cargo'].includes(kind);
+      if(!batch)mesh.userData.sceneryTarget=true;
+      if(batch)mesh.userData.sceneryParcels=true;
       if(detail)mesh.name='Scenery prop '+kind.slice(7);
       exposed.forEach(([matrix, hex], index) => {
         if (batch) index=mesh.addInstance(0);

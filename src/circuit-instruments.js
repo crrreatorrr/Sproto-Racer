@@ -215,6 +215,7 @@ export function buildCircuitInstruments(core){
     const shelf=new T.Mesh(bracket,footing);
     shelf.position.set(-side*1.45,-.26,0);shelf.scale.x=5.35;
     const body=new T.Mesh(housingGeometry,metal);
+    shelf.userData.sceneryTarget=true;body.userData.sceneryTarget=true;
     const rotor=new T.Mesh(headGeometry,metal);rotor.name=spec.name;
     rotor.position.set(0,spec.height,spec.z??0);
     const glow=new T.Sprite(light);

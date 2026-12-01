@@ -42,6 +42,7 @@ export function batchScenery(pieces, material) {
   const indices=pieces.reduce((sum,g)=>sum+(g.index?.count ?? 0),0);
   const mesh=new BatchedMesh(pieces.length,vertices,indices,material);
   mesh.sortObjects=false;
+  mesh.userData.sceneryParcels=true;
   for (const g of pieces) {
     mesh.addInstance(mesh.addGeometry(g));
     g.dispose();

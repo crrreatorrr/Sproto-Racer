@@ -206,7 +206,7 @@ export function addOrchidTunnel(parent,core){
     lighting[i]=Math.exp(-nearest*.0072);
   }
   shell.geometry.setAttribute('aLanternGlow',new T.BufferAttribute(lighting,1));
-  shell.userData.start=start;shell.userData.end=end;
+  shell.userData.sceneryBlocker=true;shell.userData.start=start;shell.userData.end=end;
   mesh(trim,matte,'Grotto rock seams, lamps and orchids');
   mesh(glow,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}),'Amber cave lights');
   const halos=new T.BufferGeometry();
@@ -220,11 +220,12 @@ export function addOrchidTunnel(parent,core){
   indices.setUsage(T.DynamicDrawUsage);halos.setIndex(indices);
   halos.computeBoundingSphere();halos.boundingSphere.radius+=glowMaterial.size;
   const halo=new T.Sphere();
-  lights.userData.sceneryInView=(frustum,toTrack)=>{
+  lights.userData.sceneryInView=(frustum,toTrack,time,occlusion)=>{
     let count=0,changed=false;
     for(let i=0;i<lanterns.length;i++){
       halo.center.fromArray(lanterns[i]);halo.radius=glowMaterial.size;
-      if(frustum && !frustum.intersectsSphere(halo.applyMatrix4(toTrack)))continue;
+      halo.applyMatrix4(toTrack);
+      if(frustum && (!frustum.intersectsSphere(halo)||occlusion?.hidden(halo)))continue;
       if(indices.getX(count)!==i){indices.setX(count,i);changed=true;}
       count++;
     }

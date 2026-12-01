@@ -57,7 +57,7 @@ function createBatch(group){
    pieces.push(g);
   }
   if(pieces.length){
-   const m=batchScenery(pieces,material);m.name='Crown & Cloister stonework';group.add(m);
+   const m=batchScenery(pieces,material);m.userData.sceneryBlocker=true;m.name='Crown & Cloister stonework';group.add(m);
   }else material.dispose();
  }
  return {painter,finish};

@@ -248,7 +248,7 @@ export function buildTestTrackLandmarks(core){
     }
     prop.position.set(place.x,place.y,place.z);prop.rotation.y=place.yaw;
     prop.userData.landmark={s:place.s,side:place.side,clearance:place.clearance,offset:place.offset,radius};
-    group.add(prop);
+    prop.userData.sceneryBlocker=true;prop.userData.sceneryTarget=true;group.add(prop);
   }
   return group.children.length?group:null;
 }

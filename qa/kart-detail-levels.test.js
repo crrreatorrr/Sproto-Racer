@@ -17,7 +17,7 @@ HTMLCanvasElement.prototype.getContext=function(){
 // for the Manta's painted headlight pool and the seams on plain cylindrical wheels.
 // A car's art changing on purpose means updating its line here.
 const FULL_TRIANGLES={
-  apex:8934,needle:9230,pogo:9950,gecko:9294,relay:8982,geep:58950,hexshift:109022,barrage:31736,
+  apex:8934,spacetime:8982,needle:9230,pogo:9950,gecko:9294,relay:8982,geep:58950,hexshift:109022,barrage:31736,
   ironhide:48988,crestline:88576,manta:86158,saucer:51324,'shopping-cart':34554,skipper:64872,
   'track-formula':26322,'track-rally':29728,'track-prototype':31446,'track-hot-rod':29894,
   'track-drift':30928,'track-electric':30454,ringrunner:26236,windskiff:23108,'arctic-skip':17932,

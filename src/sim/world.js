@@ -161,7 +161,8 @@ export function createSimWorld(options = {}) {
   const track = options.track ?? createTrackCore(course);
   const play = options.play ?? createGameplayCore(track);
   const rng = createRng(options.seed ?? 1);
-  const laps = options.laps ?? 3;
+  // Three official laps. A story race can ask for one unofficial fourth lap.
+  let laps = options.laps ?? 3;
   const finishRule = options.finishRule ?? 'primary'; // 'primary' | 'all_humans' | 'all_racers'
   const finishGraceSeconds = options.finishGraceSeconds ?? 25;
 
@@ -311,6 +312,7 @@ export function createSimWorld(options = {}) {
       track.pickups[i].hidden = mode === 'trial';
       track.pickups[i].readyAt = Infinity;
     }
+    state.laps = laps;
     state.countdown = test && !(settings.sector === 0 && speed === 0) ? 0 : 3;
     state.beep = 3;
     state.sector = test ? settings.sector : 0;
@@ -726,5 +728,9 @@ export function createSimWorld(options = {}) {
     step,
     positionOf,
     standings,
+    setRaceLaps(count) {
+      laps = count === 4 ? 4 : 3;
+      state.laps = laps;
+    },
   };
 }

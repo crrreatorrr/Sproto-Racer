@@ -35,6 +35,8 @@ import {bootHub} from './hub/boot.js';
 import {chipFrom,paintAccount} from './hub/account.js';
 import {paintRelics} from './hub/relics.js';
 import {controlRole,hubConfirmCopy,lobbyPadAction,menuKeyAction,modalPadAction,padEdges} from './hub/portal.js';
+import {pageStory} from './story.js';
+import {lapReadout,leaveScript} from './dialogue.js';
 
 mountUI();
 const $=id=>document.getElementById(id);
@@ -239,6 +241,7 @@ function home(){
   selectRaceSong(null);garage.close();closePanel();screen='lobby';fx.pause();$('lobby').hidden=false;$('game').hidden=true;
   document.querySelector('.topbar').hidden=false;$('hero-canvas').append(renderer.domElement);w=0;h=0;
   selectMode(selected);
+  presentPaddock();
 }
 $('brand').onclick=e=>{e.preventDefault();home();};
 function feedbackSnapshot(){
@@ -285,15 +288,24 @@ const feedbackHandle=installRaceFeedback({
   canvases:()=>renderer?.domElement?[renderer.domElement]:[],
   enabled:()=>!controllerIsOpen(),
 });
+let raceBest=null;
 function begin(mode=selected,options=config){
   ensureTrackVisuals();
   leaveOnline();
   showRaceScreen();
   runner=session.runner;
-  session.start(mode,{...options,...garage.selection()});
+  const choice=garage.selection();
+  raceBest=session.best;
+  session.setLaps(pageStory.lapsFor(mode,choice.car));
+  session.start(mode,{...options,...choice});
   if(mode==='trial'&&session.best)ghostModel=syncModel(ghostModel,0,session.ghostSetup,{ghost:true});
   if(session.state.countdown>0)fx.tone('count');
   raceReady(MODES.find(m=>m.id===mode).title);
+  pageStory.beginRace({
+    mode,trackId:track.id,carId:choice.car,driverId:choice.driver,countdown:session.state.countdown,
+    ghost:mode==='trial'&&session.hasGhostFrames,
+    actors:session.state.actors.map(actor=>({id:actor.id,driver:actor.driver})),
+  });
 }
 // Switches the page from the paddock to the race view. The race itself is started next.
 function showRaceScreen(){
@@ -349,10 +361,21 @@ $('launch').onclick=()=>garage.open();
 let hubLeaving=false;
 function returnToHub(){
   if(hubLeaving)return;
+  if(screen==='lobby'&&!modal&&pageStory.confirmLeave()){
+    const copy=pageStory.leaveCopy();
+    openStory(copy.title,[{speaker:'Nobu',text:copy.body},...leaveScript()],()=>{},{stay:copy.stay,leave:copy.leave,onLeave:()=>{pageStory.commit('c10');leaveForHubNow();}});
+    return;
+  }
+  leaveForHubNow();
+}
+function leaveForHubNow(){
+  if(hubLeaving)return;
   hubLeaving=true;
   hub.leaveForHub();
 }
 $('return-hub').onclick=()=>returnToHub();
+$('radio-skip').onclick=()=>{pageStory.skip();fx.tone('click');};
+$('paddock-note').onclick=()=>{$('paddock-note').hidden=true;};
 const options=(arr,value)=>arr.map(([v,t])=>`<option value="${v}" ${String(v)===String(value)?'selected':''}>${t}</option>`).join('');
 function testTools(first=false){
   ensureTrackVisuals();
@@ -406,12 +429,98 @@ function confirmHub(){
   stampAccount();
 }
 function finish(){
-  fx.tone('go');showPanel('finish',`<h2 id="panel-title">${state.mode==='trial'?'Time trial complete':'Race complete'}</h2><p class="result-time">${timeText(state.elapsed)}</p><p>${state.mode==='trial'?'Personal best · '+timeText(session.best):'Finished '+view.position+' / '+view.racers+' · 3 laps'}</p><div class="panel-actions"><button class="primary" id="again">RACE AGAIN ${icon('arrow')}</button><button id="back-home">Return to paddock</button><button id="finish-hub" type="button">Return to hub</button></div>`);
+  const standings=runner.world?.standings?.()||[];
+  const told=pageStory.finishRace({
+    mode:state.mode,trackId:track.id,place:view.position,carId:player?.car,elapsed:state.elapsed,
+    ghost:!!session.hasGhostFrames,beat:state.mode==='trial'&&session.hasGhostFrames&&raceBest!=null&&state.elapsed<raceBest,
+    actors:standings.map(row=>({id:row.seat,driver:row.driver,place:row.place})),
+  });
+  const lapsTold=state.laps===1?'1 lap':state.laps+' laps';
+  fx.tone('go');showPanel('finish',`<h2 id="panel-title">${state.mode==='trial'?'Time trial complete':'Race complete'}</h2><p class="result-time">${timeText(state.elapsed)}</p><p>${state.mode==='trial'?'Personal best · '+timeText(session.best):'Finished '+view.position+' / '+view.racers+' · '+lapsTold}</p>${storyMarkup(told.lines,told.flashes)}<div class="panel-actions"><button class="primary" id="again">RACE AGAIN ${icon('arrow')}</button><button id="back-home">Return to paddock</button><button id="finish-hub" type="button">Return to hub</button></div>`);
   $('again').onclick=()=>begin(state.mode);$('back-home').onclick=home;$('finish-hub').onclick=()=>returnToHub();
   stampAccount();
 }
 // ---- The online test race (development switch only; see src/online-switch.js) ----
 const escapeHtml=text=>String(text).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+function storyMarkup(lines,flashes){
+  const bits=[];
+  for(const entry of lines||[])bits.push(`<p class="story-line"><b>${escapeHtml(entry.speaker)}</b> ${escapeHtml(entry.text)}</p>`);
+  for(const flash of flashes||[])bits.push(`<p class="story-flash">${escapeHtml(flash)}</p>`);
+  return bits.length?`<div class="story-panel">${bits.join('')}</div>`:'';
+}
+function openStory(title,lines,onDone,choice){
+  const actions=choice
+    ?`<div class="panel-actions"><button class="primary" id="stay-racing" type="button">${escapeHtml(choice.stay)}</button><button id="confirm-hub" type="button">${escapeHtml(choice.leave)}</button></div>`
+    :`<div class="panel-actions"><button class="primary" id="story-next">CONTINUE ${icon('arrow')}</button></div>`;
+  showPanel('story',`<h2 id="panel-title">${escapeHtml(title)}</h2>${storyMarkup(lines,[])}${actions}`);
+  if(choice){
+    $('stay-racing').onclick=()=>{closePanel();onDone?.();};
+    $('confirm-hub').onclick=()=>{closePanel();choice.onLeave?.();};
+    return;
+  }
+  $('story-next').onclick=()=>{closePanel();onDone?.();};
+}
+function presentPaddock(){
+  const plan=pageStory.paddockPlan();
+  paddock.setUnmappedLane?.(plan.showLane);
+  const clock=$('clock-parts');
+  const parts=pageStory.parts();
+  if(clock){
+    clock.hidden=!parts.length;
+    if(parts.length)clock.textContent='Clock parts: '+parts.map(part=>part.name).join(', ');
+  }
+  const note=$('paddock-note');
+  if(note){
+    note.hidden=!plan.nobu;
+    if(plan.nobu)note.textContent='Nobu: '+plan.nobu;
+  }
+  if(!plan.cutscene)return;
+  openStory(plan.title,plan.lines,()=>{
+    pageStory.commit(plan.cutscene);
+    if(plan.cutscene==='c9'){
+      garage.chooseCar('spacetime');
+      paddock.setUnmappedLane?.(true);
+    }
+    const follow=pageStory.paddockPlan();
+    paddock.setUnmappedLane?.(follow.showLane||plan.cutscene==='c9');
+    if(clock){
+      const owned=pageStory.parts();
+      clock.hidden=!owned.length;
+      if(owned.length)clock.textContent='Clock parts: '+owned.map(part=>part.name).join(', ');
+    }
+  });
+}
+function storySnapshot(dt=0){
+  const kart=player?.kart;
+  const section=track.sections[view?.sector??0];
+  const length=track.length||1;
+  const local=((kart?.s??0)%length+length)%length;
+  const span=section?Math.max(0.001,section.end-section.start):1;
+  const along=section?Math.max(0,Math.min(1,(local-section.start)/span)):0;
+  let ghostClose=false;
+  if(state.mode==='trial'&&session.hasGhostFrames){
+    const ghost=session.ghost();
+    if(ghost&&kart)ghostClose=Math.abs(ghost.s-kart.s)<28;
+  }
+  const fxState=track.getFixtureState?.()||{};
+  return {
+    dt,mode:state.mode,trackId:track.id,carId:player?.car,countdown:state.countdown,
+    lap:view?.lap??state.lap,sector:view?.sector??state.sector,position:view?.position??1,
+    racers:view?.racers??state.actors.length,elapsed:state.elapsed,along,x:kart?.x??0,s:kart?.s??0,
+    notice:player?.notice||'',grade:player?.boost?.feedbackTime>0?player.boost.feedback:'',
+    held:player?.held??null,offTrack:!!kart?.fall,bridge:fxState.bridgeTimer||0,doorActive:fxState.doorActive!==false,
+    actors:state.actors.map(actor=>({id:actor.id,driver:actor.driver,s:actor.kart?.s??0,held:actor.held})),
+    ghostClose,
+  };
+}
+function paintRadio(spoken){
+  const el=$('radio');
+  if(!el)return;
+  if(!spoken||screen!=='game'||modal){el.hidden=true;return;}
+  el.hidden=false;
+  setText('radio-speaker',spoken.speaker);
+  setText('radio-line',spoken.text);
+}
 const lapsText=laps=>laps===1?'1 lap':laps+' laps';
 const onlineNote=()=>`Test build: the race server and the other players run inside this page, each on a simulated connection of ${onlineDev.latencyMs} ms each way.`;
 function leaveOnline(){
@@ -610,7 +719,7 @@ function menuPad(){
    const step=modalPadAction({modal,edges:edge,index,count:list.length,tagName:list[index]?.tagName||''});
    if(step.type==='home')home();
    else if(step.type==='back-to-pause')pause();
-   else if(step.type==='close')closePanel();
+   else if(step.type==='close'){if(modal==='story')($('story-next')||$('stay-racing'))?.click();else closePanel();}
    else if(step.type==='focus')list[step.index].focus();
    else if(step.type==='select'){const el=list[index];el.selectedIndex=(el.selectedIndex+step.direction+el.length)%el.length;el.dispatchEvent(new Event('change'));}
    else if(step.type==='click')list[index].click();
@@ -630,6 +739,11 @@ window.addEventListener('keydown',e=>{
    else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}
  }
  const keyStep=menuKeyAction({modal,code:e.code,activeRole:document.activeElement===document.body?'body':controlRole(document.activeElement)});
+ if(keyStep.type==='close'&&modal==='story'){
+   e.preventDefault();
+   ($('story-next')||$('stay-racing'))?.click();
+   return;
+ }
  if(keyStep.type==='home'||keyStep.type==='back-to-pause'||keyStep.type==='close'){
    e.preventDefault();
    if(keyStep.type==='home')home();else if(keyStep.type==='back-to-pause')pause();else closePanel();
@@ -832,7 +946,7 @@ function hud(){
  setText('boost-key',input.deviceName==='Keyboard'?'E':binding==='none'?'':bindingName(binding));
  setText('position',state.mode==='race'?view.position+' / '+view.racers:state.mode==='trial'?'GHOST':'∞ ITEMS');
  // Online, the race goes on after this player crosses the line: their clock stops there.
- setText('lap','LAP '+view.lap+' / '+view.laps);setText('clock',timeText(online&&a.finish!=null?a.finish:state.elapsed));
+ setText('lap',lapReadout(view.lap,view.laps));setText('clock',timeText(online&&a.finish!=null?a.finish:state.elapsed));
  setText('sector-read',String(view.sector+1).padStart(2,'0')+' / '+track.sections[view.sector].name.toUpperCase());
  setText('speed',Math.round((k.reverseSpeed||k.speed)*3.6));
  const incoming=a.incoming||'';
@@ -943,6 +1057,7 @@ function raceFrame(now,dt,rawDt,c){
    if(!online.counting&&runner.phase!=='waiting'){online.counting=true;fx.tone('count');}
  }
  view=runner.hud();
+ if(!online&&player)paintRadio(pageStory.frame(storySnapshot(dt)));
  if(online)track.setViewLap?.(view.lap);
  fx.update(dt,state.actors,true,state.countdown>0,player);syncWorld(dt);
  itemFx.update(dt,camera);timingHUD();raceCues();skyHUD();
@@ -1005,4 +1120,5 @@ function frame(now){
  else raceFrame(now,dt,rawDt,c);
  requestAnimationFrame(frame);
 }
+presentPaddock();
 requestAnimationFrame(frame);

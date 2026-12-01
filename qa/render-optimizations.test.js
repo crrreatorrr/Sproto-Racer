@@ -75,7 +75,8 @@ describe('fast rendering & cold-boot optimizations', () => {
     expect(backdrop.geometry.getAttribute('color')).toBeTruthy();
     const directEnvironmentMeshes = paddock.scene.children.filter((c) => c.isMesh);
     expect(directEnvironmentMeshes.length).toBe(1);
-    expect(countMeshes(paddock.scene)).toBeLessThan(25);
+    // The backdrop stays one mesh. The hidden unmapped lane is the only extra.
+    expect(countMeshes(paddock.scene)).toBeLessThan(26);
   });
 
   it('supports deferVisuals/mountVisuals, packs circuit signs into 1 atlas mesh, and uploads pickup matrices only when dirty', () => {

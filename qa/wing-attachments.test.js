@@ -73,15 +73,15 @@ beforeAll(()=>{
 
 describe('flight kit public contract',()=>{
   it('permits exactly 48 and excludes precisely the two native flyers',()=>{
-    assert.equal(CARS.length,50);
-    assert.equal(new Set(CARS.map(c=>c.id)).size,50);
+    assert.equal(CARS.length,51);
+    assert.equal(new Set(CARS.map(c=>c.id)).size,51);
     let eligible=0;
     for(const car of CARS){
       const kit=create(car.id);
       assert.equal(!!kit,!excluded.has(car.id),car.id);
       if(kit){eligible++;mustHide(kit,car.id);dispose(kit);}
     }
-    assert.equal(eligible,48);
+    assert.equal(eligible,49);
     for(const id of ['__unknown-car__',null,undefined])assert.equal(!!create(id),false);
   });
 

@@ -3,6 +3,8 @@ import {className,statBars} from './car-classes.js';
 import {icon} from './icons.js';
 import {isUnlocked,lockReason,playableId} from './hub/unlocks.js';
 import {relicSummary} from './hub/relics.js';
+import {pageStory} from './story.js';
+import {STORY_CAR_ID} from './story-flags.js';
 
 const key='sproto.racing.garage.v1';
 const descriptions=['Striped race cap','Rally goggles','Pointed ears and scarf','Horned helmet'];
@@ -31,6 +33,7 @@ export function createGarage(paddock,launch,relics=EMPTY_RELICS,table){
     const driverId=playableId('character',open?driver.id:(saved.driver||driver.id),owned(),table);
     if(carId)car=carById(carId);
     if(driverId)driver=driverById(driverId);
+    if(car.id===STORY_CAR_ID&&!pageStory.hasFlag('assembled_spacetime_car'))car=carById('apex');
   }
   function preview(){
     paddock.preview(car,driver);
@@ -49,8 +52,19 @@ export function createGarage(paddock,launch,relics=EMPTY_RELICS,table){
     if(notice)detail.textContent=notice;
     else if(choosingDriver)detail.textContent='Drivers are cosmetic. Your car sets the handling.';
     else detail.innerHTML=statRows(car);
+    if(!notice){
+      const extra=pageStory.note(choosingDriver?'character':'car',now.id);
+      if(extra){
+        const note=document.createElement('p');
+        note.className='garage-story';
+        note.textContent=extra;
+        detail.append(note);
+        pageStory.sawGarageNote(extra);
+      }
+    }
     const next=panel.querySelector('#garage-next');
-    const ready=isUnlocked(choiceKind,now.id,owned(),table);
+    const storyLock=choiceKind==='car'&&now.id===STORY_CAR_ID&&!pageStory.hasFlag('assembled_spacetime_car');
+    const ready=!storyLock&&isUnlocked(choiceKind,now.id,owned(),table);
     next.disabled=!ready;
     if(!ready)next.textContent='LOCKED';
     else if(choosingDriver)next.innerHTML='CHOOSE CAR '+icon('arrow');
@@ -71,8 +85,9 @@ export function createGarage(paddock,launch,relics=EMPTY_RELICS,table){
     panel.innerHTML='<div class="section-heading"><h2>'+(choosingDriver?'Choose your driver':'Choose your car')+'</h2><span class="mode-counter">'+(choosingDriver?'01':'02')+' / 02</span></div>'+
       '<p class="garage-relics"></p>'+
       '<div class="garage-choices '+(choosingDriver?'':'garage-car-choices')+'" role="group" aria-label="'+(choosingDriver?'Drivers':'Cars')+'">'+choices.map((choice,i)=>{
-        const locked=!isUnlocked(choiceKind,choice.id,owned(),table);
-        const blurb=locked?(lockReason(choiceKind,choice.id,table)??'Locked'):choice.class?className(choice)+' · '+choice.role:(choice.role??descriptions[i]??'');
+        const storyLock=choiceKind==='car'&&choice.id===STORY_CAR_ID&&!pageStory.hasFlag('assembled_spacetime_car');
+        const locked=storyLock||!isUnlocked(choiceKind,choice.id,owned(),table);
+        const blurb=storyLock?'Win the three clocks':locked?(lockReason(choiceKind,choice.id,table)??'Locked'):choice.class?className(choice)+' · '+choice.role:(choice.role??descriptions[i]??'');
         return '<button data-choice="'+choice.id+'" data-locked="'+locked+'" aria-disabled="'+locked+'" aria-pressed="'+(!locked&&choice===now)+'" style="--paint:'+(choice.color??choice.skin)+'"><b>'+choice.name+'</b><small>'+blurb+'</small></button>';
       }).join('')+'</div>'+
       '<div class="garage-detail" aria-live="polite"></div><div class="garage-actions"><button class="garage-back">Back</button><button class="launch" id="garage-next"></button></div>';
@@ -131,7 +146,16 @@ export function createGarage(paddock,launch,relics=EMPTY_RELICS,table){
     if(step)show(step);
     else if(car.id+'|'+driver.id!==prev)preview();
   });
-  return {selection,close,back,move,get active(){return !!step},open(){
+  function chooseCar(id){
+    if(id===STORY_CAR_ID&&!pageStory.hasFlag('assembled_spacetime_car'))return false;
+    if(!isUnlocked('car',id,owned(),table))return false;
+    car=carById(id);
+    saved=selection();
+    try{localStorage.setItem(key,JSON.stringify(saved));}catch{}
+    if(step)update();else preview();
+    return true;
+  }
+  return {selection,close,back,move,chooseCar,get active(){return !!step},open(){
     lobby.classList.add('garage-open');panel.hidden=false;turn.hidden=false;turn.textContent='Rear view';
     paddock.setGarage(true);show('driver');
   }};

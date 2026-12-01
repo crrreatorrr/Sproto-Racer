@@ -18,8 +18,11 @@ const STOCK_CARS = [
   {id:'shopping-cart',name:'Shopping Cart',role:'Wire-basket racer',color:'#dd392b',trim:'#ced7dc'},
   {id:'skipper',name:'Skipper',role:'Amphibious racer',color:'#193754',trim:'#f1dfbc'}
 ];
+const STORY_CARS = [
+  {id:'spacetime',name:'Space-Time Car',role:'Leaves the official clock',color:'#7ef0e4',trim:'#10282c'}
+];
 const LEGACY_CARS = STOCK_CARS.map(withClass);
-export const CARS = [...LEGACY_CARS,...CONCEPT_CARS.map(withClass)];
+export const CARS = [...LEGACY_CARS,...CONCEPT_CARS.map(withClass),...STORY_CARS.map(withClass)];
 export const DRIVERS = [
   {id:'sproto',name:'Sproto',skin:'#a9c989',suit:'#354448',accent:'#f7663f',cap:'#f7eaca'},
   {id:'pip',name:'Pip',skin:'#8bc9d2',suit:'#326179',accent:'#ffbe4f',cap:'#273d52'},

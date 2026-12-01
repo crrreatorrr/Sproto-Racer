@@ -1,6 +1,7 @@
 import { encodeSave, SAVE_MAX_BYTES } from '@metaverse/hub-sdk/core';
 import { createProgressStore } from '@metaverse/hub-sdk/progress';
 import { LEGACY_GHOST, RECORD_KEY, TRIAL_LAYOUT } from './config.js';
+import { emptyStory, mergeStory, normalizeStory, storyFromCloud, storyToCloud } from '../story-flags.js';
 
 /**
  * Time-trial records, one per circuit. Progress only advances: the faster time wins, and two
@@ -80,11 +81,11 @@ function trialsOf(raw) {
 }
 
 export function emptyRecords() {
-  return { trials: Object.create(null) };
+  return { trials: Object.create(null), story: emptyStory() };
 }
 
 export function normalizeRecords(raw) {
-  return { trials: trialsOf(raw) };
+  return { trials: trialsOf(raw), story: normalizeStory(raw?.story) };
 }
 
 /** Total order: a faster time, then a copy that still has its ghost, then the text. */
@@ -113,10 +114,10 @@ export function mergeRecords(a, b) {
     const trial = betterTrial(a.trials[id], b.trials[id]);
     if (trial) trials[id] = trial;
   }
-  return { trials };
+  return { trials, story: mergeStory(a?.story, b?.story) };
 }
 
-/** Cloud body: times in milliseconds, no ghost frames. */
+/** Cloud body: times in milliseconds, no ghost frames. Story flags ride along when set. */
 export function recordsCloudBody(value) {
   const trials = Object.create(null);
   for (const [id, trial] of Object.entries(value.trials)) {
@@ -128,11 +129,12 @@ export function recordsCloudBody(value) {
       lay: trial.layout,
     };
   }
-  return { v: 1, trials };
+  const story = storyToCloud(value.story);
+  return story.length ? { v: 1, trials, story } : { v: 1, trials };
 }
 
 export function recordsFromCloud(data) {
-  return { trials: trialsOf({ trials: cloudRows(data) }) };
+  return { trials: trialsOf({ trials: cloudRows(data) }), story: storyFromCloud(data?.story) };
 }
 
 function cloudRows(data) {
@@ -251,6 +253,21 @@ export function createRecordBook(opts = {}) {
     get(trackId) {
       return store.get().trials[trackId] ?? null;
     },
+    story() {
+      return store.get().story ?? emptyStory();
+    },
+    hasStory(flag) {
+      return this.story().flags.includes(flag);
+    },
+    grantStory(flags) {
+      const add = (Array.isArray(flags) ? flags : [flags]).filter((flag) => typeof flag === 'string');
+      if (!add.length || add.every((flag) => this.hasStory(flag))) return this.story();
+      store.update((current) => ({
+        trials: current.trials,
+        story: mergeStory(current.story, { flags: add }),
+      }));
+      return this.story();
+    },
     commit(trackId, result) {
       if (!TRACK_ID.test(trackId) || LAYOUT_2_SLOT.exec(trackId)?.[2]) return null;
       // A run just driven is on the current layout.
@@ -260,7 +277,7 @@ export function createRecordBook(opts = {}) {
         const trials = Object.create(null);
         Object.assign(trials, current.trials);
         trials[trackId] = trial;
-        return { trials };
+        return { trials, story: current.story ?? emptyStory() };
       });
       const saved = store.get().trials[trackId] ?? null;
       writeLegacy(trackId, saved);

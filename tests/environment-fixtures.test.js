@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {CIRCUITS,createTrackSample} from '../src/sim/track-core.js';
+import {SKY_KART_RADIUS} from '../src/sim/sky.js';
+import {CIRCUITS,createTrackSample,createTrackCore} from '../src/sim/track-core.js';
 import {createSimWorld,overlapsTrackHazard} from '../src/sim/world.js';
 
 function drive(course, type, offset=0, lap=1, speed=90, id='apex') {
@@ -64,4 +65,24 @@ test('a glancing post impact preserves jump rise and descent, while the dock lin
   const blocked=flight(true,'dockLintel',0,5.15,22);
   const clear=flight(false,'dockLintel',0,5.15,22);
   assert.ok(blocked.y<clear.y-.05);
+});
+
+
+test('staggered pylons leave a kart-width escape between adjacent expanded faces',()=>{
+  for (const course of CIRCUITS) {
+    for (const lane of createTrackCore(course).sky.lanes) {
+      for (const layout of lane.layouts) {
+        for (const {type,parts} of layout.obstacles) {
+          if (type !== 'pylons') continue;
+          for (let i=1;i<parts.length;i++) {
+            for (const prev of parts.slice(0,i)) {
+              const next=parts[i];
+              if (Math.abs(next.x-prev.x) >= next.hx+prev.hx+2*SKY_KART_RADIUS) continue;
+              assert.ok(next.s-prev.s-next.hs-prev.hs >= 2*SKY_KART_RADIUS+1.59);
+            }
+          }
+        }
+      }
+    }
+  }
 });

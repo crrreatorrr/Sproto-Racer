@@ -101,10 +101,16 @@ function buildLayout(lane, programme, seed, storm, crossing, lapIndex, openingCr
       for (let i = 0; i < count; i++) {
         let px = (rand() * 2 - 1) * band;
         if (Math.abs(px - gx) < gap) px = gx + (px >= gx ? 1 : -1) * (gap + rand() * 2);
-        const ps = s0 + (i / count) * (dense ? 74 : 58) + rand() * 4;
+        let ps = s0 + (i / count) * (dense ? 74 : 58) + rand() * 4;
+        // Opposing pylons closer than a kart diameter trap a pilot between
+        // their expanded collision faces. Leave one flight step to steer clear.
+        const clearance = 2 * (1.3 + SKY_KART_RADIUS);
+        for (const prior of ob.parts) {
+          if (Math.abs(px-prior.x) < clearance) ps = Math.max(ps,prior.s+clearance+1.6);
+        }
         ob.parts.push(boxPart(ps, px, mid, 1.3, 1.3, (ceiling - floor) / 2 + 2));
       }
-      ob.depth = dense ? 80 : 64;
+      ob.depth = Math.max(dense ? 80 : 64, ob.parts[count-1].s + 1.3 - s0);
       keys.push({ u: u + 0.012, x: gx, y: gy, mega: false });
       keys.push({ u: u + (ob.depth / span) * 0.8, x: gx, y: gy, mega: false });
     } else if (type === 'squeeze') {

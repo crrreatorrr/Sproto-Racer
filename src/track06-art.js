@@ -1,4 +1,6 @@
 import * as T from 'three';
+import {addPaintedHorizon} from './circuit-textures.js';
+import {buildTransitShuttle} from './circuit-instruments.js';
 
 const DARK=0x27364d, METAL=0x4d6782, EDGE=0x729bb1, CYAN=0x43dbde, AQUA=0x79f0ed,
   BLUE=0x4599df, AMBER=0xf1ad5c, PINK=0xdc70a9, STREET=0x253440, STONE=0x354451;
@@ -41,12 +43,13 @@ function cityDusk(){
         #include <colorspace_fragment>
       }`,
   });
+  addPaintedHorizon(material,'track06','gl_FragColor=vec4(c,1.);','c');
   const mesh=new T.Mesh(new T.SphereGeometry(1,30,18),material);
   mesh.name='Scenery prop fan-Neon dusk';mesh.frustumCulled=false;mesh.renderOrder=1000;
   return mesh;
 }
 
-export function buildTrackArt(core) {
+export function buildTrackArt(core,animations=[]) {
   const group=new T.Group();
   group.name='Neon Grid / districts';
   group.add(cityDusk());
@@ -59,8 +62,7 @@ export function buildTrackArt(core) {
     ring:new T.TorusGeometry(1,.075,5,20),
     ball:new T.IcosahedronGeometry(1,1),
     blade:new T.CylinderGeometry(.22,.5,1,4,1,false,Math.PI*.25),
-    pipe:new T.CylinderGeometry(.5,.5,1,8),
-    cabin:new T.CylinderGeometry(.42,.49,1,8,1,false,Math.PI/8)
+    pipe:new T.CylinderGeometry(.5,.5,1,8)
   };
   const solid=new T.MeshLambertMaterial({flatShading:true});
   const signal=new T.MeshBasicMaterial({toneMapped:true});
@@ -304,21 +306,14 @@ export function buildTrackArt(core) {
       guideways++;
       if(i%2===0)beam(setY(b,base),b,.87,.93,0x45617a);
     }
-    const q=way[3];
-    if(q&&way[4]){
-      const d=way[4].clone().sub(q), yaw=Math.atan2(d.x,d.z);
-      const polar=p(Math.sin(yaw),0,Math.cos(yaw)), lateral=p(polar.z,0,-polar.x);
-      put('cabin',q.clone().add(p(0,1.89,0)),3.56,2.62,13.6,0x628897,yaw,'alloy');
-      put('box',q.clone().add(p(0,2.72,0)),3.22,1.03,9.55,0x305b70,yaw);
-      put('box',q.clone().add(p(0,3.26,0)),2.77,.15,7.22,AMBER,yaw,'signal');
-      for(const side of [-1,1]){
-        const band=q.clone().add(p(0,2.45,0)).addScaledVector(lateral,side*1.58);
-        put('box',band,.11,.51,8.1,AQUA,yaw,'signal');
-        for(const j of [-1,0,1])put('box',band.clone().addScaledVector(polar,j*2.11),.17,.68,.13,DARK,yaw);
-      }
-      for(const n of [-1,1]){
-        const k=q.clone().add(p(0,1.64,0)).addScaledVector(polar,n*6.38);
-        put('box',k,1.65,.22,.28,n>0?AQUA:AMBER,yaw,'signal');
+    // Only travel on the continuous rail through the centre of this site.
+    if(way[3]&&way[4]){
+      let first=3,last=4;
+      while(first>0&&way[first-1])first--;
+      while(last+1<way.length&&way[last+1])last++;
+      const rail=way.slice(first,last+1);
+      if(rail[0].distanceTo(rail.at(-1))>16){
+        group.add(buildTransitShuttle(rail,animations,sec*.79));
       }
     }
   }

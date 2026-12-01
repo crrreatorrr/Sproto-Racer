@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {addPaintedHorizon} from './circuit-textures.js';
 
 // Only the distant world. Mountain geometry is stationary, while the gradient
 // sky follows camera translation (never heading); no terrain collision.
@@ -57,7 +58,7 @@ const themes = {
 
 const color = value => new THREE.Color(value);
 const direction = t => new THREE.Vector3(...t.sun).normalize();
-function skyDome(t) {
+function skyDome(t,id) {
   const geometry = new THREE.SphereGeometry(1,40,24);
   const material = new THREE.ShaderMaterial({
     fog:false, side:THREE.BackSide, depthTest:true, depthWrite:false, toneMapped:false,
@@ -138,6 +139,7 @@ function skyDome(t) {
       }
     `,
   });
+  addPaintedHorizon(material,id,'// Tiny stochastic dither','sky');
   const mesh = new THREE.Mesh(geometry,material);
   mesh.frustumCulled=false;
   // Opaque world renders first; far depth rejects hidden sky pixels.
@@ -342,6 +344,6 @@ export function createCircuitSkyline(levelId) {
   const t=themes[id], index=Number(id.at(-1))-1;
   const root=new THREE.Group();
   root.name='Circuit Skyline / '+t.name;
-  root.add(skyDome(t),ridgeMesh(t,index));
+  root.add(skyDome(t,levelId),ridgeMesh(t,index));
   return root;
 }

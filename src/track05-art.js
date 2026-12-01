@@ -1,12 +1,11 @@
+import {bakeSceneryCell,batchScenery,sceneryEnclosures} from './scenery-visibility.js';
 import { sceneryColors } from './environment-color.js';
 import * as T from 'three';
 import {addPaintedHorizon} from './circuit-textures.js';
-import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 const TAU=Math.PI*2;
 const A=TAU/12;
 const PI2=Math.PI/2;
-const rgb=c=>new T.Color(c);
 const pale=0xb5c8d5, chalk=0xe1e0d9, hull=0x526780, metal=0x293952,
   carbon=0x293556, solar=0x293c76, ocean=0x4581a3, ice=0x64d3ed, gold=0xfcad63;
 
@@ -119,18 +118,10 @@ function surfaceAt(x,z){
   return Math.min(4,y);
 }
 function regolith(){
-  const size=3500, n=166, pos=[],colors=[],indices=[];
+  const size=3500, n=166;
   const f=(x,z)=>{const y=surfaceAt(x,z),edge=.5+.5*Math.sin(x*.047+Math.sin(z*.029))*Math.cos(z*.046);
     const g=T.MathUtils.clamp(.14+(y-surfaceAt(x-9,z+7))*.102+edge*.50,.04,.96);
     tint.copy(low).lerp(light,g).lerp(mica,.12*Math.max(0,Math.sin(x*.017-z*.013)));return [x,y,z,tint.r,tint.g,tint.b];};
-  for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){
-    const x=(i/n*2-1)*size, z=(j/n*2-1)*size;
-    const [X,Y,Z,r,g,b]=f(x,z);pos.push(X,Y,Z);colors.push(r,g,b);
-    if(i<n&&j<n){const k=j*(n+1)+i;indices.push(k,k+n+1,k+1,k+1,k+n+1,k+n+2);}
-  }
-  const g=new T.BufferGeometry();
-  g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
-  g.setAttribute('color',sceneryColors(colors));g.setIndex(indices);g.computeVertexNormals();g.computeBoundingSphere();
   const mat=new T.ShaderMaterial({fog:true,vertexColors:true,toneMapped:false,
     uniforms:T.UniformsUtils.merge([T.UniformsLib.fog]),
     vertexShader:`varying vec3 soil,world;
@@ -152,12 +143,30 @@ function regolith(){
         #include <fog_fragment>
       }`,
   });
-  const mesh=new T.Mesh(g,mat);mesh.name='Regolith and basin floor';return mesh;
+  const tiles=[];
+  const stride=24;
+  for(let row=0;row<n;row+=stride)for(let col=0;col<n;col+=stride){
+    const rows=Math.min(stride,n-row),cols=Math.min(stride,n-col),pos=[],colors=[],indices=[];
+    for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
+      const [x,y,z,r,g,b]=f(((col+i)/n*2-1)*size,((row+j)/n*2-1)*size);
+      pos.push(x,y,z);colors.push(r,g,b);
+      if(i<cols&&j<rows){
+        const k=j*(cols+1)+i;
+        indices.push(k,k+cols+1,k+1,k+1,k+cols+1,k+cols+2);
+      }
+    }
+    const g=new T.BufferGeometry();
+    g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+    g.setAttribute('color',sceneryColors(colors));g.setIndex(indices);g.computeBoundingSphere();
+    tiles.push(g);
+  }
+  const terrain=batchScenery(tiles,mat);terrain.name='Regolith and basin floor';
+  return terrain;
 }
 
 function installation(core){
-  const records=new Map();
-  const q=new T.Quaternion(), rotation=new T.Euler(), p=new T.Vector3(), scale=new T.Vector3(), mat4=new T.Matrix4();
+  const records=new Map(), enclosures=sceneryEnclosures();
+  const q=new T.Quaternion(), rotation=new T.Euler(), p=new T.Vector3(), scale=new T.Vector3();
   const unit={
     cube:new T.BoxGeometry(1,1,1),
     column:new T.CylinderGeometry(1,1,1,14),
@@ -174,16 +183,12 @@ function installation(core){
     dish:new T.LatheGeometry([[0,0],[.19,.023],[.50,.110],[.79,.237],[1,.389],[.979,.365],[.76,.211],[.48,.082],[.14,-.013],[0,-.019]].map(x=>new T.Vector2(...x)),22),
   };
   function stock(name,x,y,z,w,h,d,c,rx=0,ry=0,rz=0,glow=false){
-    const key=(glow?'e':'p')+Math.floor(x/780)+':'+Math.floor(z/780);
+    const key=(glow?'e':'p')+Math.floor(x/80)+':'+Math.floor(z/80);
     if(!records.has(key))records.set(key,[]);
-    const g=unit[name].index?unit[name].toNonIndexed():unit[name].clone();
-    g.deleteAttribute('uv');g.deleteAttribute('uv1');
-    const tint=rgb(c),cl=new Float32Array(g.attributes.position.count*3);
-    for(let i=0;i<cl.length;i+=3)tint.toArray(cl,i);
-    g.setAttribute('color',new T.BufferAttribute(cl,3));
     if(rx?.isQuaternion)q.copy(rx);else q.setFromEuler(rotation.set(rx,ry,rz,'YXZ'));
-    g.applyMatrix4(mat4.compose(p.set(x,y,z),q,scale.set(w,h,d)));
-    records.get(key).push(g);
+    const matrix=new T.Matrix4().compose(p.set(x,y,z),q,scale.set(w,h,d));
+    if(name==='cube')enclosures.add(matrix);
+    records.get(key).push({geometry:unit[name],matrix,color:c});
   }
   const rz=(x,z,angle,dx,dz)=>[x+dx*Math.cos(angle)+dz*Math.sin(angle),z-dx*Math.sin(angle)+dz*Math.cos(angle)];
   function along(sector,u,lateral){
@@ -388,9 +393,14 @@ function installation(core){
   const root=new T.Group();root.name='Orbital habitat and mining installations';
   const solid=new T.MeshLambertMaterial({vertexColors:true});
   const glow=new T.MeshBasicMaterial({vertexColors:true,toneMapped:false,fog:true});
+  const pieces={e:[],p:[]};
   for(const [key,list] of records){
-    const g=mergeGeometries(list);list.forEach(v=>v.dispose());if(!g)continue;
-    g.computeBoundingSphere();const prop=new T.Mesh(g,key[0]==='e'?glow:solid);prop.name=key;root.add(prop);
+    const cell=bakeSceneryCell(list,enclosures);
+    if(cell)pieces[key[0]].push(cell);
+  }
+  for(const [key,material] of [['e',glow],['p',solid]]){
+    const mesh=batchScenery(pieces[key],material);
+    mesh.name=key==='e'?'Installation lights':'Installation structures';root.add(mesh);
   }
   Object.values(unit).forEach(g=>g.dispose());
   return root;

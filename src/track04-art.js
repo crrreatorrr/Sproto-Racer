@@ -1,3 +1,4 @@
+import {batchScenery} from './scenery-visibility.js';
 import { sceneryColors } from './environment-color.js';
 import * as T from 'three';
 
@@ -20,32 +21,44 @@ const frame=(core,s,dx=0)=>{const f={};core.evalFrame(s,f);return {
  x:f.centerX+dx*f.rightX,y:f.centerY,z:f.centerZ+dx*f.rightZ,w:f.width,rx:f.rightX,rz:f.rightZ,along:f.distance
 };};
 function createBatch(group){
- const tiles=new Map(),colors=new Map();
+ const parcels=[],colors=new Map();
  const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.92,side:T.DoubleSide});
- function painter(o,yaw=0){
-  const key=Math.floor(o[0]/325)+','+Math.floor(o[2]/325),c=Math.cos(yaw),s=Math.sin(yaw);
-  if(!tiles.has(key))tiles.set(key,{p:[],c:[]});
-  const tile=tiles.get(key);
+ function painter(o,yaw=0,tile,hidden){
+  const c=Math.cos(yaw),s=Math.sin(yaw);
+  if(!tile){tile={p:[],c:[]};parcels.push(tile);}
   function local(x,y,z){return [o[0]+x*c-z*s,o[1]+y,o[2]+x*s+z*c];}
   function tri(A,B,D,color){
+   if(hidden && hidden(A,B,D))return;
    tile.p.push(...A,...B,...D);
    if(!colors.has(color))colors.set(color,new T.Color(color));
    const v=colors.get(color);
    for(let i=0;i<3;i++)tile.c.push(v.r,v.g,v.b);
   }
-  return {a:local,tri,quad(A,B,C,D,color){tri(A,B,C,color);tri(A,C,D,color);},sub(x,y,z,yawOffset=0){return painter(local(x,y,z),yaw+yawOffset);}};
+  // Descendants share the landmark's bounds and any opaque volumes inside it.
+  function outside(solids){
+   const enclosed=([x,y,z],[cx,cy,cz,w,h,d])=>{
+    const dx=x-o[0],dz=z-o[2];
+    return Math.abs(dx*c+dz*s-cx)<w*.5-.001 && Math.abs(y-o[1]-cy)<h*.5-.001
+        && Math.abs(dz*c-dx*s-cz)<d*.5-.001;
+   };
+   return painter(o,yaw,tile,(a,b,d)=>solids.some(v=>enclosed(a,v)&&enclosed(b,v)&&enclosed(d,v)));
+  }
+  return {a:local,tri,outside,quad(A,B,C,D,color){tri(A,B,C,color);tri(A,C,D,color);},
+   sub(x,y,z,yawOffset=0){return painter(local(x,y,z),yaw+yawOffset,tile,hidden);}};
  }
  function finish(){
-  for(const [cell,{p,c}] of tiles){
+  const pieces=[];
+  for(const {p,c} of parcels){
    if(p.length===0)continue;
    const g=new T.BufferGeometry();
    g.setAttribute('position',new T.Float32BufferAttribute(p,3));
    g.setAttribute('color',sceneryColors(c));
    g.computeVertexNormals();g.computeBoundingSphere();
-   const m=new T.Mesh(g,material);
-   m.name='Crown & Cloister stonework '+cell;group.add(m);
+   pieces.push(g);
   }
-  if(!group.children.length)material.dispose();
+  if(pieces.length){
+   const m=batchScenery(pieces,material);m.name='Crown & Cloister stonework';group.add(m);
+  }else material.dispose();
  }
  return {painter,finish};
 }
@@ -209,7 +222,10 @@ function wall(p,w,h,style=0){
  for(let i=0;i<n;i++)box(p,(i+.5)*w/n-w*.5,h,0,1.25,1.25,1.88,C.stone[(i+1)%5]);
 }
 function keep(p){
- box(p,0,0,-6,22,22,13.5,C.stone[2]);
+ // The drum towers and curtain walls intersect these foundation-backed solids.
+ const masonry=[[0,11,-6,22,22,13.5],[0,6.83,3.6,9.95,13.5,1.44]];
+ p=p.outside(masonry);
+ for(const [x,y,z,w,h,d] of masonry)box(p,x,y-h*.5,z,w,h,d,C.stone[2]);
  for(const side of [-1,1])castleTower(p.sub(side*10,0,1),4.9,24,side<0?0:2);
  for(const side of [-1,1])castleTower(p.sub(side*13,0,-10),4.40,21,side<0?1:3);
  wall(p.sub(0,0,2.75),16.8,13.5,1);
@@ -217,7 +233,6 @@ function keep(p){
  roof(p.sub(0,0,-5.1),15.4,22,14.7,5.38,C.slate,.06);
  // Square gatehouse in front of the round drum towers: shadowed opening,
  // raised central crest, adjacent stone buttresses and a slate visor.
- box(p,0,.08,3.6,9.95,13.5,1.44,C.stone[2]);
  for(const side of [-1,1]){
   pilaster(p,side*4.43,4.45,12.95,1.03);
   lantern(p,side*3.30,4.7,4.38);

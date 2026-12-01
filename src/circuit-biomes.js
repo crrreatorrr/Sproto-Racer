@@ -1,3 +1,4 @@
+import {batchScenery} from './scenery-visibility.js';
 import { sceneryColors } from './environment-color.js';
 import * as T from 'three';
 
@@ -20,13 +21,12 @@ function rng(seed){return()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;retu
 const pt=(x,y,z)=>[x,y,z];
 
 function batches(group){
- const tiles=new Map(), ink=new Map();
+ const parcels=[], ink=new Map();
  const worked=new T.Color(), coolShadow=new T.Color(0x83a9ce), warmSediment=new T.Color(0xc1a383);
  const mat=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.94,metalness:.01,side:T.DoubleSide});
- function bucket(p){const key=Math.floor(p[0]/340)+':'+Math.floor(p[2]/340);let v=tiles.get(key);
-   if(!v){v={p:[],color:[]};tiles.set(key,v);}return v;}
  function painter(origin){
-  const b=bucket(origin);
+  const b={p:[],color:[]};
+  parcels.push(b);
   function swatch(value){
    let v=ink.get(value);
    if(!v){v=new T.Color(value);ink.set(value,v);}
@@ -58,17 +58,18 @@ function batches(group){
   return {tri, quad(a,c,d,e,color,weather){tri(a,c,d,color,weather);tri(a,d,e,color,weather);}};
  }
  function finish(){
-  for(const [cell,{p,color}] of tiles){
+  const pieces=[];
+  for(const {p,color} of parcels){
    if(!p.length)continue;
    const g=new T.BufferGeometry();
    g.setAttribute('position',new T.Float32BufferAttribute(p,3));
    g.setAttribute('color',sceneryColors(color));
    g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();
-   const m=new T.Mesh(g,mat);
-   m.name='Biome scenery '+cell;
-   group.add(m);
+   pieces.push(g);
   }
-  if(!group.children.length)mat.dispose();
+  if (pieces.length) {
+   const mesh=batchScenery(pieces,mat);mesh.name='Biome scenery';group.add(mesh);
+  } else mat.dispose();
  }
  return {painter,finish};
 }

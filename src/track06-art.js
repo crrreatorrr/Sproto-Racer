@@ -1,3 +1,4 @@
+import {bakeSceneryCell,batchScenery,sceneryEnclosures} from './scenery-visibility.js';
 import * as T from 'three';
 import {addPaintedHorizon} from './circuit-textures.js';
 import {buildTransitShuttle} from './circuit-instruments.js';
@@ -64,11 +65,11 @@ export function buildTrackArt(core,animations=[]) {
     blade:new T.CylinderGeometry(.22,.5,1,4,1,false,Math.PI*.25),
     pipe:new T.CylinderGeometry(.5,.5,1,8)
   };
-  const solid=new T.MeshLambertMaterial({flatShading:true});
-  const signal=new T.MeshBasicMaterial({toneMapped:true});
-  const alloy=new T.MeshPhongMaterial({shininess:55,specular:0x7693a5,flatShading:true});
-  const buckets=new Map();
-  const part=new T.Object3D(), tint=new T.Color(), axis=p(0,1,0), vector=p(0,0,0);
+  const solid=new T.MeshLambertMaterial({flatShading:true,vertexColors:true});
+  const signal=new T.MeshBasicMaterial({toneMapped:true,vertexColors:true});
+  const alloy=new T.MeshPhongMaterial({shininess:55,specular:0x7693a5,flatShading:true,vertexColors:true});
+  const buckets=new Map(), enclosures=sceneryEnclosures();
+  const part=new T.Object3D(), axis=p(0,1,0), vector=p(0,0,0);
   const frames=[];
   let clearanceMin=Infinity;
   for(let s=0;s<core.length;s+=15){
@@ -91,12 +92,14 @@ export function buildTrackArt(core,animations=[]) {
     q.y+=core.crossHeight(f,x)+y;return q;
   }
   function put(geo,pos,w,h,d,color,yaw=0,mode='solid',rotation){
-    const bin=geo+'/'+mode+'/'+Math.floor(pos.x/460)+','+Math.floor(pos.z/460);
-    if(!buckets.has(bin))buckets.set(bin,{geo,mode,items:[]});
+    const bin=mode+'/'+Math.floor(pos.x/80)+','+Math.floor(pos.z/80);
+    if(!buckets.has(bin))buckets.set(bin,{mode,items:[]});
     part.position.copy(pos);part.scale.set(w,h,d);
     if(rotation)part.quaternion.copy(rotation);else part.rotation.set(0,yaw,0);
     part.updateMatrix();
-    buckets.get(bin).items.push([part.matrix.clone(),color]);
+    const matrix=part.matrix.clone();
+    if(geo==='box')enclosures.add(matrix);
+    buckets.get(bin).items.push({geometry:dims[geo],matrix,color});
   }
   function beam(a,b,w,d,color,mode='solid'){
     vector.subVectors(b,a);const length=vector.length();
@@ -332,22 +335,22 @@ export function buildTrackArt(core,animations=[]) {
   }
 
   let triangles=0,instances=0;
-  const usedGeometry=new Set();
-  for(const {geo,mode,items} of buckets.values()){
-    const geometry=dims[geo];
-    usedGeometry.add(geometry);
-    const batch=new T.InstancedMesh(geometry,mode==='signal'?signal:mode==='alloy'?alloy:solid,items.length);
-    batch.name=mode==='signal'?'Neon district lights':'Neon district structures';
-    for(let i=0;i<items.length;i++){
-      batch.setMatrixAt(i,items[i][0]);batch.setColorAt(i,tint.setHex(items[i][1]));
-    }
-    batch.computeBoundingSphere();
-    group.add(batch);
-    instances+=items.length;
-    triangles+=(geometry.index?.count??geometry.attributes.position.count)/3*items.length;
+  const pieces={signal:[],alloy:[],solid:[]};
+  for(const {mode,items} of buckets.values()){
+    const cell=bakeSceneryCell(items,enclosures);
+    if(!cell)continue;
+    triangles+=cell.attributes.position.count/3;
+    instances+=cell.userData.parts;
+    pieces[mode].push(cell);
   }
-  for(const geometry of Object.values(dims))if(!usedGeometry.has(geometry))geometry.dispose();
-  group.userData.artStats={towers,gatewayBanks,relaySpines,coolingPools,guideways,batches:buckets.size,instances,triangles,
+  const materials={signal,alloy,solid};
+  for(const [mode,cells] of Object.entries(pieces)){
+    const mesh=batchScenery(cells,materials[mode]);
+    mesh.name=mode==='signal'?'Neon district lights':'Neon district structures';
+    group.add(mesh);
+  }
+  for(const geometry of Object.values(dims))geometry.dispose();
+  group.userData.artStats={towers,gatewayBanks,relaySpines,coolingPools,guideways,batches:Object.keys(materials).length,instances,triangles,
     minimumTowerRoadMargin:clearanceMin};
   return group;
 }

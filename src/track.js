@@ -1,3 +1,4 @@
+import {batchScenery,sceneryEnclosures} from './scenery-visibility.js';
 import { sceneryColors } from './environment-color.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -364,6 +365,8 @@ export function createTrack(scene, course = CIRCUITS[0], options = {}) {
     }
 
     const instances = new Map();
+    const cleanScenery = /^track0[1-6]$/.test(course.id);
+    const enclosures = cleanScenery ? sceneryEnclosures() : null;
     const geo = {
       box: new THREE.BoxGeometry(1, 1, 1),
       pillar: new THREE.CylinderGeometry(0.5, 0.5, 1, 16),
@@ -401,7 +404,7 @@ export function createTrack(scene, course = CIRCUITS[0], options = {}) {
       return Math.floor(p.x / 400) + ',' + Math.floor(p.z / 400);
     }
     function shape(kind, p, w, h, d, color, yaw = 0, tilt = 0, roll = 0) {
-      const key = kind + ':' + (w > 250 ? 'horizon' : tile(p));
+      const key = cleanScenery && kind.startsWith('detail-') ? kind : kind + ':' + (w > 250 ? 'horizon' : tile(p));
       if (!instances.has(key)) instances.set(key, { kind, parts: [] });
       q.setFromEuler(eul.set(tilt, yaw, roll, 'YXZ'));
       instances.get(key).parts.push([new THREE.Matrix4().compose(p, q, scale.set(w, h, d)), color]);
@@ -1397,17 +1400,13 @@ export function createTrack(scene, course = CIRCUITS[0], options = {}) {
           signParts.push(planeGeo);
         }
 
-        const mergedSigns = mergeGeometries(signParts);
-        for (let i = 0; i < signParts.length; i++) signParts[i].dispose();
         const atlasTexture = new THREE.CanvasTexture(canvas);
         atlasTexture.colorSpace = THREE.SRGBColorSpace;
         atlasTexture.anisotropy = 8;
-        const signMesh = new THREE.Mesh(
-          mergedSigns,
-          new THREE.MeshBasicMaterial({ map: atlasTexture, side: THREE.DoubleSide }),
-        );
+        const material = new THREE.MeshBasicMaterial({map:atlasTexture, side:THREE.DoubleSide});
+        const signMesh = cleanScenery ? batchScenery(signParts,material) : new THREE.Mesh(mergeGeometries(signParts),material);
+        if (!cleanScenery) for (const g of signParts) g.dispose();
         signMesh.name = 'trackSigns';
-        mergedSigns.computeBoundingSphere();
         trackGroup.add(signMesh);
       }
     }
@@ -1555,6 +1554,9 @@ export function createTrack(scene, course = CIRCUITS[0], options = {}) {
       g.computeVertexNormals(); g.computeBoundingSphere();
       const mesh=new THREE.Mesh(g,pavementMaterial);mesh.name='pavedCircuit';trackGroup.add(mesh);
     }
+    if (enclosures) for (const {kind,parts} of instances.values()) {
+      if (kind==='box') for (const [matrix] of parts) enclosures.add(matrix);
+    }
     for (const { kind, parts } of instances.values()) {
       const detail=kind.startsWith('detail-');
       let g=geo[kind];
@@ -1562,9 +1564,17 @@ export function createTrack(scene, course = CIRCUITS[0], options = {}) {
         g=geo[kind]=makeCircuitProp(kind.slice(7));
         extraDisposables.push(g);
       }
-      const mesh = new THREE.InstancedMesh(g, detail?propMaterial:kind==='glaze'?windowMaterial:solid, parts.length);
+      if (enclosures && !g.boundingBox) g.computeBoundingBox();
+      const exposed = enclosures ? parts.filter(([matrix])=>!enclosures.contains(matrix,g.boundingBox)) : parts;
+      if (!exposed.length) continue;
+      const material = detail?propMaterial:kind==='glaze'?windowMaterial:solid;
+      const batch = cleanScenery && detail;
+      const mesh = batch ? new THREE.BatchedMesh(exposed.length,g.attributes.position.count,g.index?.count ?? 0,material)
+                         : new THREE.InstancedMesh(g,material,exposed.length);
+      if (batch) { mesh.sortObjects=false; mesh.addGeometry(g); }
       if(detail)mesh.name='Scenery prop '+kind.slice(7);
-      parts.forEach(([matrix, hex], index) => {
+      exposed.forEach(([matrix, hex], index) => {
+        if (batch) index=mesh.addInstance(0);
         mesh.setMatrixAt(index, matrix);
         mesh.setColorAt(index, colorValue(hex));
       });

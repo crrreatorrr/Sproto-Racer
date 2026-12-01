@@ -6,6 +6,9 @@ import { createSky } from './sky.js';
 import { layout as medieval } from './track04-layout.js';
 import { layout as orbital } from './track05-layout.js';
 import { layout as future } from './track06-layout.js';
+import { layout as harbor } from './track07-layout.js';
+import { layout as rainforest } from './track08-layout.js';
+import { layout as wonders } from './track09-layout.js';
 
 const NAMES = [
   'Launch Grid', 'Linked Switchbacks', 'Rolling Drum Floor', 'Uphill Drift Spiral',
@@ -162,7 +165,7 @@ export const CIRCUITS = [
     ],
     gates: [[1, 0.3, -5], [1, 0.52, 5], [3, 0.45, 5], [4, 0.32, 0], [5, 0.24, -5], [5, 0.40, 5], [5, 0.56, -5], [5, 0.72, 5], [8, 0.42, 4], [8, 0.62, -4], [10, 0.83, 0]],
   },
-  medieval, orbital, future,
+  medieval, orbital, future, harbor, rainforest, wonders,
 ];
 
 export const courseById = (id) => CIRCUITS.find((c) => c.id === id) ?? CIRCUITS[0];
@@ -305,6 +308,8 @@ export function createTrackCore(course = CIRCUITS[0]) {
   const { nodes, sections, length } = blueprint(course);
   const originalCourse = course.id === 'track01';
   const widths = course.widths;
+  const bankGain = course.banking?.gain ?? 4.2;
+  const bankLimit = course.banking?.limit ?? .13;
   const at = (i, t) => mix(sections[i].start, sections[i].end, t);
   const segments = Math.ceil(length / 3.1);
   const segmentLength = length / segments;
@@ -387,8 +392,10 @@ export function createTrackCore(course = CIRCUITS[0]) {
       lastNode = lo;
     }
     let sec = nodes[lo].section;
-    if (distance + 1e-8 >= sections[sec].end) {
-      sec = sec + 1 < sections.length ? sec + 1 : 0;
+    // A point just short of the finish still belongs to the final sector.
+    // Exact lap wraps already map to distance zero above.
+    if (sec + 1 < sections.length && distance + 1e-8 >= sections[sec].end) {
+      sec++;
     }
     out.distance = distance;
     out.index = sec;
@@ -470,7 +477,7 @@ export function createTrackCore(course = CIRCUITS[0]) {
     const sec = sections[i];
     f.u = (distance - sec.start) / (sec.end - sec.start);
     f.width = widthAtSection(i, f.u);
-    f.bank = -clamp(f.curvature * 4.2, -0.13, 0.13);
+    f.bank = -clamp(f.curvature * bankGain, -bankLimit, bankLimit);
     f.index = i;
     f.distance = distance;
     f.grade = f.forwardY / Math.max(0.02, hypot(f.forwardX, f.forwardZ));

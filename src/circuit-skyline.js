@@ -9,6 +9,9 @@ export const CIRCUIT_ATMOSPHERE = Object.freeze({
   track03: Object.freeze({ background: 0xe5c1a8, fog: 0xd1beac, density: .00072 }),
   track04: Object.freeze({ background: 0xe7c9a1, fog: 0xc6c9a5, density: .00062 }),
   track05: Object.freeze({ background: 0x080f28, fog: 0x151d43, density: .00022 }),
+  track09: Object.freeze({ background:0xaac8d9,fog:0xc0cdd0,density:.00045 }),
+  track08: Object.freeze({ background:0xc3d8c7, fog:0xadc8b5, density:.00078 }),
+  track07: Object.freeze({ background: 0x8fcbe5, fog: 0xadd9df, density: .00049 }),
   track06: Object.freeze({ background: 0x151f49, fog: 0x293a64, density: .00040 }),
 });
 
@@ -58,7 +61,7 @@ const themes = {
 
 const color = value => new THREE.Color(value);
 const direction = t => new THREE.Vector3(...t.sun).normalize();
-function skyDome(t,id) {
+export function skyDome(t,id) {
   const geometry = new THREE.SphereGeometry(1,40,24);
   const material = new THREE.ShaderMaterial({
     fog:false, side:THREE.BackSide, depthTest:true, depthWrite:false, toneMapped:false,

@@ -29,7 +29,7 @@ export const layout = {
   colors:{floor:0x8e9a73,tarmac:0x595955,mint:0x789d9a,orange:0xc38c50,foam:0xf2e1b9,steel:0x6e7875},
   sky:{theme:'wonders', crossing:'plane', lanes:[
     {kind:'main',from:[5,.14],to:[6,.66],width:36,floor:2,ceiling:27},
-    {kind:'gate',from:[7,.41],to:[8,.10],width:26,floor:9,ceiling:30,entry:[5,13],openLap:2},
+    {kind:'gate',from:[7,.15],to:[8,.10],width:26,floor:9,ceiling:30,entry:[5,13],openLap:2},
   ]},
   gates:[[1,.40,-6],[2,.21,5],[2,.57,-5],[3,.25,6],[5,.06,-6],[7,.26,-5],[8,.57,5],[10,.38,-5],[10,.72,5]],
   drops:[[5,.035,.085,1],[8,.72,.80,-1],[11,.49,.57,1]],

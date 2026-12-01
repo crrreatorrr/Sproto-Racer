@@ -5,7 +5,7 @@ const TAU = Math.PI * 2;
 export function scenery(core, name, surfaceMaterial) {
   const group = new T.Group();
   group.name = name;
-  const bins = new Map(), occupied = [], landmarks = [], foliage=[], canopy=[];
+  const bins = new Map(), parcelCenters = new Set(), parcelParts = [], occupied = [], landmarks = [], foliage=[], canopy=[];
   const color = new T.Color(), frames = [];
   for (let s=0; s<core.length; s+=6) {
     const f={}; core.evalFrame(s,f);
@@ -22,6 +22,7 @@ export function scenery(core, name, surfaceMaterial) {
       if (frames.some(([a,b,w])=>Math.hypot(a-x,b-z)<w+radius+9)) continue;
       if (occupied.some(([a,b,r])=>Math.hypot(a-x,b-z)<r+radius+2)) continue;
       occupied.push([x,z,radius]);
+      parcelCenters.add(x+','+z);
       const site={x,z,deck:f.centerY,yaw:Math.atan2(f.rightZ,-f.rightX),s};
       if(options.landmark)landmarks.push({name:label,x,z,s,y:f.centerY});
       return site;
@@ -31,7 +32,12 @@ export function scenery(core, name, surfaceMaterial) {
   function model(x,y,z,yaw=0,scale=1,buckets=bins) {
     const key=Math.floor(x/320)+','+Math.floor(z/320);
     let bin=buckets.get(key),surface=0;
-    if(!bin){bin={position:[],color:[],surface:surfaceMaterial?[]:null};buckets.set(key,bin);}
+    const parcel=buckets===bins && parcelCenters.has(x+','+z);
+    if(parcel||!bin){
+      bin={position:[],color:[],surface:surfaceMaterial?[]:null};
+      if(parcel)parcelParts.push(bin);
+      else buckets.set(key,bin);
+    }
     const c=Math.cos(yaw)*scale,s=Math.sin(yaw)*scale;
     function vert([a,b,d]) {bin.position.push(x+a*c+d*s,y+b*scale,z-a*s+d*c);if(bin.surface)bin.surface.push(a,b,d,surface);}
     function tri(a,b,d,paint,tone=1) {
@@ -75,14 +81,17 @@ export function scenery(core, name, surfaceMaterial) {
     }
     return {tri,quad,panel,box,loft,bar,foliage,canopy,scale,yaw,localToWorld:([a,h,d])=>[x+a*c+d*s,y+h*scale,z-a*s+d*c],surface:id=>{surface=id;}};
   }
+  function geometry(bin){
+    const geom=new T.BufferGeometry();
+    geom.setAttribute('position',new T.Float32BufferAttribute(bin.position,3));
+    geom.setAttribute('color',new T.Float32BufferAttribute(bin.color,3));
+    if(bin.surface)geom.setAttribute('aSurface',new T.Float32BufferAttribute(bin.surface,4));
+    geom.computeVertexNormals();geom.computeBoundingSphere();
+    return geom;
+  }
   function flush(target,buckets){
     for(const [key,bin] of buckets){
-      const geom=new T.BufferGeometry();
-      geom.setAttribute('position',new T.Float32BufferAttribute(bin.position,3));
-      geom.setAttribute('color',new T.Float32BufferAttribute(bin.color,3));
-      if(bin.surface)geom.setAttribute('aSurface',new T.Float32BufferAttribute(bin.surface,4));
-      geom.computeVertexNormals();geom.computeBoundingSphere();
-      const tile=new T.Mesh(geom,material);tile.name=target.name+' / '+key;target.add(tile);
+      const tile=new T.Mesh(geometry(bin),material);tile.name=target.name+' / '+key;target.add(tile);
     }
   }
   function standalone(label,build){
@@ -92,6 +101,18 @@ export function scenery(core, name, surfaceMaterial) {
   }
   function finish(){
     flush(group,bins);
+    // Terrain stays tiled. Trees, buildings and monuments have their own bounds
+    // so the renderer can omit individual parcels from camera and shadow passes.
+    const pieces=parcelParts.filter(bin=>bin.position.length);
+    if(pieces.length){
+      const vertices=pieces.reduce((total,bin)=>total+bin.position.length/3,0);
+      const props=new T.BatchedMesh(pieces.length,vertices,0,material);
+      props.sortObjects=false;
+      for(const bin of pieces){
+        const g=geometry(bin);props.addInstance(props.addGeometry(g));g.dispose();
+      }
+      props.computeBoundingSphere();props.name=group.name+' parcels';group.add(props);
+    }
     group.userData.landmarks=landmarks;
     return group;
   }

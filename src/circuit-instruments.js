@@ -1,12 +1,20 @@
 import * as T from 'three';
+import {haloMaterial} from './scenery-halo.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 // One shared mesh each for the housing and working head, in local metres.
 // Sites are in sector coordinates so the equipment follows the road and bank.
-const steel=0x536873, dark=0x243640, ivory=0xe6e0c8, orange=0xdf713f;
+const steel=0x536873, dark=0x243640, ivory=0xe6e0c8, orange=0xdf713f, brass=0xc39959;
 const sites={
-  track01:[0,2,3,10,11], track02:[0,1,6,8,10], track03:[0,2,4,6,10],
-  track04:[0,1,6,8,11], track05:[0,2,5,7,10], track06:[0,1,7,9,10],
+  track01:[[0,.53],[2,.34],[3,.68],[10,.45],[11,.72]],
+  track02:[[0,.53],[1,.34],[6,.68],[8,.45],[10,.72]],
+  track03:[[0,.53],[2,.34],[4,.68],[6,.45],[10,.72]],
+  track04:[[0,.53],[1,.34],[6,.68],[8,.45],[11,.72]],
+  track05:[[0,.53],[2,.34],[5,.68],[7,.45],[10,.72]],
+  track06:[[0,.53],[1,.34],[7,.68],[9,.45],[10,.72]],
+  track07:[[0,.53],[2,.34],[3,.47],[7,.45],[10,.72]],
+  track08:[[0,.53],[1,.34],[4,.68],[6,.45],[11,.72]],
+  track09:[[0,.53],[2,.34],[4,.68],[6,.83],[8,.52],[9,.46],[10,.59]],
 };
 
 function casting() {
@@ -138,26 +146,54 @@ const instruments={
     head.ring(0x56eae4,0,0,0,.89,.085,-.76);
     return {name:'Transit induction spindle',height:3.6,light:[0,0,0],color:0x6cfff1,size:3.7,
       move:(part,t)=>{part.rotation.y=t*.93;part.position.y=3.60+.17*Math.sin(t*1.49);}};
+  },
+  track07(base,head){
+    // A cast-iron fog signal with a flared bell, recessed throat and pilot lamp.
+    base.box(0x265b61,0,1.55,0,.72,3.10,.72);
+    for(const x of [-.67,.67])base.box(brass,x,3.35,0,.18,.85,.37);
+    base.box(dark,0,2.98,0,1.5,.18,.62);
+    head.box(0x316d70,0,0,-.32,1.04,.91,.92);
+    const bell=[[.22,-.16],[.37,.44],[.92,1.13],[.97,1.29],[.80,1.27],[.27,.40]];
+    head.add(new T.LatheGeometry(bell.map(([r,y])=>new T.Vector2(r,y)),12),brass,0,0,.08,Math.PI/2);
+    head.add(new T.CircleGeometry(.28,12),dark,0,0,.49);
+    head.box(0xffb85e,0,.59,-.38,.42,.30,.45);
+    return {name:'Breakwater fog signal',height:3.67,light:[0,.74,-.38],color:0xffaa4b,size:2.65,
+      move:(part,t)=>{part.rotation.y=.70*Math.sin(t*.48);}};
+  },
+  track08(base,head){
+    // Rain feeds through a copper funnel into two alternating catch pans.
+    for(const x of [-.82,.82])base.box(0x61483a,x,2.0,0,.21,4.0,.34);
+    base.box(brass,0,.68,0,1.91,.18,.70);
+    base.add(new T.CylinderGeometry(1.03,.15,.78,10,1,true),0x91afa1,0,4.35,0);
+    base.box(0x3f756e,0,3.91,0,1.91,.15,.56);
+    for(const side of [-1,1]){
+      head.box(0x76a999,side*.38,0,0,.88,.14,.77,0,0,side*.30);
+      head.box(brass,side*.79,.19,0,.10,.40,.78);
+      for(const z of [-.38,.38])head.box(0x4f817b,side*.40,.13,z,.8,.29,.07,0,0,side*.30);
+    }
+    head.add(new T.CylinderGeometry(.24,.24,1.00,8),brass,0,0,0,Math.PI/2);
+    return {name:'Ceiba tipping rain gauge',height:3.20,light:[0,0,.52],color:0x96ffcf,size:1.95,
+      move:(part,t)=>{part.rotation.z=.32*Math.tanh(3*Math.sin(t*1.12));}};
+  },
+  track09(base,head){
+    // A travelling survey marker with a stone plinth and a brass celestial globe.
+    base.add(new T.CylinderGeometry(.54,.92,2.70,6),0xb19878,0,1.35,0);
+    base.box(0x775941,0,2.83,0,1.54,.26,1.54);
+    for(const x of [-.92,.92])base.box(brass,x,3.39,0,.15,1.10,.24);
+    head.add(new T.RingGeometry(.93,1.04,14),brass,0,0,0,.42);
+    head.add(new T.RingGeometry(.94,1.05,14),0x54a49e,0,0,0,1.22,.61);
+    head.add(new T.RingGeometry(.77,.87,14),brass,0,0,0,.22,1.51);
+    head.add(new T.OctahedronGeometry(.32),0xffda83,0,0,0);
+    return {name:'Wonders armillary',height:3.93,light:[0,0,.12],color:0xffcd70,size:2.3,
+      move:(part,t)=>{part.rotation.y=t*.60;part.rotation.z=.17*Math.sin(t*.45);}};
   }
 };
-
-function haloMaterial(color){
-  const n=32,data=new Uint8Array(n*n*4);
-  for(let i=0;i<n*n;i++){
-    const r=Math.hypot((i%n+.5)/n*2-1,(Math.floor(i/n)+.5)/n*2-1);
-    data.set([255,255,255,Math.round(255*Math.pow(Math.max(0,1-r),2.8))],i*4);
-  }
-  const texture=new T.DataTexture(data,n,n);
-  texture.magFilter=T.LinearFilter;texture.minFilter=T.LinearFilter;texture.needsUpdate=true;
-  return new T.SpriteMaterial({map:texture,color,transparent:true,depthWrite:false,
-    blending:T.AdditiveBlending,toneMapped:false});
-}
 
 export function buildCircuitInstruments(core,onFrame){
   const build=instruments[core.id];
   if(!build)return null;
   const housing=casting(),head=casting();
-  housing.drum(dark,0,.13,0,.97,1.14,.26);
+  if(core.id!=='track09')housing.drum(dark,0,.13,0,.97,1.14,.26);
   const spec=build(housing,head);
   const group=new T.Group();group.name=spec.name+' stations';
   const housingGeometry=housing.finish(),headGeometry=head.finish();
@@ -166,9 +202,9 @@ export function buildCircuitInstruments(core,onFrame){
   const bracket=new T.BoxGeometry(1,.51,1.74);
   const footing=new T.MeshLambertMaterial({color:steel});
   const moving=[];
-  for(const [i,index] of sites[core.id].entries()){
+  for(const [i,[index,fraction]] of sites[core.id].entries()){
     const sector=core.sections[index];
-    const s=T.MathUtils.lerp(sector.start,sector.end,[.53,.34,.68,.45,.72][i]);
+    const s=T.MathUtils.lerp(sector.start,sector.end,fraction);
     if(core.sky.laneAt(s)>=0)continue;
     const side=i%2?-1:1;
     const lateral=side*(core.widthAt(s)/2+2.85);

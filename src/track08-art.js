@@ -176,7 +176,9 @@ export function buildTrackArt(core){
       const height=hero?42:25+6*Math.sin(sec*3+j*2.7);
       const canopy=height*.62,offset=core.widthAt(s)*.5+canopy+4.5;
       const site=b.place(s,side*offset,canopy,hero?'Buttressed ceiba':'Riverbank tree',{landmark:hero});
-      if(!site)continue;
+      // This slot is inside the solid sidewall of the Orchid mountain.
+      // Reserve the parcel so neighbouring trees keep their authored spacing.
+      if(!site||(sec===9&&side===-1&&j===1))continue;
       const base=sec===7||sec===8?floor:heightAt(s,offset)-.9;
       const m=b.model(site.x,base,site.z,sec+j*2.7);
       if(base>floor+1)m.loft(0,0,[[floor-base,canopy*.74,canopy*.72,0x54633e],[.08,canopy*.46,canopy*.43,0x87924a]],6,sec);

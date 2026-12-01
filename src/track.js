@@ -375,18 +375,19 @@ export function createTrack(scene, course = CIRCUITS[0], options = {}) {
     };
     const solid = new THREE.MeshLambertMaterial({ flatShading: true });
     const propMaterial=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.78,metalness:.03});
-    const dirt = new THREE.MeshLambertMaterial({ color: C.floor });
-    styleGround(dirt);
-    if(course.id==='track08'){
-      const litter=stageBitmap('forest-floor',true);
-      litter.repeat.set(1440,1440);
-      dirt.map=litter;dirt.color.setHex(0xacc49d);
-      dirt.addEventListener('dispose',()=>litter.dispose());
-    }
     const windowMaterial = new THREE.MeshPhongMaterial({shininess:68,specular:0x8eafb8,emissive:0x071420});
-    extraDisposables = [...Object.values(geo), solid, dirt, windowMaterial,propMaterial];
+    extraDisposables = [...Object.values(geo), solid, windowMaterial,propMaterial];
 
-    if (course.id !== 'track05') {
+    // The harbor has a camera-centered, opaque ocean covering the full view.
+    if (course.id !== 'track05' && course.id !== 'track07') {
+      const dirt = new THREE.MeshLambertMaterial({ color: C.floor });
+      styleGround(dirt);
+      if(course.id==='track08'){
+        const litter=stageBitmap('forest-floor',true);
+        litter.repeat.set(1440,1440);
+        dirt.map=litter;dirt.color.setHex(0xacc49d);
+        dirt.addEventListener('dispose',()=>litter.dispose());
+      }
       const ground = new THREE.Mesh(new THREE.PlaneGeometry(18000, 18000), dirt);
       ground.rotation.x = -Math.PI / 2;
       ground.position.y = -6.4;
@@ -1662,7 +1663,8 @@ export function createTrack(scene, course = CIRCUITS[0], options = {}) {
     }
     trackGroup.traverse((obj) => {
       if (!obj.isMesh && !obj.isPoints && !obj.isLine && !obj.isSprite) return;
-      if(obj.geometry) geometries.add(obj.geometry);
+      if(obj.isBatchedMesh)obj.dispose();
+      else if(obj.geometry)geometries.add(obj.geometry);
       for(const mat of (Array.isArray(obj.material)?obj.material:[obj.material])){
         if(mat) materials.add(mat);
       }

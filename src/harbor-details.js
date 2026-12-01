@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {haloMaterial} from './scenery-halo.js';
 import {stageBitmap} from './stage-surfaces.js';
 
 export function addPalmCrowns(group, palms) {
@@ -53,7 +54,7 @@ export function addHarborDetails(group,foliage,navAnchors) {
   const lensMat=new T.MeshBasicMaterial({color:0xffe6a1,toneMapped:false});
   const lensGeo=new T.SphereGeometry(.82,10,6);
   const lamp=new T.Group(); lamp.name='Harbor navigation';
-  const motions=[];
+  const motions=[],beaconMaterials=new Map();
   for(const [i,a] of navAnchors.entries()){
     if(a.object && (a.kind==='boat'||a.kind==='buoy')){
       const part=a.object,base=part.position.y,roll=part.rotation.z,pitch=part.rotation.x;
@@ -62,6 +63,16 @@ export function addHarborDetails(group,foliage,navAnchors) {
         part.position.y=base+Math.sin(phase)*.28*a.scale;
         part.rotation.z=roll+Math.sin(phase+.78)*(a.kind==='boat'?.034:.072);
         part.rotation.x=pitch+Math.cos(phase*1.37)*.025;
+      });
+    }
+    if(a.kind==='buoy' && a.object){
+      if(!beaconMaterials.has(a.color))beaconMaterials.set(a.color,haloMaterial(a.color===0xd84232?0xff7251:0x83ffad));
+      const flare=new T.Sprite(beaconMaterials.get(a.color));
+      flare.name='Channel marker light';flare.position.y=7.16;
+      a.object.add(flare);
+      motions.push(t=>{
+        const flash=Math.max(0,Math.cos(t*2.15+i));
+        flare.scale.setScalar(2.3+4.4*flash**4);
       });
     }
     if(a.kind!=='lighthouse')continue;

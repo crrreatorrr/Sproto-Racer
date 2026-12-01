@@ -31,6 +31,9 @@ for (const course of CIRCUITS.slice(3)) {
   if (Number(course.number) >= 7) {
     const scenery = track.trackGroup.children.find(group => Array.isArray(group.userData.landmarks));
     assert.ok(scenery?.userData.landmarks.length, course.id + ': missing stage landmarks');
+    const parcels=scenery.children.find(mesh=>mesh.isBatchedMesh);
+    assert.ok(parcels?.perObjectFrustumCulled && parcels.instanceCount>1,
+      course.id + ': offscreen scenery parcels can be culled independently');
     if (course.id === 'track08') {
       const vault = scenery.getObjectByName('Orchid mountain tunnel');
       const waterfall = scenery.getObjectByName('Orchid falling water curtain');
@@ -46,7 +49,8 @@ for (const course of CIRCUITS.slice(3)) {
       ]);
     }
     let sceneryTriangles = 0;
-    scenery.traverse(object => {
+    const stations=track.trackGroup.children.find(group=>group.name.endsWith(' stations'));
+    for(const group of [scenery,stations])group.traverse(object => {
       if (!object.isMesh) return;
       const geometry = object.geometry;
       const vertices = geometry.getAttribute('position');

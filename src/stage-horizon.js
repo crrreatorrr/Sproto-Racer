@@ -23,7 +23,7 @@ export function stageHorizon(name,core) {
       }`
   });
   material.addEventListener('dispose',()=>photo.dispose());
-  const sky=new T.Mesh(new T.SphereGeometry(1,30,15),material);
+  const sky=new T.Mesh(new T.BoxGeometry(2,2,2),material);
   sky.name='Scenery prop fan-Photographic horizon';sky.frustumCulled=false;sky.renderOrder=1000;
   if(core) {
     const districts=stageBitmap('wonders-landscapes',true);

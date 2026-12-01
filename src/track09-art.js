@@ -1,7 +1,7 @@
 import {scenery} from './stage-scenery.js';
 import {stageHorizon} from './stage-horizon.js';
 import {wondersMaterial} from './wonders-material.js';
-import {addWondersMotion} from './wonders-motion.js';
+import {gardenFountains,addWondersMotion} from './wonders-motion.js';
 import {addRainforestFoliage} from './rainforest-foliage.js';
 import {addPalmCrowns} from './harbor-details.js';
 import {wonderZone} from './wonders-road.js';
@@ -156,14 +156,22 @@ function terrain(b,core){
 function gardenCanal(b,core){
   const start=b.at(4,.08),end=b.at(4,.78),count=Math.ceil((end-start)/16);
   let previous;
+  const fountains=[];
   for(let i=0;i<=count;i++){
     const s=start+(end-start)*i/count,f={};core.evalFrame(s,f);
     const x=f.width/2+3.6,y=f.centerY-2.52;
     const row=[[0,y+.33],[.88,y+.33],[1.02,y],[6.7,y],[6.84,y+.33],[7.64,y+.33]].map(([dx,h])=>[f.centerX+f.rightX*(x+dx),h,f.centerZ+f.rightZ*(x+dx)]);
     const m=b.model(f.centerX,0,f.centerZ),loc=p=>[p[0]-f.centerX,p[1],p[2]-f.centerZ];m.surface(3);
     if(previous)for(let k=0;k<5;k++)m.quad(loc(previous[k]),loc(previous[k+1]),loc(row[k+1]),loc(row[k]),k===2?0x719ca1:k===1||k===3?0xb0ad94:0xf1e3c4);
+    if(i%5===2){
+      const lip=x+3.86,wx=f.centerX+f.rightX*lip,wz=f.centerZ+f.rightZ*lip;
+      m.loft(wx-f.centerX,wz-f.centerZ,[[y,1.07,1.07,0xc0a57b],[y+.18,.97,.97,0xe7d4b1],
+        [y+.29,.38,.38,0xa18050],[y+.63,.24,.24,0xc5a16f]],8);
+      fountains.push([wx,y+.63,wz]);
+    }
     previous=row;
   }
+  b.group.add(gardenFountains(fountains));
 }
 const names=['Colosseum','Petra Treasury','Taj Mahal','Great Wall at Mutianyu','Machu Picchu','Chichén Itzá','Christ the Redeemer'];
 const models=[colosseum,petraTreasury,tajMahal,mutianyuWall,machuPicchu,chichenItza,christRedeemer];
@@ -353,7 +361,8 @@ function regionalBackdrop(b,core,heroes){
       if(side===hero.side && s>hero.s-170&&s<hero.s+57)continue;
       if(region===6&&side>0)continue;
       const radius=11+(j%2)*3,site=b.place(s,side*(58+(j%2)*19),radius,'District planting');
-      if(!site)continue;
+      // The last inside grove on Watchtower Ridge is buried under the Great Wall footing.
+      if(!site||(sec===6&&side===-1&&j===2))continue;
       const base=region===3||region===4?floor:Math.max(floor,site.deck-10.2);
       const m=b.model(site.x,base,site.z,sec*.69+j);m.surface(region+1);
       if(base>floor+1)m.loft(0,0,[[floor-base,radius,radius*.91,grass[region]],[-.25,radius*.57,radius*.55,grass[region]]],5,sec);

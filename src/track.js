@@ -1,3 +1,4 @@
+import { sceneryColors } from './environment-color.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CIRCUITS } from './circuits.js';
@@ -40,7 +41,7 @@ const roadLooks = {
 
 // Vertex coordinates identify painted road space independent of its world winding.
 // Grain is derivative-filtered so early camera switch/long-distance views do not shimmer.
-function styleRoad(material, finish) {
+function styleRoad(material, finish, aggregateMap) {
   material.customProgramCacheKey = () => 'sproto-paved-ribbon-hd'+(finish?'--'+finish:'');
   const overlay = finish === 'setts' ? `
     // Larger, hand-laid rectangular setts with mortar, raised bevels and a dusty shoulder.
@@ -85,10 +86,12 @@ function styleRoad(material, finish) {
     tar+=vec3(.043,.039,.073)*pad;
   ` : '';
   material.onBeforeCompile = (shader) => {
+    shader.uniforms.uAggregate = { value: aggregateMap };
     shader.vertexShader = 'attribute vec3 aPavement; varying vec3 vPavement;\n' + shader.vertexShader.replace(
       '#include <begin_vertex>', '#include <begin_vertex>\n vPavement = aPavement;'
     );
     shader.fragmentShader = `
+      uniform sampler2D uAggregate;
       varying vec3 vPavement;
       float roadHash(vec2 q) { vec3 v=fract(vec3(q.xyx)*.1031); v+=dot(v,v.yzx+33.33); return fract((v.x+v.y)*v.z); }
       float roadNoise(vec2 p) {
@@ -101,7 +104,7 @@ function styleRoad(material, finish) {
         vec2 q=vPavement.xy;
         float lod=max(length(dFdx(q)),length(dFdy(q)));
         float detail=1.-smoothstep(.055,.30,lod);
-        float aggregate=(roadNoise(q*13.)-.5)*detail;
+        float aggregate=(texture2D(uAggregate, q/3.2).r-.5)*detail;
         float macro=roadNoise(q*vec2(.31,.045));
         float weather=roadNoise(q*vec2(1.14,.17));
         float wander=sin(q.y*.043)*.88+sin(q.y*.015)*1.37;
@@ -113,7 +116,7 @@ function styleRoad(material, finish) {
         float seamY=abs(fract(q.y/22.6+.5+q.x*.002+macro*.009)-.5)*22.6;
         float groove=1.-smoothstep(.035,.089+lod*.14,min(seamX,seamY));
         float joints=groove*.068*(1.-smoothstep(.25,.88,lod));
-        vec3 tar=diffuseColor.rgb*(.93+macro*.12+weather*.08+aggregate*.23-polishedRuts-joints);
+        vec3 tar=diffuseColor.rgb*(.93+macro*.12+weather*.08+aggregate*.80-polishedRuts-joints);
         tar+=vec3(.010,.014,.014)*shoulders*weather;
         ${overlay}
         if(vPavement.z>.001) {
@@ -1215,12 +1218,7 @@ export function createTrack(scene, course = CIRCUITS[0], options = {}) {
     }
     if (course.id === 'track03') {
       for (const gate of hazards) {
-        trackShape('box',gate.s,gate.x,gate.height*.5,gate.width,gate.height,gate.depth,C.orange);
-        trackShape('box',gate.s,gate.x,gate.height*.81,gate.width+.025,.11,gate.depth+.018,C.dark);
-        trackShape('box',gate.s,gate.x,gate.height*.535,gate.width*.92,.20,gate.depth+.026,C.steel);
-        for(const d of [-.32,0,.32]) trackShape('box',gate.s,gate.x+d*gate.width,gate.height*.56,.22,gate.height*.39,gate.depth+.046,C.milk);
-        for(const d of [-.44,.44]) trackShape('box',gate.s,gate.x+d*gate.width,gate.height*.39,.13,gate.height*.74,gate.depth+.024,C.ink);
-        trackShape('box',gate.s,gate.x,gate.height-.038,gate.width*.72,.09,gate.depth*.70,trim);
+        trackShape('detail-divider',gate.s,gate.x,gate.height*.5,gate.width,gate.height,gate.depth,0xffffff);
         const sides = gate.x === 0 ? [-1, 1] : [-Math.sign(gate.x)];
         for (const side of sides) {
           const from = gate.x + side * (gate.x === 0 ? 1.65 : 0.6);
@@ -1462,12 +1460,19 @@ export function createTrack(scene, course = CIRCUITS[0], options = {}) {
       }
     } // Winter scenery and mountains are mounted by the biome layer.
     const pavementMaterial = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, flatShading: true });
-    styleRoad(pavementMaterial,theme?.style);
+    let aggregateMap = null;
+    if (typeof document !== 'undefined') {
+      aggregateMap = new THREE.TextureLoader().load(new URL('./assets/circuit-aggregate.webp', import.meta.url).href);
+      aggregateMap.wrapS = aggregateMap.wrapT = THREE.RepeatWrapping;
+      aggregateMap.anisotropy = 4;
+      extraDisposables.push(aggregateMap);
+    }
+    styleRoad(pavementMaterial,theme?.style,aggregateMap);
     extraDisposables.push(pavementMaterial);
     for (const { positions, colors, coords } of surfaceTiles.values()) {
       const g=new THREE.BufferGeometry();
       g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
-      g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+      g.setAttribute('color',sceneryColors(colors));
       g.setAttribute('aPavement',new THREE.Float32BufferAttribute(coords,3));
       g.computeVertexNormals(); g.computeBoundingSphere();
       const mesh=new THREE.Mesh(g,pavementMaterial);mesh.name='pavedCircuit';trackGroup.add(mesh);

@@ -21,6 +21,7 @@ export default defineConfig({
           groups: [
             { name: 'three-core', test: /node_modules[\\/]three[\\/]build[\\/]/ },
             { name: 'three-addons', test: /node_modules[\\/]three[\\/]examples[\\/]/ },
+            { name: 'circuit-meshes', test: /circuit-meshes\.json$/ },
             { name: 'hub-sdk', test: /vendor[\\/]hub-sdk|node_modules[\\/]@heroiclabs/ },
             {
               name: 'car-art',

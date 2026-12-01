@@ -416,7 +416,12 @@ export function createTrackCore(course = CIRCUITS[0]) {
   const switchTrigger = originalCourse ? { s: at(9, 0.38), x: -9, width: 5, type: 'bridgeSwitch' } : null;
   const door = { s: at(11, 0.57), x: -8, width: 8.1, height: 5.6, depth: 0.85, type: 'loadingDoor', active: true };
   const hazards = originalCourse
-    ? [drum, door]
+    ? [drum, door,
+      ...[-1,1].map(side => ({s:door.s,x:door.x+side*4.5,width:1.02,height:7,depth:2.24,type:'dockPost'})),
+      ...[-1,1].map(side => ({s:bridge.s,x:bridge.x+side*5.1,width:.69,height:10.8,depth:1.4,type:'bridgePost'})),
+      {s:door.s,x:door.x,width:10.2,base:6.7,height:1,depth:2.2,type:'dockLintel'},
+      {s:bridge.s,x:bridge.x,width:10.65,base:10.085,height:.63,depth:.8,type:'bridgeLintel'},
+    ]
     : (course.gates ?? []).map(([i, f, x]) => ({
         s: at(i, f), x, width: 4, height: 1.7, depth: 1.2, type: 'laneDivider',
       })).filter((h) => !offRoad(h.s, 10));

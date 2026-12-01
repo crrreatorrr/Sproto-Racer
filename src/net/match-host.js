@@ -334,7 +334,10 @@ export function createMatchHost(options = {}) {
     startTick = serverTick + cfg.startDelayTicks;
     phase = 'starting';
     const race = raceConfig();
+    // Only seated players: one the lobby refused (room_full) must keep its error. Anyone
+    // else who says hello later is given the race by the late-join path.
     for (const player of players.values()) {
+      if (player.seat == null) continue;
       send(player.id, NET_OP.START, encodeJson({ serverTick, you: player.seat, race }));
     }
     return true;
@@ -437,15 +440,20 @@ export function createMatchHost(options = {}) {
         controlTokens: cfg.controlBurst,
         lastKeyframeTick: -1e9,
         keyframeOwed: 0,
+        presences: 0,
       };
       players.set(playerId, player);
     }
+    // Presences are counted: a reconnecting player's new presence can be reported before
+    // the old one's leave, and that leave must not drop the live connection.
+    player.presences++;
     return true;
   }
 
   function leave(playerId) {
     const player = players.get(playerId);
     if (!player) return false;
+    if (--player.presences > 0) return true;
     players.delete(playerId);
     if (phase === 'lobby') {
       const idx = lobby.indexOf(player);
@@ -497,7 +505,8 @@ export function createMatchHost(options = {}) {
 
     // Race already set up: give this player their old seat back, or a free AI seat.
     let seat = seats.find((s) => s.owner === player.id) ?? null;
-    if (!seat && cfg.allowLateJoin && phase !== 'finished') {
+    // A late joiner takes a free AI seat, while fewer than `maxHumans` seats have an owner.
+    if (!seat && cfg.allowLateJoin && phase !== 'finished' && seats.filter((s) => s.owner != null).length < maxHumans) {
       seat = seats.find((s) => s.owner == null && !s.human) ?? null;
       if (seat) {
         seat.owner = player.id;
@@ -514,6 +523,8 @@ export function createMatchHost(options = {}) {
     }
     welcome(player, seat.id);
     requestKeyframeFor(player, KEYFRAME_REASON.JOIN);
+    // RESULT went out once, at the finish: someone back after it needs their own copy.
+    if (phase === 'finished' && results) send(player.id, NET_OP.RESULT, encodeJson(results));
     broadcastLobby();
     return undefined;
   }

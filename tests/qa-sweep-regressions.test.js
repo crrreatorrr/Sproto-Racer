@@ -112,3 +112,71 @@ describe('Test Drive after the lap counter wraps', () => {
   });
 });
 
+const hello = (name) => JSON.stringify({ v: NET_VERSION, sim: RACER_SIM_VERSION, car: 'apex', driver: 'sproto', name });
+
+function host(options = {}) {
+  const sent = [];
+  const h = createMatchHost({ send: (id, op, data) => sent.push({ id, op, data }), ...options });
+  return { h, sent, to: (id, op) => sent.filter((m) => m.id === id && (op == null || m.op === op)) };
+}
+
+describe('match host presence', () => {
+  // Nakama can report a reconnecting player's new presence before the old one's leave.
+  // The leave deleted the only record, so the live connection was ignored for good.
+  it('keeps a player whose new presence joined before the old one left', () => {
+    const { h, sent, to } = host({ seatCount: 2 });
+    h.join('a');
+    h.receive('a', NET_OP.HELLO, hello('A'));
+    h.receive('a', NET_OP.READY, JSON.stringify({ ready: true }));
+    for (let i = 0; i < 200; i++) h.tick();
+    assert.equal(h.phase, 'race');
+    h.join('a');
+    h.leave('a');
+    sent.length = 0;
+    assert.equal(h.receive('a', NET_OP.HELLO, hello('A')), true);
+    assert.equal(to('a', NET_OP.WELCOME).length, 1);
+    assert.equal(h.seats[0].owner, 'a');
+  });
+
+  // A player who came back after the finish got WELCOME and a keyframe but never the
+  // results, so their screen stayed on the race.
+  it('sends the results to a player who rejoins after the race finished', () => {
+    const { h, to } = host({ seatCount: 2, laps: 1 });
+    h.join('a');
+    h.receive('a', NET_OP.HELLO, hello('A'));
+    h.receive('a', NET_OP.READY, JSON.stringify({ ready: true }));
+    for (let i = 0; i < 200; i++) h.tick();
+    h.leave('a');
+    for (let i = 0; i < 60 * 400 && h.phase !== 'finished'; i++) h.tick();
+    assert.equal(h.phase, 'finished');
+    h.join('a');
+    h.receive('a', NET_OP.HELLO, hello('A'));
+    for (let i = 0; i < 5; i++) h.tick();
+    assert.equal(to('a', NET_OP.RESULT).length, 1, 'the rejoiner gets the results');
+  });
+
+  // Late join took any AI seat, so a room capped at maxHumans filled past the cap.
+  it('refuses a late joiner once maxHumans seats are owned', () => {
+    const { h, to } = host({ seatCount: 6, maxHumans: 2 });
+    for (const id of ['a', 'b']) { h.join(id); h.receive(id, NET_OP.HELLO, hello(id)); }
+    h.receive('a', NET_OP.READY, JSON.stringify({ ready: true }));
+    h.receive('b', NET_OP.READY, JSON.stringify({ ready: true }));
+    for (let i = 0; i < 200; i++) h.tick();
+    for (const id of ['c', 'd']) { h.join(id); h.receive(id, NET_OP.HELLO, hello(id)); }
+    assert.deepEqual(h.seats.filter((s) => s.owner != null).map((s) => s.owner), ['a', 'b']);
+    assert.equal(to('c', NET_OP.ERROR).length, 1);
+  });
+
+  // START went to every presence, including one the lobby had refused as room_full: its
+  // client dropped the error and built a race with no seat.
+  it('sends START only to players who hold a seat', () => {
+    const { h, to } = host({ seatCount: 6, maxHumans: 2 });
+    for (const id of ['a', 'b', 'c']) { h.join(id); h.receive(id, NET_OP.HELLO, hello(id)); }
+    assert.equal(to('c', NET_OP.ERROR).length, 1);
+    h.receive('a', NET_OP.READY, JSON.stringify({ ready: true }));
+    h.receive('b', NET_OP.READY, JSON.stringify({ ready: true }));
+    assert.notEqual(h.phase, 'lobby');
+    assert.equal(to('a', NET_OP.START).length, 1);
+    assert.equal(to('c', NET_OP.START).length, 0);
+  });
+});

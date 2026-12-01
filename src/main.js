@@ -446,6 +446,7 @@ function settingsPanel(){
   showPanel('settings',boardHeading('Settings')+`<div class="timing-rows">
     <label class="setting-row" for="graphics-choice">Graphics quality<select id="graphics-choice">${options(TIER_IDS.map(id=>[id,TIERS[id].label]),gfx.id)}</select></label>
     <p id="graphics-help" class="setting-note" hidden></p>
+    ${inRace?'':'<button id="graphics-reload" hidden>Reload to apply</button>'}
     <button id="audio">Sound<strong></strong></button><button id="motion-setting">Reduce speed lines<strong></strong></button>
     <button id="edit-pad">Controller setup<strong aria-hidden="true">›</strong></button>
     <button class="section-break" id="graphics-done">${inRace?(online?'Back to race menu':'Back to pause'):'Back to main menu'}</button>
@@ -454,9 +455,13 @@ function settingsPanel(){
     const hint=$('graphics-help');
     hint.hidden=gfx.antialias===bootAntialias && gfx.shadows===bootShadows;
     hint.textContent='Edge smoothing and shadows update on the next page load.';
+    if($('graphics-reload'))$('graphics-reload').hidden=hint.hidden;
   };
   $('graphics-choice').onchange=event=>{setGraphics(event.target.value);paintQuality();};
-  $('audio').onclick=soundToggle; updateSound();
+  if($('graphics-reload'))$('graphics-reload').onclick=()=>{
+    const url=new URL(location.href);url.searchParams.delete('quality');location.replace(url);
+  };
+  $('audio').onclick=soundToggle;updateSound();
   $('motion-setting').onclick=()=>{input.settings.reduceSpeedLines=!input.settings.reduceSpeedLines;input.save();paintMotion();};
   paintMotion();paintQuality();
   $('edit-pad').onclick=controller;$('graphics-done').onclick=back;

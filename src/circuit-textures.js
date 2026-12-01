@@ -32,22 +32,12 @@ const wearProfile={
   track04:[.427,8,10,.035],track05:[.473,11.2,15,.011],track06:[.267,8,12,.009],
 };
 
-export function roadTextureDetail(id,material){
-  const profile=roadGrain[id];
-  if(!profile)return null;
-  const main=bindTexture(material,id,'road');
+export function circuitWearAndRail(id,material){
   const wear=bindTexture(material,id,'wear');
   const rail=bindTexture(material,id,'rail');
-  const gravel=id==='track03'?bindTexture(material,'track01','road'):null;
-  const [w,h,r,g,b]=profile;
-  const [mean,wearWidth,wearLength,depth]=wearProfile[id];
   return {
-    uniforms:{uRoadAlbedo:main.sampler,uRoadLoaded:main.ready,
-      uWear:wear.sampler,uWearLoaded:wear.ready,uRail:rail.sampler,uRailLoaded:rail.ready,
-      ...(gravel?{uAsphalt:gravel.sampler,uAsphaltLoaded:gravel.ready}:{})},
-    declarations:`uniform sampler2D uRoadAlbedo,uWear,uRail;
-      uniform float uRoadLoaded,uWearLoaded,uRailLoaded;`+
-      (gravel?'uniform sampler2D uAsphalt; uniform float uAsphaltLoaded;':''),
+    uniforms:{uWear:wear.sampler,uWearLoaded:wear.ready,uRail:rail.sampler,uRailLoaded:rail.ready},
+    declarations:'uniform sampler2D uWear,uRail; uniform float uWearLoaded,uRailLoaded;',
     railFragment:`
       if(vPavement.z < -1.5){
         vec3 face=texture2D(uRail,vPavement.xy).rgb;
@@ -55,6 +45,24 @@ export function roadTextureDetail(id,material){
         surfaceRelief=.012*dot(face,vec3(.28,.57,.15))*uRailLoaded;
         ${id==='track06'?'railEmission=vec3(.04,.83,1.)*smoothstep(.14,.59,min(face.g,face.b)-face.r)*uRailLoaded;':''}
       }`,
+  };
+}
+
+export function roadTextureDetail(id,material){
+  const profile=roadGrain[id];
+  if(!profile)return null;
+  const main=bindTexture(material,id,'road');
+  const finish=circuitWearAndRail(id,material);
+  const gravel=id==='track03'?bindTexture(material,'track01','road'):null;
+  const [w,h,r,g,b]=profile;
+  const [mean,wearWidth,wearLength,depth]=wearProfile[id];
+  return {
+    railFragment:finish.railFragment,
+    uniforms:{...finish.uniforms,uRoadAlbedo:main.sampler,uRoadLoaded:main.ready,
+      ...(gravel?{uAsphalt:gravel.sampler,uAsphaltLoaded:gravel.ready}:{})},
+    declarations:`${finish.declarations}
+      uniform sampler2D uRoadAlbedo; uniform float uRoadLoaded;`+
+      (gravel?'uniform sampler2D uAsphalt; uniform float uAsphaltLoaded;':''),
     fragment:`
       vec3 scanned=texture2D(uRoadAlbedo,q/vec2(${w.toFixed(2)},${h.toFixed(2)})).rgb;
       vec3 relief=clamp(scanned/vec3(${r},${g},${b}),.28,2.25);

@@ -1,6 +1,8 @@
 // Bitmap relief and albedo complement the painted geometry. Each material owns
 // its textures and releases them when the circuit is unloaded.
 import * as T from 'three';
+import {circuitWearAndRail} from './circuit-textures.js';
+import {applySurfaceRelief} from './sector-paving.js';
 import {wonderAtlasSampler} from './wonders-atlas.js';
 import {loadTexture} from './texture-budget.js';
 
@@ -18,16 +20,32 @@ export function stageBitmap(name, color=false) {
   return texture;
 }
 
+export function hasStageRoad(id) {
+  return id==='track07'||id==='track08'||id==='track09';
+}
+
 export function applyRoadBitmap(material,id) {
-  if(!['track07','track08','track09'].includes(id))return;
+  if(!hasStageRoad(id))return;
+  const finish=circuitWearAndRail(id,material);
+  // Broad wear crosses several repeats of the fine road grain. The atlas uses
+  // the paving district, including the separate calçada shoulder in Rio.
+  const wearSample=id==='track09' ? 'wonderSample(uWear,q/vec2(8.,12.),tileId).r'
+    : id==='track08' ? 'texture2D(uWear,q/vec2(9.,15.)).r' : 'texture2D(uWear,q/vec2(12.,18.)).r';
+  const weathering=`
+        float worn=mix(1.,clamp(2.*${wearSample},.38,1.8),uWearLoaded);
+        tar*=worn;
+        surfaceRelief=(.012*grainA+.021*worn)*(1.-smoothstep(.06,.55,lod))*(1.-clamp(vPavement.z,0.,1.));
+  `;
   const photo=stageBitmap(id==='track09'?'wonders-road':id==='track08'?'forest-asphalt':'coast-asphalt');
   const compile=material.onBeforeCompile,cache=material.customProgramCacheKey.bind(material);
-  material.customProgramCacheKey=()=>cache()+'-photo-road';
+  material.customProgramCacheKey=()=>cache()+'-photo-road-'+id;
   material.userData.roadBitmap=photo.name;
   material.onBeforeCompile=function(shader,renderer){
     compile.call(this,shader,renderer);
+    applySurfaceRelief(shader,finish.railFragment);
+    Object.assign(shader.uniforms,finish.uniforms);
     shader.uniforms.stageRoadPhoto={value:photo};
-    shader.fragmentShader='uniform sampler2D stageRoadPhoto;\n'+(id==='track09'?wonderAtlasSampler:'')+shader.fragmentShader;
+    shader.fragmentShader=finish.declarations+'\nuniform sampler2D stageRoadPhoto;\n'+(id==='track09'?wonderAtlasSampler:'')+shader.fragmentShader;
     if(id==='track09'){
       shader.fragmentShader=shader.fragmentShader.replace('if(vPavement.z>.001) {', `
         float tileId=zone>5.5 && abs(q.x)>10.65?7.:zone;
@@ -36,6 +54,8 @@ export function applyRoadBitmap(material,id) {
         float avg=tileId<.5?.39:tileId<1.5?.61:tileId<2.5?.56:tileId<3.5?.53:tileId<4.5?.54:tileId<5.5?.75:tileId<6.5?.31:.7;
         vec3 mineral=mix(vec3(dot(stonePhoto,vec3(.3,.55,.15))),stonePhoto,.42);
         tar*=mix(vec3(1.),clamp(mineral/avg,vec3(.43),vec3(1.67)),tileId>6.5?.35:.85);
+        float grainA=clamp(dot(mineral,vec3(.30,.55,.15))/avg,.43,1.67);
+        ${weathering}
         if(vPavement.z>.001) {`);
       return;
     }
@@ -46,6 +66,7 @@ export function applyRoadBitmap(material,id) {
         float grainA=clamp(sampleA*3.05,.45,1.85);
         tar*=mix(.82+.30*sampleB,grainA,.69);
         ${id==='track08'?'float film=smoothstep(.48,.76,sampleB*.64+roadNoise(q*vec2(.18,.055))*.62);tar=mix(tar,tar*.79+vec3(.009,.018,.022),film*.86);':''}
+        ${weathering}
         if(vPavement.z>.001) {`);
   };
   material.addEventListener('dispose',()=>photo.dispose());

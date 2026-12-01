@@ -428,7 +428,7 @@ function testTools(first=false,fromPause=false){
   const help=()=>setText('item-help',ITEMS[Number($('test-item').value)].description);
   $('test-item').onchange=help;help();
   $('apply-test').onclick=()=>{config={sector:+$('sector-choice').value,speed:$('entry').value,rivals:$('rivals').value,item:+$('test-item').value,lap:+$('test-lap').value};begin('test',config);};
-  panelBack=fromPause?()=>pause('panel-tools'):first?()=>{closePanel();garage.open();}:closePanel;
+  panelBack=fromPause?()=>pause('panel-tools'):first?()=>{closePanel();garage.open({firstStep:'car'});}:closePanel;
   $('cancel-panel').onclick=panelBack;
 }
 const raceContext=()=>screen==='game'?track.name+' / '+(online?'Online race':MODES.find(mode=>mode.id===state.mode)?.title):'Paddock';

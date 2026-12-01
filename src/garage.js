@@ -158,9 +158,9 @@ export function createGarage(paddock,launch,relics=EMPTY_RELICS,table){
     if(step)update();else preview();
     return true;
   }
-  return {selection,close,back,move,chooseCar,get active(){return !!step},open({inspect=false}={}){
+  return {selection,close,back,move,chooseCar,get active(){return !!step},open({inspect=false,firstStep='driver'}={}){
     inspectOnly=inspect;
     lobby.classList.add('garage-open');panel.hidden=false;turn.hidden=false;turn.textContent='Rear view';
-    paddock.setGarage(true);show('driver');
+    paddock.setGarage(true);show(firstStep);
   }};
 }

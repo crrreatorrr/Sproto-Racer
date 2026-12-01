@@ -685,13 +685,6 @@ export function createGameplayCore(track, hooks = {}) {
     // From lap 2 some rivals line up on the Sky Gate catapult; the rest stay low.
     const gate = RIVAL_SKY[(id - 1) % RIVAL_SKY.length].gate ? gateAhead(k, 140) : null;
     if (gate) lane = (gate.entry[0] + gate.entry[1]) / 2;
-    const trackHazards = track.hazards || [];
-    for (let i = 0; i < trackHazards.length; i++) {
-      const h = trackHazards[i];
-      const d = deltaS(k.s, h.s);
-      if (h.active === false || d < 0 || d > 40 || Math.abs(lane - h.x) > h.width / 2 + 1.4) continue;
-      lane = h.x + (lane >= h.x ? 1 : -1) * (h.width / 2 + 2);
-    }
     for (let i = 0; i < actors.length; i++) {
       const other = actors[i];
       if (other === a) continue;
@@ -700,6 +693,17 @@ export function createGameplayCore(track, hooks = {}) {
         lane = other.kart.x + (k.x >= other.kart.x ? 1 : -1) * 3.1;
         break;
       }
+    }
+    const trackHazards = track.hazards || [];
+    const laneLimit = here.width * .34;
+    for (const hazard of trackHazards) {
+      const ahead = deltaS(k.s,hazard.s);
+      if (hazard.active === false || hazard.base > k.y+2.5 || ahead < -hazard.depth/2-2 ||
+          ahead > Math.max(45,k.speed*1.35) || Math.abs(lane-hazard.x) > hazard.width/2+1.4) continue;
+      const left=hazard.x-hazard.width/2-2, right=hazard.x+hazard.width/2+2;
+      // The narrow gap between a loading dock and its rail cannot take a kart.
+      // Choose a side only if the resulting racing line fits the usable deck.
+      lane = left >= -laneLimit && (right > laneLimit || lane < hazard.x) ? left : right;
     }
     lane = clamp(lane, -here.width * 0.34, here.width * 0.34);
     s.aiLane = damp(s.aiLane, lane, 2.8, dt);
@@ -812,6 +816,15 @@ export function createGameplayCore(track, hooks = {}) {
     }
     const samples = profile.skill > 0.7 ? 3 : 2;
     const clear = (x, y) => {
+      for (const obstacle of layout.obstacles) {
+        if (obstacle.s > local+reach || obstacle.s+obstacle.depth < local-2) continue;
+        for (const part of obstacle.parts) {
+          const distance = Math.max(0,part.s-local);
+          if (distance>reach || part.s+part.hs<local-2) continue;
+          const at=Math.max(local,part.s);
+          if (sweepObstacles(layout,elapsed+distance/Math.max(20,k.speed),at,x,y,at,x,y,lane,1.9)) return false;
+        }
+      }
       for (let n = 1; n <= samples; n++) {
         const t = (n / samples) * (reach / Math.max(20, k.speed));
         const sp = local + k.speed * t;
@@ -846,7 +859,10 @@ export function createGameplayCore(track, hooks = {}) {
     s.aiLane = damp(s.aiLane, tx, 6, 1 / 60);
     input.throttle = 1;
     input.steer = clamp((tx - k.x) / 5 - k.skyVX / 45, -1, 1);
-    input.pitch = clamp(-(ty - k.skyY) / 4 + k.skyVY / 30, -1, 1);
+    // Leave room to recover from a glancing hit. A pilot targeting a low cell
+    // can otherwise coast into the rescue zone before the climb catches up.
+    const recoveryFloor = Math.min(ceiling-2,lane.floor+4);
+    input.pitch = clamp(-(Math.max(ty,recoveryFloor)-k.skyY)/4 + k.skyVY/30,-1,1);
     input.driftHeld = Math.abs(tx - k.x) > 9;
     if (lane.end - local < 70) input.pitch = 0.7;
     // Barrel-roll away from incoming fire, or into a kart alongside to ram it.
@@ -963,6 +979,15 @@ export function createGameplayCore(track, hooks = {}) {
         k.skyVX *= 0.3;
         k.skyVY *= 0.3;
         hooks.onSkyHit?.(a, h.head);
+      }
+    } else {
+      // Invulnerability prevents repeated damage, but steering into a thick
+      // wall must still slide the kart over its surface throughout the cooldown.
+      const h = sweepObstacles(layout,elapsed,k.skyPrevS,k.skyPrevX,k.skyPrevY,local,k.x,k.skyY,lane,SKY_KART_RADIUS-.005);
+      if (h) {
+        if (h.nx) k.x=clamp(mix(k.skyPrevX,k.x,h.at)+h.nx*(h.push+.01),-lane.width/2+.9,lane.width/2-.9);
+        if (h.ny) k.skyY=clamp(mix(k.skyPrevY,k.skyY,h.at)+h.ny*(h.push+.01),lane.floor,lane.ceiling);
+        if (h.head) k.s=Math.min(k.s,base+h.s-SKY_KART_RADIUS-.01);
       }
     }
     // A barrel roll that meets a kart alongside rams it: the victim wobbles, slows,
@@ -1274,7 +1299,7 @@ export function createGameplayCore(track, hooks = {}) {
       for (let j = 0; j < trackHazards.length; j++) {
         const h = trackHazards[j];
         if (h.active === false || Math.abs(deltaS(o.s, h.s)) > h.depth / 2 + Math.abs(o.s - o.s0) + 2) continue;
-        const y = pointY(h.s, h.x, h.height / 2);
+        const y = pointY(h.s, h.x, (h.base || 0) + h.height / 2);
         barrier.s = barrier.s0 = h.s;
         barrier.x = barrier.x0 = h.x;
         barrier.y = barrier.y0 = y;

@@ -166,9 +166,11 @@ export function createSession(track, play, fx, records = pageRecords, onVisualCu
     useItem,
     ghost,
     position: () => world.positionOf(runner.localSeat),
+    setLaps(count) { world.setRaceLaps?.(count); },
     reloadBest,
     get ghostSetup() { return { car: best?.car, driver: best?.driver }; },
     get settings() { return { ...settings }; },
     get best() { return best?.time ?? null; },
+    get hasGhostFrames() { return !!best?.frames; },
   };
 }

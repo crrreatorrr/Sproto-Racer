@@ -1,3 +1,4 @@
+import { sceneryColors } from './environment-color.js';
 import * as T from 'three';
 
 // Static, visual-only terrain. Batches are cut into spatial cells rather than
@@ -61,7 +62,7 @@ function batches(group){
    if(!p.length)continue;
    const g=new T.BufferGeometry();
    g.setAttribute('position',new T.Float32BufferAttribute(p,3));
-   g.setAttribute('color',new T.Float32BufferAttribute(color,3));
+   g.setAttribute('color',sceneryColors(color));
    g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();
    const m=new T.Mesh(g,mat);
    m.name='Biome scenery '+cell;

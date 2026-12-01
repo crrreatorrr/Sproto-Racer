@@ -1,4 +1,6 @@
+import { sceneryColors } from './environment-color.js';
 import * as T from 'three';
+import {addPaintedHorizon} from './circuit-textures.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 const TAU=Math.PI*2;
@@ -92,6 +94,7 @@ function celestial(){
         #include <colorspace_fragment>
       }`,
   });
+  addPaintedHorizon(shader,'track05','vec3 sun=normalize','bg');
   const o=new T.Mesh(new T.SphereGeometry(1,36,20),shader);
   o.name='Ringed gas giant and fixed stars';o.renderOrder=1400;o.frustumCulled=false;
   return o;
@@ -127,7 +130,7 @@ function regolith(){
   }
   const g=new T.BufferGeometry();
   g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
-  g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.setIndex(indices);g.computeVertexNormals();g.computeBoundingSphere();
+  g.setAttribute('color',sceneryColors(colors));g.setIndex(indices);g.computeVertexNormals();g.computeBoundingSphere();
   const mat=new T.ShaderMaterial({fog:true,vertexColors:true,toneMapped:false,
     uniforms:T.UniformsUtils.merge([T.UniformsLib.fog]),
     vertexShader:`varying vec3 soil,world;

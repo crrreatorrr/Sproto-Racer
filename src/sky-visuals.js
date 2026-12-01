@@ -15,6 +15,9 @@ const THEMES = {
   crane: { solid: 0x616979, trim: 0xa48b75, moving: 0xdd6b4b, accent: 0xacffd7, below: 0x746c5f, texture:'summit' },
   medieval: { solid:0xb6a087, trim:0xe6c891, moving:0xc86d47, accent:0xffdd91, below:0x7c7456, texture:'stone' },
   orbital: { solid:0x6c81b7, trim:0xa8bed7, moving:0xf29d68, accent:0xa4c3ff, below:0x334268, texture:'alloy' },
+  wonders: { solid:0x87796a, trim:0xe1d0a4, moving:0xd67a4e, accent:0xe4c47e, below:0x79856b, texture:'stone' },
+  rainforest: { solid:0x78805c, trim:0xd7c89b, moving:0xe29459, accent:0xabdf87, below:0x699267, texture:'stone' },
+  harbor: { solid:0x287b77, trim:0xf4e2ba, moving:0xe56d43, accent:0x8ce6c8, below:0x418e91, texture:'alloy' },
   neon: { solid:0x587088, trim:0x74e1ce, moving:0xfc8468, accent:0x6cffe9, below:0x293b58, texture:'neon' },
 };
 const CELL_COLOR = 0x6ff6ff;

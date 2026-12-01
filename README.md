@@ -60,6 +60,9 @@ Select a circuit in the paddock before choosing a mode, driver, and car. Each ma
 | Crown & Cloister | 8.73 km | Medieval castle gates, abbey switchbacks and a watermill chicane, with beveled stone roads and a flight through Gargoyle Gorge. |
 | Selene Station | 8.06 km | Lunar habitats and crater-rim corners on bolted deck plates, then a high-or-low line through the orbital debris field. |
 | Neon Grid | 8.41 km | Neon shoulder inlays, servo chicanes and a fast transit straight leading to a rooftop flight past shutters and sweepers. |
+| Breakwater Sound | 7.30 km | Draft along South Quay, brake for Slipway Hairpin, then fly over the outer breakwater. On lap two, choose the optional Buoy Channel flight or the lower harbor road. |
+| Ceiba Run | 7.91 km | Crest the floodplain rollers, fly over Waterfall Gorge, then drive through falling water into the 180 m Orchid Falls mountain tunnel. |
+| Seven Wonders Rally | 7.72 km | Race through Rome, Petra, Agra, Mutianyu, the Cusco region, Chichén Itzá and Rio, with a Great Wall flight and an optional upper line at Machu Picchu. |
 
 ### Circuit look and grip
 

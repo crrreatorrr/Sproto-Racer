@@ -155,3 +155,27 @@ describe('garage relic locks', () => {
       .toBe('Sign in through the hub to see which Relics you own');
   });
 });
+
+it('saves a paddock garage visit without launching a race', () => {
+  localStorage.removeItem(GARAGE_KEY);
+  mount();
+  const entry = document.createElement('button');
+  entry.id = 'open-garage';
+  document.getElementById('lobby').append(entry);
+  let launches = 0;
+  const garage = createGarage({preview() {}, setGarage() {}, turn() {}}, () => launches++, createRelicBook(memory()), []);
+  garage.open({inspect: true});
+  choice('pip').click();
+  document.getElementById('garage-next').click();
+  choice('manta').click();
+  expect(document.getElementById('garage-next').textContent).toContain('SAVE SETUP');
+  document.getElementById('garage-next').click();
+  expect(launches).toBe(0);
+  expect(garage.active).toBe(false);
+  expect(document.activeElement).toBe(entry);
+  expect(JSON.parse(localStorage.getItem(GARAGE_KEY))).toEqual({car:'manta',driver:'pip'});
+  garage.open();
+  document.getElementById('garage-next').click();
+  document.getElementById('garage-next').click();
+  expect(launches).toBe(1);
+});

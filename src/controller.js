@@ -131,18 +131,27 @@ export function openController(input, onClose = () => {}) {
   calmLines.addEventListener('change', () => { input.settings.reduceSpeedLines = calmLines.checked; input.save(); });
   el('.ctrl-restore').addEventListener('click', () => { input.restore(); endCapture('Default controller bindings restored.'); });
 
-  const close = () => dialog.close();
-  el('.ctrl-close').addEventListener('click', close);
-  el('.ctrl-done').addEventListener('click', close);
-  dialog.addEventListener('cancel', event => { if (capture) { event.preventDefault(); endCapture(); } });
-  dialog.addEventListener('close', () => {
+  function finishClose() {
+    if (openPanel !== dialog) return;
     cancelAnimationFrame(raf);
     dialog.remove();
     openPanel = null;
     input.block(false);
     if (origin?.isConnected) origin.focus({preventScroll:true});
     onClose();
-  }, {once:true});
+  }
+  function close() {
+    dialog.close();
+    finishClose();
+  }
+  el('.ctrl-close').addEventListener('click', close);
+  el('.ctrl-done').addEventListener('click', close);
+  dialog.addEventListener('cancel', event => {
+    event.preventDefault();
+    if (capture) endCapture();
+    else close();
+  });
+  dialog.addEventListener('close', finishClose, {once:true});
   render();
   dialog.showModal();
   el('.ctrl-close').focus({preventScroll:true});

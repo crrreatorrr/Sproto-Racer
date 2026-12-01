@@ -26,6 +26,8 @@ export function createGarage(paddock,launch,relics=EMPTY_RELICS,table){
   let saved={};
   try{saved=JSON.parse(localStorage.getItem(key))||{};}catch{}
   let car=carById(saved.car),driver=driverById(saved.driver),step='',notice='';
+  let inspectOnly=false;
+  const origin=()=>document.getElementById(inspectOnly?'open-garage':'launch');
   const selection=()=>({car:car.id,driver:driver.id});
   function coerce(){
     const open=!!step;
@@ -68,7 +70,7 @@ export function createGarage(paddock,launch,relics=EMPTY_RELICS,table){
     next.disabled=!ready;
     if(!ready)next.textContent='LOCKED';
     else if(choosingDriver)next.innerHTML='CHOOSE CAR '+icon('arrow');
-    else next.innerHTML=(document.getElementById('launch').dataset.action||'START RACE')+' '+icon('arrow');
+    else next.innerHTML=(inspectOnly?'SAVE SETUP':document.getElementById('launch').dataset.action||'START RACE')+' '+icon('arrow');
     const line=panel.querySelector('.garage-relics');
     if(line){
       line.textContent=relicSummary(relics.view());
@@ -112,7 +114,8 @@ export function createGarage(paddock,launch,relics=EMPTY_RELICS,table){
       if(!isUnlocked('character',driver.id,owned(),table)){show('driver');return;}
       saved=selection();
       try{localStorage.setItem(key,JSON.stringify(saved));}catch{}
-      close();launch();
+      close();
+      if(inspectOnly)origin()?.focus();else launch();
     };
     update();
     const current=panel.querySelector('[aria-pressed=true]');
@@ -128,7 +131,7 @@ export function createGarage(paddock,launch,relics=EMPTY_RELICS,table){
   }
   function back(){
     if(step==='car'){show('driver');return;}
-    close();document.getElementById('launch').focus({preventScroll:true});
+    close();origin()?.focus({preventScroll:true});
   }
   function move(direction){
     const controls=[...panel.querySelectorAll('button'),turn];
@@ -155,7 +158,8 @@ export function createGarage(paddock,launch,relics=EMPTY_RELICS,table){
     if(step)update();else preview();
     return true;
   }
-  return {selection,close,back,move,chooseCar,get active(){return !!step},open(){
+  return {selection,close,back,move,chooseCar,get active(){return !!step},open({inspect=false}={}){
+    inspectOnly=inspect;
     lobby.classList.add('garage-open');panel.hidden=false;turn.hidden=false;turn.textContent='Rear view';
     paddock.setGarage(true);show('driver');
   }};

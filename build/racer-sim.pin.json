@@ -1,7 +1,7 @@
 {
   "game": "sproto-racer",
-  "simVersion": "41448e0880c37d24",
-  "bundleSha256": "e7c8ceb6b527001eb34244a4774dff8ca725969acaa4bfa7a9701a9937b92bc2",
+  "simVersion": "17015c85824d0e16",
+  "bundleSha256": "89f4144e2a9257eb355cc154d4e96412fec22a3033ba6ac745962432c1fcc65d",
   "contentSha256": "62da83d07b6ce3d915596edc3eba4d94e3511fda5b7eff65c85f14f3b2aaf32d",
   "smokeHash240": "3b6a44b279d4ae0f"
 }

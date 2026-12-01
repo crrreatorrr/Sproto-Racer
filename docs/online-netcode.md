@@ -100,8 +100,13 @@ Saved states are `captureSnapshot` checkpoints, taken every 4 new ticks and at t
 ## Seats changing hands
 
 - **Leave.** `host.leave(player)` hands the seat to the AI from the tick the host runs next and broadcasts `SEAT {seat, AI, tick}`. Every client applies the change at that same tick (rolling back if it had predicted past it). The seat stays reserved for the player.
-- **Rejoin.** The player says `HELLO` again and gets `WELCOME` plus a keyframe. The AI keeps driving until the player's first input arrives; on that tick the host announces `SEAT {seat, human, tick}`.
+- **Rejoin.** The player says `HELLO` again and gets `WELCOME` plus a keyframe. The AI keeps driving until the player's first input arrives; on that tick the host announces `SEAT {seat, human, tick}`. Presses in that first packet for ticks the AI drove are dropped, not replayed after the takeover.
 - **Late join.** The same, taking a free AI seat (switchable with `allowLateJoin`). The car stays the one the seat started with.
+- **Results.** A row in `RESULT` has `human: true` and the player's name only if the player was driving when it was decided: as the kart crossed the line, or at the end for a kart that did not finish. A finish the AI drove after the player left is reported as `human: false`, named `"<player> (CPU)"`.
+
+## When a race ends
+
+The host runs `finishRule: 'all_humans'`: the race ends when every human has finished, or `finishGraceSeconds` (25 s) after the first kart finishes. If nobody finishes it ends `raceTimeLimitSeconds` (600 s) after the start, inside the hub's 15-minute room timeout, with every kart unfinished. The limit goes to clients in the race config so their worlds end on the same tick; `createSimWorld` applies the same 600 s by default to every multi-seat finish rule, and none to single player (`primary`).
 
 ## Keyframes
 

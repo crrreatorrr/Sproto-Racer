@@ -34,6 +34,12 @@ import { createRoadIndex, itemsAhead } from './road-index.js';
 export const SIM_HZ = 60;
 export const SIM_DT = 1 / SIM_HZ;
 export const MAX_SEATS = 12;
+// The longest step a kart takes in one call (see stepKart). The race clock uses the same cap.
+export const MAX_STEP_DT = 0.12;
+// A race run under a multi-seat finish rule ('all_humans', 'all_racers') ends this long after
+// the start even if nobody finishes, so an online race of idle players still produces results
+// before the hub closes the room (15 minutes).
+export const RACE_TIME_LIMIT_SECONDS = 600;
 
 function legacyContactMetrics(id) {
   const geep = id === 'geep';
@@ -165,6 +171,10 @@ export function createSimWorld(options = {}) {
   let laps = options.laps ?? 3;
   const finishRule = options.finishRule ?? 'primary'; // 'primary' | 'all_humans' | 'all_racers'
   const finishGraceSeconds = options.finishGraceSeconds ?? 25;
+  // null: no limit. Single player ('primary') has none: the player ends their own race.
+  const timeLimitSeconds = options.timeLimitSeconds !== undefined
+    ? options.timeLimitSeconds
+    : (finishRule === 'primary' ? null : RACE_TIME_LIMIT_SECONDS);
 
   const state = {
     seed: (options.seed ?? 1) >>> 0,
@@ -533,7 +543,13 @@ export function createSimWorld(options = {}) {
   function evaluateRaceDone() {
     if (state.mode === 'test' || state.done) return;
     if (finishRule === 'primary') {
-      if (state.player?.finish !== null) state.done = true;
+      // A world with no player (no actors) is not finished just because nobody is in it.
+      if (state.player && state.player.finish !== null) state.done = true;
+      return;
+    }
+    // The epsilon absorbs the rounding of a clock built by adding 1/60 per tick.
+    if (timeLimitSeconds != null && state.elapsed >= timeLimitSeconds - 1e-6) {
+      state.done = true;
       return;
     }
     const actors = state.actors;
@@ -596,6 +612,9 @@ export function createSimWorld(options = {}) {
   function step(seatInputs = {}, dt = SIM_DT) {
     state.events.length = 0;
     if (state.done) return state.events;
+    // stepKart never moves a kart more than MAX_STEP_DT at once. Cap dt here too so the race
+    // clock, countdown, boosts and fixtures advance exactly as far as the karts do.
+    if (dt > MAX_STEP_DT) dt = MAX_STEP_DT;
     const currentTick = state.tick++;
 
     if (state.countdown > 0) {

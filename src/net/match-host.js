@@ -11,7 +11,7 @@
 // 60 Hz match loop, and supplies `send(playerId, opCode, data)` where data is a
 // Uint8Array (binary messages) or a string (JSON control messages).
 
-import { createSimWorld } from '../sim/world.js';
+import { createSimWorld, RACE_TIME_LIMIT_SECONDS } from '../sim/world.js';
 import { captureSnapshot } from '../sim/snapshot.js';
 import { stateHash } from '../sim/hash.js';
 import { createRng } from '../sim/rng.js';
@@ -68,6 +68,8 @@ export const HOST_DEFAULTS = Object.freeze({
   allowLateJoin: true,
   finishRule: 'all_humans',
   finishGraceSeconds: 25,
+  // The race ends this long after the start even if nobody finishes (all idle humans).
+  raceTimeLimitSeconds: RACE_TIME_LIMIT_SECONDS,
   keyframeChunkBytes: KEYFRAME_CHUNK_BYTES,
 });
 
@@ -157,6 +159,10 @@ export function createSeatInputQueue(options = {}) {
       }
       out.margin = lastSeenTick < 0 ? MARGIN_NONE : Math.max(-127, Math.min(127, lastSeenTick - tick));
       return out;
+    },
+    /** Forgets presses from late frames that have not been delivered yet. */
+    dropLatePresses() {
+      pendingEdges.fill(0);
     },
     reset() {
       future.clear();
@@ -264,6 +270,7 @@ export function createMatchHost(options = {}) {
       startTick,
       finishRule: cfg.finishRule,
       finishGraceSeconds: cfg.finishGraceSeconds,
+      raceTimeLimitSeconds: cfg.raceTimeLimitSeconds,
       inputBatchTicks: cfg.inputBatchTicks,
       hashIntervalTicks: cfg.hashIntervalTicks,
       seats: seats.map((s) => ({
@@ -317,6 +324,8 @@ export function createMatchHost(options = {}) {
         car: setup.car,
         driver: setup.driver,
         gridIndex: order[i],
+        // Whether a human was driving when this seat crossed the line (null: not yet).
+        finishedByHuman: null,
         lastKeyframeTick: -1e9,
         queue: createSeatInputQueue(cfg),
       });
@@ -329,6 +338,7 @@ export function createMatchHost(options = {}) {
       mode: 'race',
       finishRule: cfg.finishRule,
       finishGraceSeconds: cfg.finishGraceSeconds,
+      timeLimitSeconds: cfg.raceTimeLimitSeconds,
       seats: raceConfig().seats,
     });
     startTick = serverTick + cfg.startDelayTicks;
@@ -380,7 +390,11 @@ export function createMatchHost(options = {}) {
     actor.isHuman = human;
     seat.human = human;
     seat.pending = false;
-    if (human) batcher.setPrevious(seat.id, 0, 0);
+    if (human) {
+      batcher.setPrevious(seat.id, 0, 0);
+      // Presses that arrived late, for ticks the AI drove, are not the player's to replay.
+      seat.queue.dropLatePresses();
+    }
     broadcast(NET_OP.SEAT, encodeSeat(seat.id, human ? SEAT_KIND_HUMAN : SEAT_KIND_AI, tick));
   }
 
@@ -638,7 +652,14 @@ export function createMatchHost(options = {}) {
 
   function finishRace() {
     flushBatch();
-    results = buildRaceResults(world, (seat) => ({ human: seats[seat].owner != null, name: seats[seat].name }));
+    results = buildRaceResults(world, (index) => {
+      const seat = seats[index];
+      const finished = world.state.actors[index].finish !== null;
+      // A result is the owner's only if they were driving when it was decided: over the line,
+      // or at the end for a kart that did not finish. Otherwise the AI drove it home.
+      const credited = seat.owner != null && (finished ? seat.finishedByHuman === true : seat.human);
+      return { human: credited, name: seat.owner != null && !credited ? `${seat.name} (CPU)` : seat.name };
+    });
     phase = 'finished';
     broadcast(NET_OP.RESULT, encodeJson(results));
   }
@@ -664,6 +685,9 @@ export function createMatchHost(options = {}) {
       seatInputs[i] = unpackFrame(takeScratch.a, takeScratch.b, tick, frameScratch[i]);
     }
     const events = world.step(seatInputs);
+    for (let i = 0; i < events.length; i++) {
+      if (events[i].type === 'finish') seats[events[i].seat].finishedByHuman = seats[events[i].seat].human;
+    }
     if (cfg.onTick) cfg.onTick(tick, events, seatInputs, mask);
     if (world.state.tick % cfg.hashIntervalTicks === 0) {
       pendingHash = { tick: world.state.tick, hash: stateHash(world) };

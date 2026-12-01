@@ -46,7 +46,8 @@ for (const course of CIRCUITS.slice(3)) {
       ]);
     }
     let sceneryTriangles = 0;
-    scenery.traverse(object => {
+    const stations=track.trackGroup.children.find(group=>group.name.endsWith(' stations'));
+    for(const group of [scenery,stations])group.traverse(object => {
       if (!object.isMesh) return;
       const geometry = object.geometry;
       const vertices = geometry.getAttribute('position');

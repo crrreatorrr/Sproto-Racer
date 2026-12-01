@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {haloTexture} from './scenery-halo.js';
 import {stageBitmap} from './stage-surfaces.js';
 import {addWaterCurtain,orchidTunnelSpan} from './orchid-waterfall.js';
 
@@ -141,11 +142,17 @@ export function addOrchidTunnel(parent,core){
   const lanterns=[];
   for(let s=start+12;s<end-8;s+=22)for(const side of [-1,1]){
     const x=side*22.25;
-    lanterns.push(p(s,x,1.55));
+    lanterns.push(p(s,x-side*.52,1.55));
     prism(s,x,-1,1.56,1.26,1.42,trim,0x5b5b4e,5);
     prism(s,x,.42,.55,.50,.75,trim,0x5f5340,5);
     prism(s,x,1.13,.46,.39,.81,glow,0xffb742,5);
     prism(s,x,1.95,.56,.51,.17,trim,0x8e7852,5);
+    // Bronze guard strips frame the amber glass on the road-facing side.
+    for(const dz of [-.25,.25]){
+      const edge=x-side*.39;
+      quad(trim,p(s+dz-.045,edge,1.14),p(s+dz+.045,edge,1.14),
+        p(s+dz+.045,edge,1.94),p(s+dz-.045,edge,1.94),0x795e3c);
+    }
   }
   // Portal ferns and hanging orchids sit outside the road edge.
   function spray(s,x,y,size,seed){
@@ -202,5 +209,12 @@ export function addOrchidTunnel(parent,core){
   shell.userData.start=start;shell.userData.end=end;
   mesh(trim,matte,'Grotto rock seams, lamps and orchids');
   mesh(glow,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}),'Amber cave lights');
+  const halos=new T.BufferGeometry();
+  halos.setAttribute('position',new T.Float32BufferAttribute(lanterns.flat(),3));
+  const glowMaterial=new T.PointsMaterial({color:0xffbb65,size:4.4,map:haloTexture(),
+    transparent:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false});
+  const lights=new T.Points(halos,glowMaterial);lights.name='Orchid lantern halos';
+  lights.userData.animateScenery=t=>{glowMaterial.opacity=.83+.09*Math.sin(t*1.52)+.04*Math.sin(t*2.73);};
+  group.add(lights);
   addWaterCurtain(group,core,start);
 }

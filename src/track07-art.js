@@ -24,7 +24,7 @@ function buoy(m,color){
     m.bar([side*1.25,2.8,-.55],[0,6.6,-.55],.22,color);
     m.bar([side*1,3.1,.6],[-side*.5,5.4,.6],.15,color);
   }
-  m.loft(0,0,[[6.5,.7,.7,color],[7.42,.7,.7,cream],[7.7,.58,.58,color],[8.25,.15,.15,color]],6);
+  m.loft(0,0,[[6.5,.7,.7,color],[6.82,.79,.79,cream],[7.12,.67,.67,cream],[7.48,.78,.78,darkwood],[7.7,.58,.58,color],[8.25,.15,.15,color]],6);
 }
 function pier(m){
   m.surface(3);

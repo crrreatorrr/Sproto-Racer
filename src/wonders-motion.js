@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {haloTexture} from './scenery-halo.js';
 
 
 // Low-poly silhouettes are secondary scenery above the roadside. Geometry
@@ -117,6 +118,37 @@ function airborneDust(petals,seed) {
   };
   const points=new T.Points(g,material);points.userData.animateScenery=t=>{time.value=t;};
   return points;
+}
+
+// Rosettes of five water jets share a draw call along the reflecting canal.
+export function gardenFountains(sites){
+  const positions=[],spray=[];
+  for(const [i,site] of sites.entries())for(let jet=0;jet<5;jet++){
+    const angle=jet*Math.PI*.5+i*.64,radius=jet===4?0:1.60;
+    for(let drop=0;drop<18;drop++){
+      positions.push(...site);
+      spray.push(Math.cos(angle)*radius,jet===4?4.4:2.3,Math.sin(angle)*radius,drop/18+jet*.14+i*.12);
+    }
+  }
+  const geometry=new T.BufferGeometry();
+  geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+  geometry.setAttribute('aSpray',new T.Float32BufferAttribute(spray,4));
+  geometry.computeBoundingSphere();geometry.boundingSphere.radius+=5;
+  const time={value:0};
+  const mat=new T.PointsMaterial({color:0xe2f9ff,map:haloTexture(),size:.55,
+    transparent:true,opacity:.86,depthWrite:false});
+  mat.onBeforeCompile=shader=>{
+    shader.uniforms.jetTime=time;
+    shader.vertexShader='attribute vec4 aSpray; uniform float jetTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+      #include <begin_vertex>
+      float flight=fract(jetTime*.83+aSpray.w);
+      transformed.xz+=aSpray.xz*flight;
+      transformed.y+=4.*aSpray.y*flight*(1.-flight);
+    `);
+  };
+  const jets=new T.Points(geometry,mat);jets.name='Garden Axis fountain jets';
+  jets.userData.animateScenery=t=>{time.value=t;};
+  return jets;
 }
 
 export function addWondersMotion(group,core) {

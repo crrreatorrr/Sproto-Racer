@@ -963,7 +963,7 @@ function hud(){
 
  const lane=k.flying?track.sky.lanes[k.skyLane]:null;
  const laneS=k.s-Math.floor(k.s/track.length)*track.length;
- const crossing=lane?.layouts[Math.min(2,Math.max(0,view.lap-1))]?.obstacles.find(ob=>ob.type==='crossing'&&laneS>=ob.warn&&laneS<ob.s+ob.depth);
+ const crossing=lane?.layouts[lapOf(k.s,track.length)-1]?.obstacles.find(ob=>ob.type==='crossing'&&laneS>=ob.warn&&laneS<ob.s+ob.depth);
  const crossingTip=crossing?(crossing.variant==='plane'?'AIRCRAFT CROSSING':crossing.variant==='birds'?'FLOCK CROSSING':'SATELLITE CROSSING'):'';
  const feedback=k.fall?['OFF TRACK']:[notice,k.stunRemaining>0?'STUNNED':k.tumble>0?'TUMBLE':grade,crossingTip||skyTip,iceTip].filter(Boolean);
  const split=view.split&&view.split.at+SPLIT_SHOWN>state.elapsed?view.split:null;
@@ -1058,7 +1058,8 @@ function raceFrame(now,dt,rawDt,c){
  }
  view=runner.hud();
  if(!online&&player)paintRadio(pageStory.frame(storySnapshot(dt)));
- if(online)track.setViewLap?.(view.lap);
+ // The Sky Lane layout drawn is the one the simulation flies this kart through (lapOf).
+ if(online)track.setViewLap?.(lapOf(player.kart.s,track.length));
  fx.update(dt,state.actors,true,state.countdown>0,player);syncWorld(dt);
  itemFx.update(dt,camera);timingHUD();raceCues();skyHUD();
  if(now-lastHUD>45){hud();lastHUD=now;}

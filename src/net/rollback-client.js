@@ -230,6 +230,7 @@ export function createRollbackClient(options = {}) {
       mode: 'race',
       finishRule: config.finishRule ?? 'all_humans',
       finishGraceSeconds: config.finishGraceSeconds,
+      timeLimitSeconds: config.raceTimeLimitSeconds,
       seats: config.seats.map((s) => ({ kind: s.kind, car: s.car, driver: s.driver, gridIndex: s.gridIndex })),
     });
     results = null;

@@ -6,10 +6,12 @@ import {loadTexture} from './texture-budget.js';
 function bindTexture(material,id,kind) {
   const sampler={value:null}, ready={value:0};
   if(typeof document!=='undefined'){
-    const url=new URL(`./assets/circuit-finishes/${id}-${kind}.webp`,import.meta.url);
+    const url=kind==='aggregate'
+      ? new URL('./assets/circuit-aggregate.webp',import.meta.url)
+      : new URL(`./assets/circuit-finishes/${id}-${kind}.webp`,import.meta.url);
     const texture=loadTexture(url.href,()=>{ready.value=1;});
     texture.wrapS=MirroredRepeatWrapping;
-    if(kind==='road'||kind==='wear')texture.wrapT=MirroredRepeatWrapping;
+    if(kind==='road'||kind==='wear'||kind==='aggregate')texture.wrapT=MirroredRepeatWrapping;
     if(kind!=='horizon')texture.anisotropy=4;
     if(kind==='rail'||kind==='horizon')texture.colorSpace=SRGBColorSpace;
     sampler.value=texture;
@@ -53,7 +55,8 @@ export function roadTextureDetail(id,material){
   if(!profile)return null;
   const main=bindTexture(material,id,'road');
   const finish=circuitWearAndRail(id,material);
-  const gravel=id==='track03'?bindTexture(material,'track01','road'):null;
+  // Mountain asphalt and timber share a tile. Keep its dedicated grain in the existing asphalt sampler.
+  const gravel=id==='track03'?bindTexture(material,id,'aggregate'):null;
   const [w,h,r,g,b]=profile;
   const [mean,wearWidth,wearLength,depth]=wearProfile[id];
   return {
@@ -66,7 +69,7 @@ export function roadTextureDetail(id,material){
     fragment:`
       vec3 scanned=texture2D(uRoadAlbedo,q/vec2(${w.toFixed(2)},${h.toFixed(2)})).rgb;
       vec3 relief=clamp(scanned/vec3(${r},${g},${b}),.28,2.25);
-      ${gravel?`vec3 grit=texture2D(uAsphalt,q/3.8).rgb/vec3(.301,.298,.292);
+      ${gravel?`vec3 grit=texture2D(uAsphalt,q/3.2).rgb/.502;
         relief=mix(mix(vec3(1.),clamp(grit,.32,2.15),uAsphaltLoaded),mix(vec3(1.),relief,uRoadLoaded),max(0.,vSectorPaving.x));`:
         'relief=mix(vec3(1.),relief,uRoadLoaded);'}
       // Offset the worn driving lanes gently with distance; leave rows of

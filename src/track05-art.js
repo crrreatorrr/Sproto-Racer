@@ -1,3 +1,4 @@
+import { sceneryColors } from './environment-color.js';
 import * as T from 'three';
 import {addPaintedHorizon} from './circuit-textures.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -129,7 +130,7 @@ function regolith(){
   }
   const g=new T.BufferGeometry();
   g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
-  g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.setIndex(indices);g.computeVertexNormals();g.computeBoundingSphere();
+  g.setAttribute('color',sceneryColors(colors));g.setIndex(indices);g.computeVertexNormals();g.computeBoundingSphere();
   const mat=new T.ShaderMaterial({fog:true,vertexColors:true,toneMapped:false,
     uniforms:T.UniformsUtils.merge([T.UniformsLib.fog]),
     vertexShader:`varying vec3 soil,world;

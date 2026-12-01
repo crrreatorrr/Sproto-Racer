@@ -1,3 +1,4 @@
+import { sceneryColors } from './environment-color.js';
 import * as T from 'three';
 
 const GROUND=-6.35, RAD=12.9;
@@ -219,7 +220,7 @@ function cabin(site){
  for(const target of [shell,light]){
   const g=new T.BufferGeometry();
   g.setAttribute('position',new T.Float32BufferAttribute(target.p,3));
-  g.setAttribute('color',new T.Float32BufferAttribute(target.v,3));
+  g.setAttribute('color',sceneryColors(target.v));
   g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();
   const glow=target===light;
   const m=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,

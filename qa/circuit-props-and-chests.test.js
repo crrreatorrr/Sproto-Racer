@@ -8,10 +8,11 @@ it('uses real painted scene kits with bounded reusable placement geometry',()=>{
  for(const name of CIRCUIT_PROP_NAMES){
    const g=makeCircuitProp(name);
    const a=g.attributes.position,color=g.attributes.color;
-   expect(a.count).toBeGreaterThan(200);
+   const triangles=(g.index?.count ?? a.count)/3;
+   expect(triangles).toBeGreaterThan(66);
    expect(color.count).toBe(a.count);
    for(const value of [...g.boundingBox.min,...g.boundingBox.max])expect(Math.abs(value)).toBeLessThanOrEqual(.50001);
-   expect(a.count/3).toBeLessThan(1000);
+   expect(triangles).toBeLessThan(1000);
    g.dispose();
  }
 });

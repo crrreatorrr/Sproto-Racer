@@ -1,3 +1,4 @@
+import { sceneryColors } from './environment-color.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {roadTextureDetail} from './circuit-textures.js';
@@ -1269,14 +1270,25 @@ export function createTrack(scene, course = CIRCUITS[0], options = {}) {
         mountedSign(s, f.width / 2 + 4.5, 5, 8, 2.7, Math.round(f.center.y) + ' m', 'DECK ELEVATION', C.dark, C.milk);
       }
     }
-    for (const gate of hazards) {
-      if (gate.type === 'laneDivider') {
-        trackShape('box',gate.s,gate.x,gate.height*.5,gate.width,gate.height,gate.depth,C.orange);
-        trackShape('box',gate.s,gate.x,gate.height*.81,gate.width+.025,.11,gate.depth+.018,C.dark);
-        trackShape('box',gate.s,gate.x,gate.height*.535,gate.width*.92,.20,gate.depth+.026,C.steel);
-        for(const d of [-.32,0,.32]) trackShape('box',gate.s,gate.x+d*gate.width,gate.height*.56,.22,gate.height*.39,gate.depth+.046,C.milk);
-        for(const d of [-.44,.44]) trackShape('box',gate.s,gate.x+d*gate.width,gate.height*.39,.13,gate.height*.74,gate.depth+.024,C.ink);
-        trackShape('box',gate.s,gate.x,gate.height-.038,gate.width*.72,.09,gate.depth*.70,trim);
+    const dividers = hazards.filter(gate => gate.type === 'laneDivider');
+    if (dividers.length) {
+      // Each divider occurs only once in its culling tile. Bake the small authored
+      // mesh into the existing road batch to avoid a draw call per visible tile.
+      const divider=makeCircuitProp('divider');
+      const {position,color}=divider.attributes;
+      const tint=new THREE.Color();
+      for (const gate of dividers) {
+        const f=frame(gate.s), origin=surface(f,gate.x);
+        origin.y+=gate.height*.5;
+        const matrix=new THREE.Matrix4().makeRotationY(Math.atan2(-f.forward.x,-f.forward.z));
+        matrix.scale(new THREE.Vector3(gate.width,gate.height,gate.depth)).setPosition(origin);
+        const vertices=Array.from({length:position.count},(_,i)=>new THREE.Vector3().fromBufferAttribute(position,i).applyMatrix4(matrix));
+        const indices=divider.index.array;
+        for (let i=0;i<indices.length;i+=3) {
+          const a=indices[i], b=indices[i+1], c=indices[i+2];
+          const faceColor=tint.fromBufferAttribute(color,a).getHex();
+          tri(vertices[a],vertices[b],vertices[c],faceColor);
+        }
         const sides = gate.x === 0 ? [-1, 1] : [-Math.sign(gate.x)];
         for (const side of sides) {
           const from = gate.x + side * (gate.x === 0 ? 1.65 : 0.6);
@@ -1285,6 +1297,7 @@ export function createTrack(scene, course = CIRCUITS[0], options = {}) {
         }
         for (let k = 1; k <= 2; k++) mark(gate.s - k * 4 - 0.48, gate.s - k * 4, gate.x - 1.8, gate.x + 1.8, C.orange, 0.13);
       }
+      divider.dispose();
     }
     if (course.id === 'track03') {
       for (const i of [1, 2, 4, 5, 7, 8, 10]) {
@@ -1535,7 +1548,7 @@ export function createTrack(scene, course = CIRCUITS[0], options = {}) {
     for (const { positions, colors, coords, finishes } of surfaceTiles.values()) {
       const g=new THREE.BufferGeometry();
       g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
-      g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+      g.setAttribute('color',sceneryColors(colors));
       g.setAttribute('aPavement',new THREE.Float32BufferAttribute(coords,3));
       if(finishes)g.setAttribute('aSectorPaving',new THREE.Int8BufferAttribute(finishes,2,true));
       g.computeVertexNormals(); g.computeBoundingSphere();

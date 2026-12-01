@@ -9,7 +9,7 @@ import { crestlineAxles, crestlineHalfTrack } from '../crestline-layout.js';
 import { ironhideAxles, ironhideHalfTrack } from '../ironhide-layout.js';
 import { geepAxles, geepScale, geepHalfTrack } from '../geep-layout.js';
 import { barrageAxles, barrageHalfTrack } from '../barrage-layout.js';
-import { hasShapedBody, kartFootprint, footprintBox, footprintContact } from '../kart-footprint.js';
+import { hasShapedBody, kartFootprint, footprintBox, footprintContact, laneBounds } from '../kart-footprint.js';
 import { ITEMS, startPickup, settlePickup, hasItemRoom, swapItems } from '../items.js';
 import { carById, driverById, racerSetup } from '../roster.js';
 import {
@@ -62,9 +62,9 @@ export function chassisContactMetrics(kart) {
 export function overlapsTrackHazard(track, sampleScratch, heightAt, k, h) {
   const ds = mod(k.s - h.s + track.length / 2, track.length) - track.length / 2;
   if (hasShapedBody(k)) {
-    if (Math.abs(ds) > (h.depth / 2 + 2.7) / 0.55 || Math.abs(k.x - h.x) > h.width / 2 + 2.7) return false;
+    if (Math.abs(ds) > (h.depth / 2 + 3) / 0.55 || Math.abs(k.x - h.x) > h.width / 2 + 3) return false;
     const road = track.sampleInto ? track.sampleInto(k.s, k.x, sampleScratch) : track.sample(k.s, k.x);
-    const bottom = k.y + road.position.y - heightAt(h.s, h.x);
+    const bottom = k.y + road.position.y - heightAt(h.s, h.x) - (h.base || 0);
     if (bottom >= h.height) return false;
     const shape = kartFootprint(k);
     const along = ds * Math.max(0.55, Math.min(1.65, 1 - (k.x + h.x) * 0.5 * road.curvature));
@@ -87,7 +87,7 @@ export function overlapsTrackHazard(track, sampleScratch, heightAt, k, h) {
   if (Math.abs(ds) > HALF_KART_LENGTH + h.depth / 2) return false;
   const dx = Math.max(0, Math.abs(k.x - h.x) - HALF_KART_WIDTH);
   if (dx > h.width / 2) return false;
-  const bottom = k.y + heightAt(k.s, k.x) - heightAt(h.s, h.x);
+  const bottom = k.y + heightAt(k.s, k.x) - heightAt(h.s, h.x) - (h.base || 0);
   if (h.type === 'rollingDrum') {
     const radius = h.height / 2;
     const dy = Math.max(0, bottom - radius, radius - (bottom + KART_CONTACT_HEIGHT));
@@ -326,19 +326,108 @@ export function createSimWorld(options = {}) {
     return offset > 0 && offset <= dist && Math.abs(x - o.x) < (o.width ?? 3.2) / 2 + 0.45;
   }
 
-  function features(a, oldS, dt, checkHazards = true) {
-    const k = a.kart;
-    const dist = k.s - oldS;
+  // A post can meet a closed door. Resolve starting penetration against the
+  // union so clearing the post cannot push the nose back into the door leaf.
+  function clearFixtureOverlap(k, hazards) {
+    const endS=k.s, endX=k.x;
+    const nearby=hazards.filter(h => h.active!==false &&
+      Math.abs(mod(k.s-h.s+track.length/2,track.length)-track.length/2) < (h.depth/2+3)/.55 &&
+      Math.abs(k.x-h.x) < h.width/2+3);
+    const overlaps=() => nearby.some(h => overlapsTrackHazard(track,sampleScratch,heightAt,k,h));
+    const reach=nearby.reduce((v,h)=>Math.max(v,h.width,h.depth),0);
+    let shortest = Infinity, safeS = endS, safeX = endX;
+    for (const [along, across] of [[-1,0],[1,0],[0,-1],[0,1]]) {
+      let lo = 0, hi = (reach + 8) / .55;
+      for (let j = 0; j < 13; j++) {
+        const m = (lo + hi) * .5;
+        k.s = endS + along*m;
+        k.x = endX + across*m;
+        if (overlaps()) lo=m; else hi=m;
+      }
+      if (hi >= shortest) continue;
+      k.s = endS + along*(hi+.003);
+      k.x = endX + across*(hi+.003);
+      const bounds = laneBounds(k,track,HALF_KART_WIDTH);
+      if (k.x < bounds.min || k.x > bounds.max) continue;
+      shortest=hi;
+      safeS=k.s;
+      safeX=k.x;
+    }
+    k.s=safeS;
+    k.x=safeX;
+  }
+
+  // A collision effect can be on cooldown while the surface remains solid. Sweep
+  // the movement from before driving (including subsequent kart-to-kart pushes).
+  // Use the same height-banded, oriented outlines as item and contact detection.
+  function blockFixture(k, move, h) {
+    const endS = k.s, endX = k.x, endY = k.y;
+    const ds = endS - move.old, dx = endX - move.oldX, dy = endY - move.oldY;
+    const gap = mod(move.old - h.s + track.length / 2, track.length) - track.length / 2;
+    if (Math.abs(gap) > Math.abs(ds) + (h.depth / 2 + 3) / .55 ||
+        Math.abs(move.oldX - h.x) > Math.abs(dx) + h.width / 2 + 3) return false;
+    const overlaps = () => overlapsTrackHazard(track, sampleScratch, heightAt, k, h);
+    function place(t) {
+      k.s = move.old + ds*t; k.x = move.oldX + dx*t; k.y = move.oldY + dy*t;
+    }
+    place(0);
+    if (overlaps()) {
+      // A moving drum, closing door, spawn or rotating chassis can begin the
+      // tick penetrating. Find the nearest clear face, including either side.
+      k.s = endS; k.x = endX; k.y = endY;
+      if (!overlaps()) return false;
+      clearFixtureOverlap(k, track.hazards);
+      return true;
+    }
+    const steps = Math.max(1, Math.ceil(Math.max(Math.abs(ds),Math.abs(dx),Math.abs(dy))/.30));
+    for (let i=1; i<=steps; i++) {
+      place(i/steps);
+      if (!overlaps()) continue;
+      let lo=(i-1)/steps, hi=i/steps;
+      for (let j=0; j<10; j++) {
+        const m=(lo+hi)*.5;
+        place(m);
+        if (overlaps()) hi=m; else lo=m;
+      }
+      place(lo);
+      const safeS=k.s, safeX=k.x, safeY=k.y;
+      // Advance alongside the face. Walk the remaining path so a long step
+      // cannot skip across the back of a thin obstacle while sliding.
+      for (const [field,start,end] of [['y',safeY,endY],['x',safeX,endX],['s',safeS,endS]]) {
+        const n=Math.max(1,Math.ceil(Math.abs(end-start)/.30));
+        for (let j=1;j<=n;j++) {
+          const last=k[field];
+          k[field]=start+(end-start)*j/n;
+          if (overlaps()) { k[field]=last; break; }
+        }
+      }
+      return true;
+    }
+    k.s=endS; k.x=endX; k.y=endY;
+    return false;
+  }
+
+  function features(a, move, dt, checkHazards = true) {
+    const k = a.kart, oldS = move.old;
     a.hazardCooldown = Math.max(0, a.hazardCooldown - dt);
     if (checkHazards) {
       const hazards = track.hazards || [];
       for (let i = 0; i < hazards.length; i++) {
         const h = hazards[i];
         const bit = 1 << i;
-        if (h.active === false || !overlapsTrackHazard(track, sampleScratch, heightAt, k, h)) {
+        const intendedS = k.s;
+        if (h.active === false || !blockFixture(k, move, h)) {
           a.touchingMask &= ~bit;
         } else if (!(a.touchingMask & bit)) {
           a.touchingMask |= bit;
+          const stopped = intendedS - k.s;
+          if (Math.abs(stopped) > .04) {
+            // A frontal impact has stopped the normal component of travel.
+            // Recoil opens steering room beside recessed doors and their frames.
+            k.speed = Math.min(k.speed, 5 + Math.abs(k.lateralSpeed)*.35);
+            k.reverseSpeed = Math.min(k.reverseSpeed,3);
+            k.bumpVelocityS = -Math.sign(stopped)*12;
+          }
           if (!a.hazardCooldown) {
             play.hitHazard(a, h.type);
             a.hazardCooldown = 1.2;
@@ -346,6 +435,14 @@ export function createSimWorld(options = {}) {
         }
       }
     }
+    // A second face can constrain a slide along the first. Reconcile their
+    // shared corner after all candidate movements have been applied.
+    if (a.touchingMask & (a.touchingMask-1)) {
+      if (track.hazards.some(h => h.active!==false && overlapsTrackHazard(track,sampleScratch,heightAt,k,h))) {
+        clearFixtureOverlap(k,track.hazards);
+      }
+    }
+    const dist = k.s - oldS;
     if (dist <= 0) return;
     if (!k.stunRemaining && k.y < 1.4) {
       const pads = track.pads || [];
@@ -385,6 +482,7 @@ export function createSimWorld(options = {}) {
   function driveActor(a, controls, dt, move) {
     const k = a.kart;
     const old = k.s;
+    move.oldX = k.x; move.oldY = k.y;
     const road = track.sampleInto ? track.sampleInto(old, k.x, roadScratch) : Object.assign(roadScratch, track.sample(old, k.x));
     road.heightAt = heightAt;
     road.widthAt = track.widthAt;
@@ -476,7 +574,7 @@ export function createSimWorld(options = {}) {
       if (k.kartImpact > 3 || k.wallImpact > 0.15) {
         state.events.push({ type: 'bump', seat: a.id });
       }
-      features(a, old, dt, hazardsOn);
+      features(a, move, dt, hazardsOn);
       if (a.car === 'barrage' && state.mode !== 'trial' && (controls.blasters || controls.blastersPressed)) {
         play.fireBlasters(a);
       }

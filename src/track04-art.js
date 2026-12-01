@@ -1,3 +1,4 @@
+import { sceneryColors } from './environment-color.js';
 import * as T from 'three';
 
 // Crown & Cloister uses the same warm sandstone/indigo palette from the grid
@@ -39,7 +40,7 @@ function createBatch(group){
    if(p.length===0)continue;
    const g=new T.BufferGeometry();
    g.setAttribute('position',new T.Float32BufferAttribute(p,3));
-   g.setAttribute('color',new T.Float32BufferAttribute(c,3));
+   g.setAttribute('color',sceneryColors(c));
    g.computeVertexNormals();g.computeBoundingSphere();
    const m=new T.Mesh(g,material);
    m.name='Crown & Cloister stonework '+cell;group.add(m);

@@ -12,6 +12,7 @@ import { acceptTrial, noteTrial, pageRecords } from './hub/records.js';
 import { trialRecordId } from './hub/config.js';
 import { lerpAngle, mod } from './sim/math.js';
 import { createSimWorld, SIM_DT } from './sim/world.js';
+import { lapOf } from './sim/sky.js';
 import { createLocalRaceRunner } from './race-runner.js';
 import { createCuePlayer } from './race-cues.js';
 
@@ -67,9 +68,13 @@ export function createSession(track, play, fx, records = pageRecords, onVisualCu
     nextSample = 0;
     ghostCursor = 0;
     // The Sky Lane obstacle course drawn is the player's lap, not the race leader's.
-    track.setViewLap?.(state.lap);
+    track.setViewLap?.(skyLap());
     return state;
   }
+
+  // The lap whose Sky Lane layout the simulation collides with (`lapOf`). Test Drive's HUD
+  // lap wraps round, but the lanes keep the lap-3 layout, so draw from the same number.
+  const skyLap = () => lapOf(runner.localActor?.kart.s ?? 0, track.length);
 
   function select(index) {
     if (state.mode !== 'test') return;
@@ -132,7 +137,7 @@ export function createSession(track, play, fx, records = pageRecords, onVisualCu
   function onAfterTick() {
     cues.playAll(runner.drainEvents());
     if (counting) return;
-    track.setViewLap?.(state.lap);
+    track.setViewLap?.(skyLap());
     recordGhost();
     if (state.done && state.mode === 'trial' && (!best || best.time >= state.elapsed)) {
       const me = runner.localActor;

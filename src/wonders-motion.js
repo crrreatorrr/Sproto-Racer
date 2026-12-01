@@ -73,6 +73,7 @@ function flyingGroup(kind, count, span, color, seed){
     `);
   };
   const mesh=new T.Mesh(geometry,material);
+  mesh.userData.motionPadding=9; // Full orbit about the roadside anchor.
   mesh.userData.animateScenery=t=>{
     time.value=t;
     const glider=kind==='condor'||kind==='gull'||kind==='swallow';

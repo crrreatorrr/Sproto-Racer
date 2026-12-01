@@ -40,13 +40,14 @@ export function addPalmCrowns(group, palms) {
       }
     }
   }
+  const animate=t=>{breeze.value=t;};
   for(const [key,bin] of bins){
     const g=new T.BufferGeometry();g.setIndex(bin.ind);g.setAttribute('position',new T.Float32BufferAttribute(bin.p,3));
     g.setAttribute('uv',new T.Float32BufferAttribute(bin.uv,2));g.setAttribute('color',new T.Float32BufferAttribute(bin.c,3));g.computeVertexNormals();
     const mesh=new T.Mesh(g,material);mesh.name='Coconut canopy / '+key;
-    group.add(mesh);
+    g.computeBoundingSphere();g.boundingSphere.radius+=.6;
+    mesh.userData.animateScenery=animate;group.add(mesh);
   }
-  const clock=new T.Group();clock.name='Coastal breeze';clock.userData.animateScenery=t=>{breeze.value=t;};group.add(clock);
 }
 
 export function addHarborDetails(group,foliage,navAnchors) {
@@ -54,26 +55,30 @@ export function addHarborDetails(group,foliage,navAnchors) {
   const lensMat=new T.MeshBasicMaterial({color:0xffe6a1,toneMapped:false});
   const lensGeo=new T.SphereGeometry(.82,10,6);
   const lamp=new T.Group(); lamp.name='Harbor navigation';
-  const motions=[],beaconMaterials=new Map();
+  const beaconMaterials=new Map();
   for(const [i,a] of navAnchors.entries()){
     if(a.object && (a.kind==='boat'||a.kind==='buoy')){
       const part=a.object,base=part.position.y,roll=part.rotation.z,pitch=part.rotation.x;
-      motions.push(t=>{
+      part.userData.motionPadding=.28; // Bob amplitude in model space.
+      part.userData.animateScenery=t=>{
         const phase=t*(a.kind==='boat'?.71:.97)+i*1.32;
         part.position.y=base+Math.sin(phase)*.28*a.scale;
         part.rotation.z=roll+Math.sin(phase+.78)*(a.kind==='boat'?.034:.072);
         part.rotation.x=pitch+Math.cos(phase*1.37)*.025;
-      });
+      };
     }
     if(a.kind==='buoy' && a.object){
       if(!beaconMaterials.has(a.color))beaconMaterials.set(a.color,haloMaterial(a.color===0xd84232?0xff7251:0x83ffad));
       const flare=new T.Sprite(beaconMaterials.get(a.color));
       flare.name='Channel marker light';flare.position.y=7.16;
+      flare.scale.setScalar(6.7); // Include the full flash in the buoy envelope.
       a.object.add(flare);
-      motions.push(t=>{
+      const bob=a.object.userData.animateScenery;
+      a.object.userData.animateScenery=t=>{
+        bob(t);
         const flash=Math.max(0,Math.cos(t*2.15+i));
         flare.scale.setScalar(2.3+4.4*flash**4);
-      });
+      };
     }
     if(a.kind!=='lighthouse')continue;
     const y=a.y+46.55*a.scale;
@@ -87,7 +92,8 @@ export function addHarborDetails(group,foliage,navAnchors) {
     g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(col,4));
     const glow=new T.MeshBasicMaterial({transparent:true,vertexColors:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,toneMapped:false});
     const beam=new T.Mesh(g,glow);beam.position.copy(lens.position);beam.scale.setScalar(a.scale);beam.name='Rotating lantern beams';
-    lamp.add(beam);motions.push(t=>{beam.rotation.y=t*.67+i;});
+    beam.userData.motionPadding=0;beam.userData.animateScenery=t=>{beam.rotation.y=t*.67+i;};
+    lamp.add(beam);
   }
-  lamp.userData.animateScenery=t=>{for(const animate of motions)animate(t);};group.add(lamp);
+  group.add(lamp);
 }

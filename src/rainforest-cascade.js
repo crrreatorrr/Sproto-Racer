@@ -102,6 +102,7 @@ export function twinCascade(x,z,base,yaw,scale){
         diffuseColor.rgb=liquid;
         `);
     };
+    geo.computeBoundingSphere();geo.boundingSphere.radius+=.16;
     const sheet=new T.Mesh(geo,water);
     sheet.name='Accelerating waterfall sheet';
     sheet.userData.animateScenery=t=>{time.value=t;};

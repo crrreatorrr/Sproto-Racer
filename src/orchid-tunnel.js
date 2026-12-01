@@ -215,6 +215,23 @@ export function addOrchidTunnel(parent,core){
     transparent:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false});
   const lights=new T.Points(halos,glowMaterial);lights.name='Orchid lantern halos';
   lights.userData.animateScenery=t=>{glowMaterial.opacity=.83+.09*Math.sin(t*1.52)+.04*Math.sin(t*2.73);};
+  // Keep one transparent draw and submit only the lanterns inside this view.
+  const indices=new T.Uint16BufferAttribute(lanterns.map((_,i)=>i),1);
+  indices.setUsage(T.DynamicDrawUsage);halos.setIndex(indices);
+  halos.computeBoundingSphere();halos.boundingSphere.radius+=glowMaterial.size;
+  const halo=new T.Sphere();
+  lights.userData.sceneryInView=(frustum,toTrack)=>{
+    let count=0,changed=false;
+    for(let i=0;i<lanterns.length;i++){
+      halo.center.fromArray(lanterns[i]);halo.radius=glowMaterial.size;
+      if(frustum && !frustum.intersectsSphere(halo.applyMatrix4(toTrack)))continue;
+      if(indices.getX(count)!==i){indices.setX(count,i);changed=true;}
+      count++;
+    }
+    if(changed)indices.needsUpdate=true;
+    halos.setDrawRange(0,count);
+    return count>0;
+  };
   group.add(lights);
   addWaterCurtain(group,core,start);
 }

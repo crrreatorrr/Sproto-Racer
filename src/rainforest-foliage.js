@@ -18,7 +18,8 @@ export function addRainforestFoliage(parent, anchors) {
   };
   material.addEventListener('dispose',()=>map.dispose());
   const group=new T.Group(),tiles=new Map();
-  group.name='Rainforest broadleaf boughs';group.userData.animateScenery=t=>{clock.value=t;};parent.add(group);
+  group.name='Rainforest broadleaf boughs';parent.add(group);
+  const animate=t=>{clock.value=t;};
   for (const {x,y,z,radius:r,height:h,seed,kind} of anchors) {
     const k=Math.floor(x/280)+','+Math.floor(z/280);
     if(!tiles.has(k))tiles.set(k,{position:[],color:[],uv:[],normal:[]});
@@ -39,7 +40,7 @@ export function addRainforestFoliage(parent, anchors) {
   for(const [key,tile] of tiles){
     const g=new T.BufferGeometry();
     for(const [name,size] of [['position',3],['uv',2],['color',3],['normal',3]])g.setAttribute(name,new T.Float32BufferAttribute(tile[name],size));
-    g.computeBoundingSphere();
-    const mesh=new T.Mesh(g,material);mesh.name='Broadleaf canopy / '+key;group.add(mesh);
+    g.computeBoundingSphere();g.boundingSphere.radius+=.5;
+    const mesh=new T.Mesh(g,material);mesh.name='Broadleaf canopy / '+key;mesh.userData.animateScenery=animate;group.add(mesh);
   }
 }

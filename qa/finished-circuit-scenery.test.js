@@ -1,5 +1,5 @@
 import {expect,it} from 'vitest';
-import {Scene} from 'three';
+import {PerspectiveCamera,Scene,Vector3} from 'three';
 import {CIRCUITS} from '../src/circuits.js';
 import {createTrack} from '../src/track.js';
 import {sectorFinishes} from '../src/sector-paving.js';
@@ -66,6 +66,27 @@ it.each(CIRCUITS)('maps rail trim and scopes sector paving and animated stations
     expect(motion()).toEqual(start);
     track.drawVisuals();expect(motion()).not.toEqual(start);
     track.reset();expect(motion()).toEqual(start);
+    const camera=new PerspectiveCamera(55,1,.1,100);
+    const center=head.getWorldPosition(new Vector3());
+    const glow=head.children.find(o=>o.isSprite);
+    const initialGlow=glow.scale.x;
+    camera.position.copy(center);camera.position.z+=15;
+    camera.lookAt(camera.position.clone().add(new Vector3(0,0,1)));
+    track.update(7,1/60);track.drawVisuals(0,camera);
+    expect(head.visible).toBe(false);
+    expect(motion()).toEqual(start);
+    expect(glow.scale.x).toBe(initialGlow);
+    // Turn back between simulation steps: both the head and its halo must snap
+    // to the same phase as a continuously visible station.
+    camera.lookAt(center);track.drawVisuals(0,camera);
+    expect(head.visible).toBe(true);
+    const visiblePose=motion(),visibleGlow=glow.scale.x;
+    expect(visiblePose).not.toEqual(start);
+    expect(visibleGlow).not.toBe(initialGlow);
+    track.reset();track.update(7,1/60);track.drawVisuals();
+    expect(motion()).toEqual(visiblePose);
+    expect(glow.scale.x).toBe(visibleGlow);
+    track.reset();
     const landmark=track.trackGroup.getObjectByName(course.id==='track04'?'Mill waterwheel':'Transit Mile shuttle');
     if(course.id==='track04'||course.id==='track06'){
       expect(landmark).toBeTruthy();

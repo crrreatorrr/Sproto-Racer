@@ -508,7 +508,7 @@ const SETS=[
  [11,.38,-1,'King’s Road gate towers',23,ridgeRuins],
 ];
 /** Normal trackGroup traversal owns the stonework and articulated mill parts. */
-export function buildTrackArt(core,animations=[]){
+export function buildTrackArt(core){
  if(core.id!=='track04')return null;
  const group=new T.Group();
  group.name='Crown & Cloister · castle, abbey, village and gorge';
@@ -537,7 +537,8 @@ export function buildTrackArt(core,animations=[]){
       mount.position.fromArray(top.a(x,y,z));mount.rotation.y=-yaw;
       wheel.name=name;mount.add(wheel);group.add(mount);
       const moving=createBatch(wheel);
-      animations.push(time=>{wheel.rotation.z=time*speed;});
+      wheel.userData.motionPadding=0;
+      wheel.userData.animateScenery=time=>{wheel.rotation.z=time*speed;};
       movingParts.push(moving);
       return moving.painter([0,0,0]);
      }

@@ -50,7 +50,7 @@ function cityDusk(){
   return mesh;
 }
 
-export function buildTrackArt(core,animations=[]) {
+export function buildTrackArt(core) {
   const group=new T.Group();
   group.name='Neon Grid / districts';
   group.add(cityDusk());
@@ -316,7 +316,7 @@ export function buildTrackArt(core,animations=[]) {
       while(last+1<way.length&&way[last+1])last++;
       const rail=way.slice(first,last+1);
       if(rail[0].distanceTo(rail.at(-1))>16){
-        group.add(buildTransitShuttle(rail,animations,sec*.79));
+        group.add(buildTransitShuttle(rail,sec*.79));
       }
     }
   }

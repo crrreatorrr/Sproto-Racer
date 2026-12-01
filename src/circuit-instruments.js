@@ -189,7 +189,7 @@ const instruments={
   }
 };
 
-export function buildCircuitInstruments(core,onFrame){
+export function buildCircuitInstruments(core){
   const build=instruments[core.id];
   if(!build)return null;
   const housing=casting(),head=casting();
@@ -201,7 +201,6 @@ export function buildCircuitInstruments(core,onFrame){
   const light=haloMaterial(spec.color);
   const bracket=new T.BoxGeometry(1,.51,1.74);
   const footing=new T.MeshLambertMaterial({color:steel});
-  const moving=[];
   for(const [i,[index,fraction]] of sites[core.id].entries()){
     const sector=core.sections[index];
     const s=T.MathUtils.lerp(sector.start,sector.end,fraction);
@@ -219,23 +218,21 @@ export function buildCircuitInstruments(core,onFrame){
     const rotor=new T.Mesh(headGeometry,metal);rotor.name=spec.name;
     rotor.position.set(0,spec.height,spec.z??0);
     const glow=new T.Sprite(light);
-    glow.position.set(...spec.light);glow.scale.setScalar(spec.size);
+    glow.position.set(...spec.light);glow.scale.setScalar(spec.size*1.03);
     rotor.add(glow);root.add(shelf,body,rotor);group.add(root);
-    moving.push({rotor,glow,phase:i*1.43});
-  }
-  onFrame.push(time=>{
-    for(const {rotor,glow,phase} of moving){
-      const t=time+phase;
+    rotor.userData.motionPadding=.17; // Maximum vertical travel of the induction spindle.
+    rotor.userData.animateScenery=time=>{
+      const t=time+i*1.43;
       spec.move(rotor,t);
       glow.scale.setScalar(spec.size*(.94+.09*Math.sin(t*2.2)));
-    }
-  });
+    };
+  }
   return group;
 }
 
 // A two-ended shuttle. Its bogies sample the same polyline as the guideway
 // beams, keeping the cabin on curves and slopes in both directions of travel.
-export function buildTransitShuttle(rail,animations,phase){
+export function buildTransitShuttle(rail,phase){
   const coach=casting(),lamps=casting();
   coach.box(0x334558,0,1.15,0,2.95,1.32,10.6);
   coach.box(0x6998a4,0,1.71,0,3.35,.82,11.25);
@@ -264,13 +261,25 @@ export function buildTransitShuttle(rail,animations,phase){
     while(i<rail.length-1&&lengths[i]<s)i++;
     return out.lerpVectors(rail[i-1],rail[i],(s-lengths[i-1])/(lengths[i]-lengths[i-1]));
   }
+  const distanceAt=time=>7+(last-14)*(.5-.5*Math.cos(time*.27+phase));
   function update(time){
-    const s=7+(last-14)*(.5-.5*Math.cos(time*.27+phase));
+    const s=distanceAt(time);
     onRail(s+4,fore);onRail(s-4,aft);
     car.position.lerpVectors(aft,fore,.5);
     car.lookAt(fore);
   }
-  update(0);
-  animations.push(update);
+  // All coach poses lie within the polyline's bounds plus the cabin overhang.
+  const bounds=new T.Box3().setFromPoints(rail).getBoundingSphere(new T.Sphere());
+  bounds.radius+=8;
+  car.userData.motionBounds=bounds;
+  const coachBounds=new T.Sphere();
+  car.userData.sceneryInView=(frustum,toTrack,time)=>{
+    if (!frustum) return true;
+    onRail(distanceAt(time),coachBounds.center);
+    // The midpoint of both bogies is at most four metres from this rail sample.
+    coachBounds.radius=12;
+    return frustum.intersectsSphere(coachBounds.applyMatrix4(toTrack));
+  };
+  car.userData.animateScenery=update;
   return car;
 }

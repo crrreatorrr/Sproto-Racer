@@ -1,3 +1,4 @@
+import {collectSceneryEffects} from './scenery-effects.js';
 import {batchScenery,sceneryEnclosures} from './scenery-visibility.js';
 import { sceneryColors } from './environment-color.js';
 import * as THREE from 'three';
@@ -272,7 +273,7 @@ export function createTrack(scene, course = CIRCUITS[0], options = {}) {
   scene.add(trackGroup);
 
   const sectorStyles=sectorFinishes(course.id);
-  const sceneryAnimations=[];
+  let updateScenery=null;
   let visualsMounted = false;
   let lastTime = 0, lastPlayerS = 0;
   let extraDisposables = [];
@@ -1438,17 +1439,10 @@ export function createTrack(scene, course = CIRCUITS[0], options = {}) {
     trackGroup.add(pickupMesh);
 
     if (!externalSkyline && (!themeArt[course.id] || course.id === 'track04')) trackGroup.add(createCircuitSkyline(course.id));
-    const instruments=buildCircuitInstruments(core,sceneryAnimations);
+    const instruments=buildCircuitInstruments(core);
     if(instruments)trackGroup.add(instruments);
-    const bespoke=themeArt[course.id]?.(core,sceneryAnimations);
-    if(bespoke) {
-      trackGroup.add(bespoke);
-      // Discover stage-owned animation once. The fixed-step render bridge
-      // already handles lazy mounting, pause, restart, and catch-up frames.
-      bespoke.traverse(object=>{
-        if(typeof object.userData.animateScenery==='function')sceneryAnimations.push(object.userData.animateScenery);
-      });
-    }
+    const bespoke=themeArt[course.id]?.(core);
+    if(bespoke)trackGroup.add(bespoke);
     const cabins=mountainCabinSites(core);
     const reservedSites=cabins.map(site=>({...site,radius:Math.max(19,site.radius)}));
     const biome=buildCircuitBiome(core,{reservedSites});
@@ -1582,8 +1576,9 @@ export function createTrack(scene, course = CIRCUITS[0], options = {}) {
       trackGroup.add(mesh);
     }
 
+    updateScenery=collectSceneryEffects(trackGroup);
+    updateScenery(lastTime,lastPlayerS);
     pickupUniforms.uTime.value = lastTime;
-    for(const animate of sceneryAnimations)animate(lastTime,lastPlayerS);
     syncFixtureVisuals(lastTime);
     syncPickups(false);
     skyVisuals = createSkyVisuals(trackGroup, core);
@@ -1605,13 +1600,12 @@ export function createTrack(scene, course = CIRCUITS[0], options = {}) {
     core.update(time, dt, playerS, lap);
     if (!visualsMounted) return;
     if (visualsPerFrame) visualsStale = true;
-    else syncVisuals();
+    else {syncVisuals();updateScenery(lastTime,lastPlayerS);}
   }
 
   function syncVisuals() {
     visualsStale = false;
     pickupUniforms.uTime.value = lastTime;
-    for(const animate of sceneryAnimations)animate(lastTime,lastPlayerS);
     syncFixtureVisuals(lastTime);
     syncPickups(false);
     skyVisuals?.update(lastTime, lastLap);
@@ -1621,13 +1615,16 @@ export function createTrack(scene, course = CIRCUITS[0], options = {}) {
     visualsPerFrame = !!on;
   }
 
-  function drawVisuals(viewerS) {
+  function drawVisuals(viewerS,camera) {
     // District scenery follows the local camera even if another racer leads.
     if(course.id==='track09' && Number.isFinite(viewerS) && viewerS!==lastPlayerS){
       lastPlayerS=viewerS;
       visualsStale=true;
     }
-    if (visualsMounted && visualsStale) syncVisuals();
+    if (!visualsMounted) return;
+    if (visualsStale) syncVisuals();
+    // Camera movement can reveal a frozen effect between simulation steps.
+    updateScenery(lastTime,lastPlayerS,camera);
   }
 
   function setViewLap(lap) {
@@ -1651,7 +1648,7 @@ export function createTrack(scene, course = CIRCUITS[0], options = {}) {
     core.reset();
     if (!visualsMounted) return;
     pickupUniforms.uTime.value = 0;
-    for(const animate of sceneryAnimations)animate(0);
+    updateScenery(0,0);
     syncFixtureVisuals(0);
     syncPickups(true, false);
     skyVisuals?.setCollected(-1, 0);
@@ -1662,7 +1659,7 @@ export function createTrack(scene, course = CIRCUITS[0], options = {}) {
   reset();
 
   function dispose() {
-    sceneryAnimations.length=0;
+    updateScenery=null;
     skyVisuals?.dispose();
     skyVisuals = null;
     const geometries = new Set();

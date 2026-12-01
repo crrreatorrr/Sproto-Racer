@@ -38,3 +38,39 @@ describe('bounded local circuit lighting',()=>{
   expect(a.sun.castShadow||m.receiveShadow||m.castShadow).toBe(false);
  });
 });
+
+it('blends each world-tour district on position, including the Rio-to-Rome lap seam', async()=>{
+  const {CIRCUITS,createTrackCore}=await import('../src/sim/track-core.js');
+  const core=createTrackCore(CIRCUITS.find(c=>c.id==='track09'));
+  const world=new THREE.Scene(),light=createCircuitLighting(world,{shadowMap:{},capabilities:{maxTextureSize:2048}});
+  const tour={length:core.length,sections:core.sections,sample:s=>core.sample(s)};
+  light.atmosphere('track09');
+  const colorAt=s=>{light.focus(tour,{s:s-31,x:0},3,true);return light.sun.color.clone();};
+  const norm=(a,b)=>Math.abs(a.r-b.r)+Math.abs(a.g-b.g)+Math.abs(a.b-b.b);
+  const swatches=[];
+  for(const first of [0,2,4,5,7,9,10]){
+    const s=core.sections[first].start;
+    const last=colorAt(s-1),edge=colorAt(s+.01),middle=colorAt(s+48),inside=colorAt(s+97);
+    expect(norm(last,edge)).toBeLessThan(.0001);
+    expect(norm(middle,inside)).toBeGreaterThan(.001);
+    expect(norm(middle,last)).toBeGreaterThan(.001);
+    expect(norm(inside,colorAt(s+97+core.length))).toBeLessThan(.00001);
+    swatches.push(inside.getHex());
+  }
+  expect(new Set(swatches).size).toBe(7);
+});
+
+it('keeps the district horizon on the local driver when a rival is in another country',async()=>{
+  const {createTrack}=await import('../src/track.js');
+  const {courseById}=await import('../src/circuits.js');
+  const track=createTrack(new THREE.Scene(),courseById('track09'));
+  try {
+    const sky=track.trackGroup.getObjectByName('Scenery prop fan-Photographic horizon');
+    track.setVisualsPerFrame(true);
+    track.update(10,1/60,track.sections[10].start+140,1);
+    track.drawVisuals(track.sections[2].start+140);
+    expect(sky.material.uniforms.mixZones.value.x).toBe(1);
+    track.drawVisuals(track.sections[10].start+140);
+    expect(sky.material.uniforms.mixZones.value.x).toBe(6);
+  } finally {track.dispose();}
+});

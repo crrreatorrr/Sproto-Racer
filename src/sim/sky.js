@@ -43,6 +43,9 @@ const MAIN_PROGRAMME = [
 // The first lap teaches a different flying skill on each new circuit. The
 // standard second/third-lap escalation stays in place, with course-seeded layouts.
 const OPENING_PROGRAMMES = {
+  wonders: { obstacles: [['pylons',.15],['shutter',.30],['split',.56],['pylons',.77]], crossing:.43 },
+  rainforest: { obstacles: [['pylons',.15],['fan',.30],['squeeze',.54],['debris',.73]], crossing:.43 },
+  harbor: { obstacles: [['pylons',.16],['sweeper',.31],['squeeze',.57],['pylons',.75]], crossing:.46 },
   medieval: { obstacles: [['pylons',.18],['squeeze',.35],['squeeze',.58],['pylons',.76]], crossing:.465 },
   orbital: { obstacles: [['pylons',.16],['debris',.31],['split',.53],['squeeze',.76]], crossing:.435 },
   neon: { obstacles: [['pylons',.16],['sweeper',.32],['pylons',.51],['shutter',.73]], crossing:.415 },

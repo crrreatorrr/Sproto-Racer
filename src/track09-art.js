@@ -361,7 +361,8 @@ function regionalBackdrop(b,core,heroes){
       if(side===hero.side && s>hero.s-170&&s<hero.s+57)continue;
       if(region===6&&side>0)continue;
       const radius=11+(j%2)*3,site=b.place(s,side*(58+(j%2)*19),radius,'District planting');
-      if(!site)continue;
+      // The last inside grove on Watchtower Ridge is buried under the Great Wall footing.
+      if(!site||(sec===6&&side===-1&&j===2))continue;
       const base=region===3||region===4?floor:Math.max(floor,site.deck-10.2);
       const m=b.model(site.x,base,site.z,sec*.69+j);m.surface(region+1);
       if(base>floor+1)m.loft(0,0,[[floor-base,radius,radius*.91,grass[region]],[-.25,radius*.57,radius*.55,grass[region]]],5,sec);

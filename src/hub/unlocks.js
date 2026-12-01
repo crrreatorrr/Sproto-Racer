@@ -38,6 +38,13 @@ export const RELIC_NAMES = {
   breakwater_coin: 'Breakwater Coin',
   marina_anchor: 'Marina Anchor',
   dragon_scale: 'Dragon Scale',
+  launch_coil: 'Launch Coil',
+  ridge_chronometer: 'Ridge Chronometer',
+  yard_coupling: 'Yard Coupling',
+  faded_grid_ticket: 'Faded Grid Ticket',
+  survey_plate: 'Survey Plate',
+  freight_tag: 'Freight Tag',
+  loop_ghost_frame: 'Loop Ghost Frame',
 };
 
 /** Same shape the hub SDK keeps for a Relic id it does not know yet. */

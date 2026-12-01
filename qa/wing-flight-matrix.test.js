@@ -24,7 +24,7 @@ const calmReach=32; // 0.48 s to reach the final shape at 60 Hz
 const foldReach=28; // 0.42 s to stow at 60 Hz
 
 describe('every vehicle through the live flight state machine',()=>{
-  for(const course of CIRCUITS)it(`${course.name}: all 50 enter a real catapult and take the lane to landing`,()=>{
+  for(const course of CIRCUITS)it(`${course.name}: every car enters a real catapult and takes the lane to landing`,()=>{
     let wingsSeen=0;
     for(const [i,car] of CARS.entries()){
       const driver=DRIVERS[i%DRIVERS.length];
@@ -67,6 +67,6 @@ describe('every vehicle through the live flight state machine',()=>{
         }
       }finally{disposeKart(model)}
     }
-    expect(wingsSeen).toBe(48);
+    expect(wingsSeen).toBe(49);
   },90000);
 });

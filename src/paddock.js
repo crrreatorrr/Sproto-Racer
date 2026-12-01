@@ -78,13 +78,42 @@ export function createPaddock() {
   const backdrop=new THREE.Mesh(mergedStatic,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:0,flatShading:true}));
   backdrop.name='paddockBackdrop';scene.add(backdrop);
   let kart=makeKart(0);scene.add(kart);
+  let echo=null;
+  function clearEcho(){if(!echo)return;disposeKart(echo);echo=null;}
   const hubPortal=createHubPortal();scene.add(hubPortal);
+  const laneMat=new THREE.MeshStandardMaterial({color:'#9ef0e4',emissive:'#14584e',emissiveIntensity:.55,roughness:.45});
+  const laneBox=new THREE.BoxGeometry(0.42,0.045,0.85);
+  const laneParts=[];
+  for(let i=0;i<6;i++){
+    const slab=laneBox.clone();
+    const t=i/5;
+    slab.rotateY(-0.35);
+    slab.translate(0.35+t*2.15,0.05,2.8-t*4.7);
+    laneParts.push(slab);
+  }
+  laneBox.dispose();
+  const lane=new THREE.Mesh(mergeGeometries(laneParts),laneMat);
+  laneParts.forEach(part=>part.dispose());
+  lane.name='unmapped-lane';
+  lane.visible=false;
+  const laneHolder=new THREE.Group();
+  laneHolder.name='unmapped-lane-holder';
+  laneHolder.add(lane);
+  scene.add(laneHolder);
   let garage=false,rear=false;
   function preview(car,driver) {
     if(kart.userData.car===car.id&&kart.userData.character===driver.id)return;
     disposeKart(kart);kart=makeKart(0,car,driver);scene.add(kart);
+    clearEcho();
+    if(car.id==='spacetime'){
+      echo=makeKart(1,car,driver,true);
+      const paint=new THREE.MeshBasicMaterial({color:'#9ef2e4',transparent:true,opacity:.28,depthWrite:false});
+      echo.traverse(mesh=>{if(mesh.isMesh)mesh.material=paint;});
+      echo.position.set(.22,0,.45);
+      scene.add(echo);
+    }
   }
-  return {scene,camera,preview,setGarage(open){garage=open;rear=false},turn(){rear=!rear},render(renderer,time,w,h){
+  return {scene,camera,preview,setUnmappedLane(on){lane.visible=!!on;},setGarage(open){garage=open;rear=false},turn(){rear=!rear},render(renderer,time,w,h){
     const ratio=w/h;
     camera.aspect=ratio;
     const geep=kart.userData.car==='geep';
@@ -155,6 +184,7 @@ export function createPaddock() {
     hubPortal.visible=!garage;
     if(!garage)animateHubPortal(hubPortal,time);
     kart.rotation.y=(kart.userData.concept||cart||skipper||saucer||manta||crestline||geep||hexshift||barrage||ironhide)&&garage?0:(geep?.10:-.28)+Math.sin(time*.3)*.055;
+    if(echo){echo.rotation.y=kart.rotation.y;animateKart(echo,{speed:0,s:0},{tier:0},time);}
     animateKart(kart,{speed:0,s:0}, {tier:0},time);
     renderer.render(scene,camera);
   }};

@@ -3,7 +3,7 @@
  * as in the other Sproto games. A signed-in visit reads that account's Relics from `init`
  * (`relics`, and `otherRelics` for an id this SDK does not type yet). Which Relic unlocks
  * which car or character is `src/hub/unlocks.js`. This build does not report an event and
- * does not grant a Relic.
+ * does not grant a hub Relic. Clock parts and story flags live in the local progress record.
  *
  * hub-sdk 0.11.0 lists `sproto-racer`. `src/hub/link.js` redeems a portal ticket for this id.
  */

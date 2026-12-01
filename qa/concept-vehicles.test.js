@@ -9,7 +9,7 @@ describe('reference concept roster',()=>{
   it('lists 36 distinct playable additions without replacing any existing car',()=>{
     expect(conceptArt.length).toBe(36);
     expect(new Set(CARS.map(c=>c.id)).size).toBe(CARS.length);
-    expect(CARS.length).toBe(50);
+    expect(CARS.length).toBe(51);
     expect(conceptArt.every(c=>carById(c.id).id===c.id)).toBe(true);
   });
   for(const design of conceptArt)it(`builds and animates ${design.name} with all four drivers`,()=>{

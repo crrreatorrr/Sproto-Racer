@@ -26,7 +26,7 @@ export const STAT_SCALE = Object.freeze({
 });
 
 const CLASS_GROUPS = {
-  allrounder: ['apex', 'crestline', 'mud-marauder', 'amber-beetle', 'quarry-dumper', 'sky-mixer'],
+  allrounder: ['apex', 'spacetime', 'crestline', 'mud-marauder', 'amber-beetle', 'quarry-dumper', 'sky-mixer'],
   speedster: ['needle', 'ironhide', 'manta', 'track-formula', 'track-prototype', 'windskiff', 'rail-ghost', 'market-dragster'],
   sprinter: ['pogo', 'geep', 'shopping-cart', 'ringrunner', 'tarmac-press', 'ramp-tug', 'bumper-bolt', 'vermilion-loader', 'forklift-rat'],
   drifter: ['gecko', 'skipper', 'track-rally', 'track-drift', 'arctic-skip', 'twin-current', 'groove-racer', 'reed-skimmer', 'mint-digger'],

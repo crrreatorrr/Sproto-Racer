@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import './style.css';
+import './race-menus.css';
 import {mountUI,MODES} from './ui.js';
 import {icon} from './icons.js';
 import {createInput,bindingName} from './input.js';
@@ -14,7 +15,7 @@ import {makeKart,animateKart,disposeKart,resetKartWingPose,updateKartDetail,forc
 import {createGarage} from './garage.js';
 import {carById,driverById} from './roster.js';
 import {createChaseCamera} from './chase-camera.js';
-import {mountTrackSelector,savedCourse} from './track-selector.js';
+import {mountTrackSelector,savedCourse,courseImage} from './track-selector.js';
 import {createTrack} from './track.js';
 import {CIRCUIT_ATMOSPHERE} from './circuit-skyline.js';
 import {createGameplay,ITEMS} from './gameplay.js';
@@ -26,7 +27,7 @@ import {createCuePlayer,cueEvent} from './race-cues.js';
 import {onlineSwitch} from './online-switch.js';
 import {createPerfMonitor} from './perf.js';
 import {TIERS,TIER_IDS,basePixelRatio,createResolutionScaler,loadTier,minScaleFor,saveTier,tierFor} from './quality.js';
-import {saveMuted,soundLabel,startMuted} from './sound-pref.js';
+import {saveMuted,startMuted} from './sound-pref.js';
 import {lerpAngle} from './sim/math.js';
 import {laneCeiling,lapOf,nextCell} from './sim/sky.js';
 import {createTrackSample} from './sim/track-core.js';
@@ -47,11 +48,14 @@ let storage=null;
 try{storage=window.localStorage;}catch{}
 let gfx=loadTier(storage,location.search);
 // Antialiasing is a WebGL context attribute, so a tier change reaches it on the next page load.
-const bootAntialias=gfx.antialias;
+const bootAntialias=gfx.antialias, bootShadows=gfx.shadows;
 const scaler=createResolutionScaler();
 let renderer;
 try{renderer=new THREE.WebGLRenderer({antialias:bootAntialias,alpha:false,powerPreference:'high-performance'});}
-catch(error){$('hero-canvas').innerHTML='<div class="unavailable">WebGL 2 is unavailable. Enable hardware acceleration in your browser and reload.</div>';$('launch').disabled=true;throw error;}
+catch(error){
+  $('lobby').innerHTML='<section class="unavailable" role="alert">Sproto Racing needs WebGL 2. Enable hardware acceleration in your browser and reload.</section>';
+  throw error;
+}
 // The frame loop keeps these current: the screen's ratio is re-read every frame, and during a race
 // the scaler lowers the pixel ratio when frames run slow.
 let seenDpr=0,seenArea=0,pixelRatio=basePixelRatio(gfx,window.devicePixelRatio),debugFrameMs=0;
@@ -82,26 +86,13 @@ function setCircuitAtmosphere(course){
 const camera=new THREE.PerspectiveCamera(62,1,.15,6500);
 let chosenCourse=savedCourse();
 setCircuitAtmosphere(chosenCourse);
-// Defer heavy circuit mesh/atlas build until after the first lobby frame paints.
+// Build the playable scene when entering a race. The road book uses circuit photographs.
 let track=createTrack(world,chosenCourse,{deferVisuals:true});track.setVisualsPerFrame(true);
-let trackMountJob=null;
-function cancelTrackMount(){
-  if(trackMountJob===null)return;
-  if(typeof cancelIdleCallback==='function')cancelIdleCallback(trackMountJob);
-  else clearTimeout(trackMountJob);
-  trackMountJob=null;
-}
-function scheduleTrackMount(targetTrack){
-  cancelTrackMount();
-  const mount=()=>{trackMountJob=null;if(targetTrack===track){targetTrack.mountVisuals();sceneLight.prepareTrack(targetTrack.trackGroup);}};
-  trackMountJob=typeof requestIdleCallback==='function'?requestIdleCallback(mount,{timeout:400}):setTimeout(mount,32);
-}
 function ensureTrackVisuals(){
-  cancelTrackMount();
   track.mountVisuals();
   sceneLight.prepareTrack(track.trackGroup);
 }
-scheduleTrackMount(track);
+
 
 const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
 let impactUntil=0,shownItemToken='',shownReserveToken='',shownSlotOrder='';
@@ -219,12 +210,53 @@ document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{selectMode(b.
 function soundToggle(){muted=!muted;saveMuted(storage,muted);
   fx.unlock();fx.mute(muted);syncMusic();updateSound();if(!muted)fx.tone('click');}
 // The paddock's speaker button and the pause panel's Sound button show the same choice.
-function updateSound(){$('audio').innerHTML=icon(muted?'mute':'sound');$('audio').setAttribute('aria-label',muted?'Enable sound':'Mute sound');
-  const inPause=$('pause-sound');if(inPause){inPause.textContent=soundLabel(muted);inPause.setAttribute('aria-pressed',String(!muted));}}
-updateSound();$('audio').onclick=soundToggle;
-function controller(){controllerOpen=true;syncMusic();openController(input,()=>{const pad=input.rawPad();navPrev=pad?padEdges(pad):[];controllerOpen=false;syncMusic();previous=performance.now();});}
-$('controls').onclick=controller;
-function showPanel(name,html){
+function updateSound(){
+  const audio=$('audio');
+  if(audio){
+    audio.querySelector('strong').textContent=muted?'Off':'On';
+    audio.setAttribute('aria-pressed',String(!muted));
+    audio.setAttribute('aria-label',muted?'Enable sound':'Mute sound');
+  }
+}
+function controller(){
+  controllerOpen=true;
+  syncMusic();
+  openController(input,()=>{
+    const pad=input.rawPad();navPrev=pad?padEdges(pad):[];
+    controllerOpen=false;syncMusic();previous=performance.now();
+    if(modal==='settings')paintMotion();
+  });
+}
+function setLobbyView(view, focus){
+  $('lobby').dataset.view=view;
+  document.title=view==='main'?'Sproto Racing':'Sproto Racing — '+chosenCourse.name;
+  const button=focus || (view==='main'?$('setup-race'):view==='circuits'?document.querySelector('[data-track][aria-pressed=true]'):document.querySelector('[data-mode][aria-pressed=true]'));
+  button?.focus({preventScroll:true});
+}
+function backInLobby(){
+  const view=$('lobby').dataset.view;
+  if(view==='modes')setLobbyView('circuits',$('choose-mode'));
+  else if(view==='circuits')setLobbyView('main');
+}
+let modalOrigin=null, panelBack=null;
+function backFromPanel(){
+  if(panelBack)panelBack();
+  else if(modal==='finish')home();
+  else if(modal==='story')($('story-next')||$('stay-racing'))?.click();
+  else closePanel();
+}
+function availableControls(root){
+  return [...root.querySelectorAll('button:not(:disabled),select:not(:disabled)')].filter(el=>el.getClientRects().length);
+}
+function showPanel(name,html,back=null){
+  const overlay=$('overlay');
+  if(!modal)modalOrigin=document.activeElement;
+  panelBack=back;
+  $('lobby').inert=true;$('game').inert=true;
+  overlay.dataset.panel=name;
+  overlay.classList.toggle('timing', ['pause','settings','driving','race-exit','restart','hub-exit'].includes(name));
+  const id=screen==='game'?track.id:'track07';
+  overlay.style.setProperty('--course-photo','url('+courseImage(id==='track07'?'breakwater-bend':id)+')');
   const pad=input.rawPad();
   navPrev=pad?padEdges(pad):[];
   pendingEdges={};pendingSlot=null;itemHold=-1;hudItemDown=false;modal=name;syncMusic();$('overlay').hidden=false;$('overlay').firstElementChild.innerHTML=html;
@@ -232,18 +264,21 @@ function showPanel(name,html){
 }
 function closePanel(){
   const closed=modal;
-  modal='';syncMusic();$('overlay').hidden=true;previous=performance.now();document.activeElement?.blur();
+  modal='';panelBack=null;syncMusic();$('overlay').hidden=true;$('lobby').inert=false;$('game').inert=false;previous=performance.now();
+  if(screen==='game')$('pause').focus({preventScroll:true});
+  else if(modalOrigin?.isConnected&&modalOrigin.getClientRects().length)modalOrigin.focus({preventScroll:true});
+  else if(screen==='lobby')availableControls($('lobby'))[0]?.focus({preventScroll:true});
   // Backing out of the online lobby before the race is set up leaves the match.
   if(closed==='online-lobby'&&online&&!runner.world)leaveOnline();
 }
 function home(){
   leaveOnline();
   selectRaceSong(null);garage.close();closePanel();screen='lobby';fx.pause();$('lobby').hidden=false;$('game').hidden=true;
-  document.querySelector('.topbar').hidden=false;$('hero-canvas').append(renderer.domElement);w=0;h=0;
+  setLobbyView('main');$('hero-canvas').append(renderer.domElement);w=0;h=0;
   selectMode(selected);
   presentPaddock();
 }
-$('brand').onclick=e=>{e.preventDefault();home();};
+
 function feedbackSnapshot(){
   const racing=screen==='game',kart=player?.kart;
   const sample=racing&&kart?track.sampleInto(kart.s,kart.x,placeSample):null;
@@ -272,7 +307,7 @@ function noteCrumbs(){
 }
 const feedbackHold=createFeedbackHold(input,{pauseAudio:()=>{fx.pause();music.pause();}});
 function renderFeedbackFrame(){
-  if(screen==='lobby')paddock.render(renderer,animation,w||1,h||1);
+  if(screen==='lobby'){if(garage.active)paddock.render(renderer,animation,w||1,h||1);}
   else{ensureTrackVisuals();track.drawVisuals(player?.kart?.s);sceneLight.focus(track,player?.kart,animation,true);renderer.render(world,camera);}
 }
 const feedbackHandle=installRaceFeedback({
@@ -310,7 +345,7 @@ function begin(mode=selected,options=config){
 // Switches the page from the paddock to the race view. The race itself is started next.
 function showRaceScreen(){
   closePanel();fx.unlock();fx.mute(muted);crumbWatch.live=false;
-  pendingEdges={};pendingSlot=null;itemHold=-1;hudItemDown=false;screen='game';$('lobby').hidden=true;$('game').hidden=false;document.querySelector('.topbar').hidden=true;
+  pendingEdges={};pendingSlot=null;itemHold=-1;hudItemDown=false;screen='game';$('lobby').hidden=true;$('game').hidden=false;
   $('race-canvas').append(renderer.domElement);w=0;h=0;previous=performance.now();
   itemFx.reset();impactUntil=0;impactToken=-1;shownItemToken='';shownReserveToken='';shownSlotOrder='';$('item-impact').hidden=true;
 }
@@ -337,7 +372,6 @@ function raceReady(title){
 }
 function loadSelectedCourse(){
   if(chosenCourse.id===track.id){ensureTrackVisuals();return;}
-  cancelTrackMount();
   const next=createTrack(world,chosenCourse);
   next.setVisualsPerFrame(true);
   track.dispose();track=next;
@@ -358,6 +392,11 @@ const garage=createGarage(paddock,()=>{
 mountTrackSelector(chosenCourse,course=>{chosenCourse=course;});
 selectMode(selected);
 $('launch').onclick=()=>garage.open();
+$('setup-race').onclick=()=>{setLobbyView('circuits');presentPaddock();};
+$('choose-mode').onclick=()=>setLobbyView('modes');
+$('circuits-back').onclick=$('modes-back').onclick=backInLobby;
+$('open-garage').onclick=()=>garage.open({inspect:true});
+setLobbyView('main');
 let hubLeaving=false;
 function returnToHub(){
   if(hubLeaving)return;
@@ -377,7 +416,7 @@ $('return-hub').onclick=()=>returnToHub();
 $('radio-skip').onclick=()=>{pageStory.skip();fx.tone('click');};
 $('paddock-note').onclick=()=>{$('paddock-note').hidden=true;};
 const options=(arr,value)=>arr.map(([v,t])=>`<option value="${v}" ${String(v)===String(value)?'selected':''}>${t}</option>`).join('');
-function testTools(first=false){
+function testTools(first=false,fromPause=false){
   ensureTrackVisuals();
   const c=first?config:{...session.settings,sector:view.sector,lap:view.lap,item:player.held};
   showPanel('tools',`<h2 id="panel-title">Test Drive</h2><p>${track.name} · Choose a repeatable start. All ${ITEMS.length} items have unlimited uses.</p>
@@ -389,44 +428,86 @@ function testTools(first=false){
   const help=()=>setText('item-help',ITEMS[Number($('test-item').value)].description);
   $('test-item').onchange=help;help();
   $('apply-test').onclick=()=>{config={sector:+$('sector-choice').value,speed:$('entry').value,rivals:$('rivals').value,item:+$('test-item').value,lap:+$('test-lap').value};begin('test',config);};
-  $('cancel-panel').onclick=()=>closePanel();
+  panelBack=fromPause?()=>pause('panel-tools'):first?()=>{closePanel();garage.open({firstStep:'car'});}:closePanel;
+  $('cancel-panel').onclick=panelBack;
 }
-// The Graphics choice, shared by the pause panel and the paddock's Graphics panel.
-const graphicsField=()=>`<label>GRAPHICS<select id="graphics-choice">${options(TIER_IDS.map(id=>[id,TIERS[id].label]),gfx.id)}</select></label><p class="subtle" id="graphics-help" aria-live="polite"></p>`;
-function bindGraphics(){
-  const paint=()=>{
-    const waits=gfx.antialias!==bootAntialias;
-    setText('graphics-help',gfx.blurb+(waits?' Edge smoothing turns '+(gfx.antialias?'on':'off')+' the next time the page loads.':''));
-    if($('graphics-reload'))$('graphics-reload').hidden=!waits;
+const raceContext=()=>screen==='game'?track.name+' / '+(online?'Online race':MODES.find(mode=>mode.id===state.mode)?.title):'Paddock';
+function boardHeading(title){
+  return `<h2 id="panel-title">${title}<i aria-hidden="true">///</i></h2><p class="race-context">${raceContext()}</p>`;
+}
+function paintMotion(){
+  const button=$('motion-setting');
+  button.querySelector('strong').textContent=input.settings.reduceSpeedLines?'On':'Off';
+  button.setAttribute('aria-pressed',String(!!input.settings.reduceSpeedLines));
+}
+function settingsPanel(){
+  const inRace=screen==='game';
+  const back=inRace?()=>pause('pause-settings'):closePanel;
+  showPanel('settings',boardHeading('Settings')+`<div class="timing-rows">
+    <label class="setting-row" for="graphics-choice">Graphics quality<select id="graphics-choice">${options(TIER_IDS.map(id=>[id,TIERS[id].label]),gfx.id)}</select></label>
+    <p id="graphics-help" class="setting-note" hidden></p>
+    ${inRace?'':'<button id="graphics-reload" hidden>Reload to apply</button>'}
+    <button id="audio">Sound<strong></strong></button><button id="motion-setting">Reduce speed lines<strong></strong></button>
+    <button id="edit-pad">Controller setup<strong aria-hidden="true">›</strong></button>
+    <button class="section-break" id="graphics-done">${inRace?(online?'Back to race menu':'Back to pause'):'Back to main menu'}</button>
+  </div>`,back);
+  const paintQuality=()=>{
+    const hint=$('graphics-help');
+    hint.hidden=gfx.antialias===bootAntialias && gfx.shadows===bootShadows;
+    hint.textContent='Edge smoothing and shadows update on the next page load.';
+    if($('graphics-reload'))$('graphics-reload').hidden=hint.hidden;
   };
-  $('graphics-choice').onchange=event=>{setGraphics(event.target.value);paint();fx.tone('click');};
-  paint();
+  $('graphics-choice').onchange=event=>{setGraphics(event.target.value);paintQuality();};
+  if($('graphics-reload'))$('graphics-reload').onclick=()=>{
+    const url=new URL(location.href);url.searchParams.delete('quality');location.replace(url);
+  };
+  $('audio').onclick=soundToggle;updateSound();
+  $('motion-setting').onclick=()=>{input.settings.reduceSpeedLines=!input.settings.reduceSpeedLines;input.save();paintMotion();};
+  paintMotion();paintQuality();
+  $('edit-pad').onclick=controller;$('graphics-done').onclick=back;
+  $('graphics-choice').focus({preventScroll:true});
 }
-function graphicsPanel(){
-  showPanel('graphics',`<h2 id="panel-title">Graphics</h2><p>Lower settings trade sharpness for a smoother frame rate. Resolution changes straight away.</p>${graphicsField()}<div class="panel-actions"><button class="primary" id="graphics-done">DONE ${icon('arrow')}</button><button id="graphics-reload" hidden>Reload now to apply</button></div>`);
-  bindGraphics();
-  $('graphics-done').onclick=closePanel;
-  $('graphics-reload').onclick=()=>{const url=new URL(location.href);url.searchParams.delete('quality');location.replace(url);};
-}
-$('graphics').onclick=graphicsPanel;
+$('graphics').onclick=settingsPanel;
 function restartSection(){
   if(online)return;
   if(state.mode==='test')begin('test',{...session.settings,sector:view.sector,lap:view.lap,item:player.held});else begin(state.mode);
 }
-function pause(){
-  if(screen!=='game'||state.done||feedbackHold.held())return;
-  if(online){onlineMenu();return;}
-  showPanel('pause',`<h2 id="panel-title">Paused</h2><p>${track.name} · ${track.sections[view.sector].name}</p><div class="keys"><span><kbd>WASD / ↑↓←→</kbd> Drive</span><span><kbd>Q</kbd> Hop & drift</span><span><kbd>E</kbd> Drift boost</span><span><kbd>SPACE</kbd> Item</span><span><kbd>N N</kbd> Feedback</span>${player.car==='barrage'&&state.mode!=='trial'?'<span><kbd>F</kbd> Pulse blasters</span>':''}</div><p>Steer and hold drift through the hop. Press boost in the marked zone, then time the next charge. Mix up to three Goods and Perfects per slide. Each Good adds 0.8s and each Perfect adds 1.2s. Boost items add to the same timer. Kart bumps preserve boost. Rail, obstacle, and unblocked item hits cut it.</p>${graphicsField()}<div class="panel-actions"><button class="primary" id="resume">RESUME ${icon('arrow')}</button>${state.mode==='test'?'<button id="panel-tools">Test tools</button>':''}<button id="retry">${state.mode==='test'?'Restart current section':'Restart race'}</button><button id="edit-pad">Controller setup</button><button id="pause-sound" type="button"></button><button id="back-home">Return to paddock</button><button id="pause-hub" type="button">Return to hub</button></div>`);
-  $('resume').onclick=closePanel;$('retry').onclick=restartSection;$('edit-pad').onclick=controller;$('pause-sound').onclick=soundToggle;updateSound();$('back-home').onclick=home;$('pause-hub').onclick=confirmHub;if($('panel-tools'))$('panel-tools').onclick=()=>testTools();
-  bindGraphics();$('resume').focus({preventScroll:true});
-  stampAccount();
+function drivingControls(){
+  const back=()=>pause('driving-help');
+  const pairs=[['WASD / ↑↓←→','Drive'],['Q','Hop & drift'],['E','Drift boost'],['Space','Use item'],['N N','Feedback']];
+  if(player?.car==='barrage'&&state.mode!=='trial')pairs.push(['F','Pulse blasters']);
+  showPanel('driving',boardHeading('Driving controls')+`<dl class="driving-list">${pairs.map(([key,action])=>'<div><dt>'+action+'</dt><dd>'+key+'</dd></div>').join('')}</dl>
+    <p>Steer and hold drift through the hop. Press boost in the marked zone to chain up to three boosts.</p>
+    <div class="timing-rows"><button id="edit-pad">Controller setup</button><button id="driving-back">Back</button></div>`,back);
+  $('edit-pad').onclick=controller;$('driving-back').onclick=back;
+}
+function pause(focus='resume'){
+  if(screen!=='game'||(!online&&state.done)||feedbackHold.held())return;
+  showPanel('pause',boardHeading(online?'Online race':'Race paused')+(online?'<p>This race continues while the menu is open.</p>':'')+`<div class="timing-rows">
+    <button id="resume">${online?'Return to race':'Resume race'}</button>
+    <button id="pause-settings">Settings</button><button id="driving-help">Driving controls</button>
+    ${state.mode==='test'?'<button id="panel-tools">Test tools</button>':''}
+    ${online?'':'<button class="section-break" id="retry">'+(state.mode==='test'?'Restart section':'Restart race')+'</button>'}
+    <button id="leave-race">Leave race</button></div>`);
+  $('resume').onclick=closePanel;$('pause-settings').onclick=settingsPanel;$('driving-help').onclick=drivingControls;
+  if($('panel-tools'))$('panel-tools').onclick=()=>testTools(false,true);
+  if($('retry'))$('retry').onclick=()=>confirmRaceAction(true);
+  $('leave-race').onclick=()=>confirmRaceAction(false);
+  $(typeof focus==='string'?focus:'resume').focus({preventScroll:true});
+}
+function confirmRaceAction(restart){
+  const back=()=>pause(restart?'retry':'leave-race');
+  showPanel(restart?'restart':'race-exit',boardHeading(restart?'Restart?':'Leave race?')+`<p>This attempt will end.</p><div class="timing-rows">
+    <button id="stay-racing">Cancel</button>${restart?'<button id="confirm-restart">Restart</button>':'<button id="back-home">Return to paddock</button><button id="pause-hub">Return to hub</button>'}</div>`,back);
+  $('stay-racing').onclick=back;
+  if(restart)$('confirm-restart').onclick=restartSection;
+  else{$('back-home').onclick=home;$('pause-hub').onclick=confirmHub;}
 }
 function confirmHub(){
   const copy=hubConfirmCopy();
-  showPanel('hub-exit',`<h2 id="panel-title">${copy.title}</h2><p>${copy.body}</p><div class="panel-actions"><button class="primary" id="stay-racing" type="button">${copy.stay}</button><button id="confirm-hub" type="button">${copy.leave}</button></div>`);
-  $('stay-racing').onclick=()=>pause();
-  $('confirm-hub').onclick=()=>returnToHub();
-  stampAccount();
+  const back=()=>confirmRaceAction(false);
+  showPanel('hub-exit',boardHeading(copy.title)+`<p>${copy.body}</p><div class="timing-rows"><button id="stay-racing">Cancel</button><button id="confirm-hub">Return to hub</button></div>`,back);
+  $('stay-racing').onclick=back;$('confirm-hub').onclick=returnToHub;
 }
 function finish(){
   const standings=runner.world?.standings?.()||[];
@@ -567,11 +648,6 @@ function onlineLobbyFrame(dt){
   list.innerHTML=runner.lobby.map(p=>`<li><b>${escapeHtml(p.name)}</b><span>${escapeHtml(carById(p.car).name)}</span><em>${p.ready?'READY':'…'}</em></li>`).join('')
     +(runner.lobby.length<onlineDev.seats?`<li class="subtle"><b>${onlineDev.seats-runner.lobby.length} more</b><span>computer drivers</span><em></em></li>`:'');
 }
-function onlineMenu(){
-  showPanel('pause',`<h2 id="panel-title">Online race</h2><p>${track.name} · ${track.sections[view.sector].name}</p><p>An online race cannot pause. It carries on behind this panel.</p><p class="subtle">${onlineNote()}</p>${graphicsField()}<div class="panel-actions"><button class="primary" id="resume">BACK TO THE RACE ${icon('arrow')}</button><button id="edit-pad">Controller setup</button><button id="pause-sound" type="button"></button><button id="back-home">Leave the race</button></div>`);
-  $('resume').onclick=closePanel;$('edit-pad').onclick=controller;$('pause-sound').onclick=soundToggle;updateSound();$('back-home').onclick=home;
-  bindGraphics();$('resume').focus({preventScroll:true});
-}
 function onlineResults(){
   const results=runner.results(),report=online.report();
   const mine=results.standings.find(row=>row.seat===runner.localSeat);
@@ -693,63 +769,68 @@ for(const [index,item] of ITEMS.entries()){
   inventory.append(button);
 }
 let navPrev=[];
-function lobbyButtons(){return [...document.querySelectorAll('[data-track],.mode'),$('launch'),$('return-hub'),$('controls'),$('graphics')];}
+function moveFocus(list,direction,select=false){
+  if(!list.length)return;
+  const index=list.indexOf(document.activeElement);
+  const button=list[(index+direction+list.length)%list.length];
+  button.focus();
+  if(select && (button.dataset.track||button.dataset.mode))button.click();
+}
 function menuPad(){
- const pad=input.rawPad();if(!pad){navPrev=[];return;}
- const down=padEdges(pad);
- const edge=down.map((v,i)=>v&&!navPrev[i]);navPrev=down;
- if(!edge.some(Boolean)||controllerOpen)return;
- if(garage.active&&!modal){
-   if(edge[1])garage.back();
-   else if(edge[2]||edge[3]||edge[4]||edge[5])garage.move(edge[4]||edge[2]?-1:1);
-   else if(edge[6])$('garage-next').click();
-   else if(edge[0])document.activeElement?.click();
- }else if(!modal&&screen==='lobby'){
-   const buttons=lobbyButtons();
-   const index=Math.max(0,buttons.indexOf(document.activeElement));
-   const step=lobbyPadAction({edges:edge,index,count:buttons.length,role:controlRole(buttons[index])});
-   if(step.type==='focus'){buttons[step.index].focus();if(buttons[step.index].dataset.mode)selectMode(buttons[step.index].dataset.mode);}
-   else if(step.type==='controller')controller();
-   else if(step.type==='portal')returnToHub();
-   else if(step.type==='click')buttons[index].click();
-   else if(step.type==='launch')$('launch').click();
- }else if(modal){
-   const list=Array.from($('overlay').querySelectorAll('button,select'));
-   const index=Math.max(0,list.indexOf(document.activeElement));
-   const step=modalPadAction({modal,edges:edge,index,count:list.length,tagName:list[index]?.tagName||''});
-   if(step.type==='home')home();
-   else if(step.type==='back-to-pause')pause();
-   else if(step.type==='close'){if(modal==='story')($('story-next')||$('stay-racing'))?.click();else closePanel();}
-   else if(step.type==='focus')list[step.index].focus();
-   else if(step.type==='select'){const el=list[index];el.selectedIndex=(el.selectedIndex+step.direction+el.length)%el.length;el.dispatchEvent(new Event('change'));}
-   else if(step.type==='click')list[index].click();
- }
+  const pad=input.rawPad();if(!pad){navPrev=[];return;}
+  const down=padEdges(pad);
+  const edge=down.map((v,i)=>v&&!navPrev[i]);navPrev=down;
+  if(!edge.some(Boolean)||controllerOpen)return;
+  const [accept,back,up,next,left,right,start]=edge;
+  if(modal){
+    const list=availableControls($('overlay'));
+    const index=Math.max(0,list.indexOf(document.activeElement)), current=list[index];
+    const action=modalPadAction({modal,edges:edge,index,count:list.length,tagName:current?.tagName});
+    if(['close','home','back-to-pause'].includes(action.type))backFromPanel();
+    else if(action.type==='focus')list[action.index]?.focus();
+    else if(action.type==='select'){
+      current.selectedIndex=(current.selectedIndex+action.direction+current.length)%current.length;
+      current.dispatchEvent(new Event('change'));
+    }else if(action.type==='click')current.click();
+    return;
+  }
+  if(garage.active){
+    if(back)garage.back();
+    else if(up||next||left||right)garage.move(up||left?-1:1);
+    else if(start)$('garage-next').click();
+    else if(accept)document.activeElement?.click();
+  }else if(screen==='lobby'){
+    if(back){backInLobby();return;}
+    const list=availableControls($('lobby')), index=Math.max(0,list.indexOf(document.activeElement));
+    const current=list[index];
+    const action=lobbyPadAction({edges:edge,index,count:list.length,role:controlRole(current)});
+    if(action.type==='focus')moveFocus(list,up||left?-1:1,true);
+    else if(current&&action.type!=='none')current.click();
+  }
 }
 window.addEventListener('keydown',e=>{
- if(controllerOpen)return;
- if(garage.active&&!modal){
-   if(e.key==='Escape'){e.preventDefault();garage.back();}
-   else if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();garage.move(['ArrowLeft','ArrowUp'].includes(e.key)?-1:1);}
-   return;
- }
- if(e.key==='Tab'&&modal){
-   const buttons=$('overlay').querySelectorAll('button,select');
-   const first=buttons[0],last=buttons[buttons.length-1];
-   if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}
-   else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}
- }
- const keyStep=menuKeyAction({modal,code:e.code,activeRole:document.activeElement===document.body?'body':controlRole(document.activeElement)});
- if(keyStep.type==='close'&&modal==='story'){
-   e.preventDefault();
-   ($('story-next')||$('stay-racing'))?.click();
-   return;
- }
- if(keyStep.type==='home'||keyStep.type==='back-to-pause'||keyStep.type==='close'){
-   e.preventDefault();
-   if(keyStep.type==='home')home();else if(keyStep.type==='back-to-pause')pause();else closePanel();
-   input.block(true);input.block(false);
- }
- if(keyStep.type==='launch'&&screen==='lobby')$('launch').click();
+  if(controllerOpen||e.altKey||e.metaKey||e.ctrlKey)return;
+  const arrows=['ArrowLeft','ArrowUp','ArrowRight','ArrowDown'];
+  const action=menuKeyAction({modal,code:e.code,activeRole:document.activeElement===document.body?'body':controlRole(document.activeElement)});
+  if(modal){
+    const buttons=availableControls($('overlay'));
+    if(action.type!=='none'||(e.code==='KeyP'&&screen==='game')){e.preventDefault();backFromPanel();input.block(true);input.block(false);return;}
+    if(e.key==='Tab'){
+      const first=buttons[0],last=buttons.at(-1);
+      if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}
+      else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}
+    }else if(arrows.includes(e.key)&&document.activeElement?.tagName!=='SELECT'){
+      e.preventDefault();moveFocus(buttons,arrows.indexOf(e.key)<2?-1:1);
+    }
+    return;
+  }
+  if(screen!=='lobby')return;
+  if(e.key==='Escape'){e.preventDefault();if(garage.active)garage.back();else backInLobby();}
+  else if(arrows.includes(e.key)){
+    e.preventDefault();
+    const direction=arrows.indexOf(e.key)<2?-1:1;
+    if(garage.active)garage.move(direction);else moveFocus(availableControls($('lobby')),direction,true);
+  }else if(action.type==='launch')availableControls($('lobby'))[0]?.click();
 });
 // An online race cannot pause: a hidden page stops, and catches up when it is shown again.
 document.addEventListener('visibilitychange',()=>{syncMusic();if(document.hidden&&screen==='game'&&!modal&&!controllerOpen&&!online)pause();});
@@ -1099,7 +1180,7 @@ function frame(now){
  const c=input.poll();
  if(controllerOpen){menuPad();if(racingOn)raceFrame(now,dt,rawDt,null);requestAnimationFrame(frame);return;}
  if(screen==='lobby'){
-   menuPad();paddock.render(renderer,animation,w,h);
+   menuPad();if(garage.active&&w&&h)paddock.render(renderer,animation,w,h);
    perf.recordFrame(rawDt*1000,renderer,now);
    const label=input.gamepadName?'GAMEPAD CONNECTED':'KEYBOARD';
    if($('device-info').lastElementChild.textContent!==label)$('device-info').innerHTML=icon(input.gamepadName?'pad':'keyboard')+'<span>'+label+'</span>';
@@ -1111,9 +1192,7 @@ function frame(now){
    if($('driving-keys').dataset.key!==key){$('driving-keys').dataset.key=key;$('driving-keys').innerHTML=hints.map(([k,v])=>'<kbd>'+k+'</kbd> '+v).join(' ');}
    if(online)onlineLobbyFrame(dt);
  }else if(modal){
-   if(modal==='hub-exit'&&c.pausePressed)pause();
-   else if(modal==='pause'&&c.pausePressed)closePanel();
-   else menuPad();
+   menuPad();
    if(racingOn)raceFrame(now,dt,rawDt,null);
  }
  else if(c.pausePressed){pause();}
@@ -1121,5 +1200,4 @@ function frame(now){
  else raceFrame(now,dt,rawDt,c);
  requestAnimationFrame(frame);
 }
-presentPaddock();
 requestAnimationFrame(frame);

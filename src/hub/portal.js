@@ -31,11 +31,7 @@ export function controlRole(el) {
   return '';
 }
 
-/**
- * Paddock focus order is tracks, modes, launch, the hub portal, controller setup, then graphics.
- * A / Cross activates the focused control. Menu / Options launches, except on the portal,
- * controller setup and graphics, where it activates that control.
- */
+/** Navigate the controls on the current paddock page. Choosing a circuit or mode never launches a race. */
 export function lobbyPadAction({ edges, index, count, role }) {
   const [confirm, , up, down, left, right, menu] = edges;
   if (up || down || left || right) {
@@ -45,9 +41,7 @@ export function lobbyPadAction({ edges, index, count, role }) {
   if (confirm || menu) {
     if (role === 'controls') return { type: 'controller' };
     if (role === 'portal') return { type: 'portal' };
-    if (role === 'graphics') return { type: 'click' };
-    if (confirm && role === 'track') return { type: 'click' };
-    return { type: 'launch' };
+    return { type: role === 'launch' ? 'launch' : 'click' };
   }
   return { type: 'none' };
 }

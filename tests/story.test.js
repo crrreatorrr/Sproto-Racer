@@ -161,6 +161,98 @@ describe('story records', () => {
   });
 });
 
+// The story was written for circuits 01–03. The later circuits must not book its flags or lines.
+const LATER_CIRCUITS = CIRCUITS.map((course) => course.id).filter((id) => !['track01', 'track02', 'track03'].includes(id));
+const TRACK03_LINES = /^(g4-|g-t03-|tt-t03)/;
+
+describe('story flags per circuit', () => {
+  it('knows the later circuits', () => {
+    assert.deepEqual(LATER_CIRCUITS, ['track04', 'track05', 'track06', 'track07', 'track08', 'track09']);
+  });
+
+  it('does not book a ghost beaten on circuits 04–09 to circuit 03', () => {
+    for (const trackId of LATER_CIRCUITS) {
+      const plan = planFinish(() => false, { mode: 'trial', trackId, beat: true, ghost: true, actors: [] });
+      assert.equal(plan.flags.some((flag) => flag.startsWith('beat_ghost_')), false, `${trackId}: ${plan.flags}`);
+      assert.equal(plan.lines.some((entry) => TRACK03_LINES.test(entry.id)), false, `${trackId} spoke circuit-03 lines`);
+    }
+  });
+
+  it('gives the Loop Ghost Frame only for the ghosts of circuits 01, 02 and 03', () => {
+    const flags = book();
+    for (const trackId of ['track01', 'track02', 'track06']) {
+      flags.grant(planFinish(flags.has, { mode: 'trial', trackId, beat: true, ghost: true, actors: [] }).flags);
+    }
+    assert.equal(flags.has('beat_ghost_track03'), false);
+    assert.equal(flags.has('has_loop_ghost_frame'), false);
+    const third = planFinish(flags.has, { mode: 'trial', trackId: 'track03', beat: true, ghost: true, actors: [] });
+    assert.ok(third.flags.includes('beat_ghost_track03'));
+    assert.ok(third.flags.includes('has_loop_ghost_frame'));
+    assert.ok(third.lines.some((entry) => entry.id === 'g4-g'));
+  });
+
+  it('does not set the circuit-03 grid flag or say its lines on circuits 04–09', () => {
+    for (const trackId of LATER_CIRCUITS) {
+      const race = planStart(() => false, { mode: 'race', trackId, carId: 'apex', actors: field });
+      assert.equal(race.flags.some((flag) => flag.startsWith('grid_track')), false, `${trackId}: ${race.flags}`);
+      assert.equal(race.lines.some((entry) => TRACK03_LINES.test(entry.id)), false, `${trackId} race spoke circuit-03 lines`);
+      const trial = planStart(() => false, { mode: 'trial', trackId, ghost: false, actors: [] });
+      assert.equal(trial.lines.some((entry) => TRACK03_LINES.test(entry.id)), false, `${trackId} trial spoke circuit-03 lines`);
+    }
+    const yard = planStart(() => false, { mode: 'race', trackId: 'track03', carId: 'apex', actors: field });
+    assert.ok(yard.flags.includes('grid_track03'));
+  });
+});
+
+describe('story save repair', () => {
+  const memoryStorage = () => {
+    const memory = new Map();
+    return {
+      keys: () => [...memory.keys()],
+      getItem: (key) => memory.get(key) ?? null,
+      setItem: (key, value) => memory.set(key, value),
+      removeItem: (key) => memory.delete(key),
+    };
+  };
+  const trial = { time: 300, length: 6500, car: 'apex', driver: 'sproto', layout: 3 };
+  const misbooked = ['ghost_seen', 'beat_ghost_track01', 'beat_ghost_track02', 'beat_ghost_track03', 'has_loop_ghost_frame'];
+
+  it('drops a circuit-03 ghost flag, and the frame it gave, when circuit 03 has no time trial', () => {
+    const saved = normalizeRecords({
+      trials: { 'track01-crossings': trial, 'track02-crossings': trial, track05: trial },
+      story: { flags: misbooked },
+    });
+    assert.deepEqual(saved.story.flags, ['beat_ghost_track01', 'beat_ghost_track02', 'ghost_seen']);
+  });
+
+  it('keeps them when circuit 03 has a time trial', () => {
+    const saved = normalizeRecords({
+      trials: { 'track01-crossings': trial, 'track02-crossings': trial, 'track03-crossings': trial },
+      story: { flags: misbooked },
+    });
+    assert.deepEqual(saved.story.flags, [...misbooked].sort());
+  });
+
+  it('does not take the flags back from a cloud copy that still has them', () => {
+    const local = normalizeRecords({ trials: { track05: trial }, story: { flags: ['ghost_seen'] } });
+    const cloud = recordsFromCloud({ v: 1, trials: {}, story: misbooked });
+    assert.deepEqual(mergeRecords(local, cloud).story.flags, ['beat_ghost_track01', 'beat_ghost_track02', 'ghost_seen']);
+    // Once circuit 03 has a time, a real ghost win there is kept.
+    const raced = mergeRecords(normalizeRecords({ trials: { 'track03-crossings': trial } }), cloud);
+    assert.ok(raced.story.flags.includes('beat_ghost_track03'));
+  });
+
+  it('repairs a save already on this browser when the record book opens it', () => {
+    const storage = memoryStorage();
+    storage.setItem('sproto.racer.progress', JSON.stringify({ trials: { track05: trial }, story: { flags: misbooked } }));
+    const records = createRecordBook({ storage });
+    assert.equal(records.hasStory('beat_ghost_track03'), false);
+    assert.equal(records.hasStory('has_loop_ghost_frame'), false);
+    assert.ok(records.hasStory('beat_ghost_track01'));
+    assert.equal(records.cloudBody().story.includes('beat_ghost_track03'), false);
+  });
+});
+
 describe('fourth lap', () => {
   it('stays on three laps until a story race asks for four', () => {
     const world = createSimWorld({ courseId: 'track01', seed: 1, mode: 'race' });

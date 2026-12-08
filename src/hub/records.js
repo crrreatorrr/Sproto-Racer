@@ -1,7 +1,7 @@
 import { encodeSave, SAVE_MAX_BYTES } from '@metaverse/hub-sdk/core';
 import { createProgressStore } from '@metaverse/hub-sdk/progress';
 import { LEGACY_GHOST, RECORD_KEY, TRIAL_LAYOUT } from './config.js';
-import { emptyStory, mergeStory, normalizeStory, storyFromCloud, storyToCloud } from '../story-flags.js';
+import { emptyStory, mergeStory, repairStory, storyFromCloud, storyToCloud } from '../story-flags.js';
 
 /**
  * Time-trial records, one per circuit. Progress only advances: the faster time wins, and two
@@ -85,7 +85,8 @@ export function emptyRecords() {
 }
 
 export function normalizeRecords(raw) {
-  return { trials: trialsOf(raw), story: normalizeStory(raw?.story) };
+  const trials = trialsOf(raw);
+  return { trials, story: repairStory(raw?.story, Object.keys(trials)) };
 }
 
 /** Total order: a faster time, then a copy that still has its ghost, then the text. */
@@ -114,7 +115,8 @@ export function mergeRecords(a, b) {
     const trial = betterTrial(a.trials[id], b.trials[id]);
     if (trial) trials[id] = trial;
   }
-  return { trials, story: mergeStory(a?.story, b?.story) };
+  // A cloud copy saved before the RACE-002 fix still carries the misbooked ghost flags.
+  return { trials, story: repairStory(mergeStory(a?.story, b?.story), Object.keys(trials)) };
 }
 
 /** Cloud body: times in milliseconds, no ghost frames. Story flags ride along when set. */

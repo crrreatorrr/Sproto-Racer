@@ -38,6 +38,7 @@ import {paintRelics} from './hub/relics.js';
 import {controlRole,hubConfirmCopy,lobbyPadAction,menuKeyAction,modalPadAction,padEdges} from './hub/portal.js';
 import {pageStory} from './story.js';
 import {lapReadout,leaveScript} from './dialogue.js';
+import {songFor} from './race-music.js';
 
 mountUI();
 const $=id=>document.getElementById(id);
@@ -162,13 +163,6 @@ let screen='lobby',selected='race',modal='',controllerOpen=false,config={...DEFA
 // ?mute=1 starts this visit muted; a test server (npm run dev:muted) always starts muted.
 let muted=startMuted(storage,location.search,import.meta.env.VITE_START_MUTED==='1');
 fx.mute(muted);
-const circuitSongs = {
-  track01: 'green-light-shuffle',
-  track02: 'black-ice-relay',
-  track03: 'granite-hairpin',
-  track04: 'gargoyle-gallop',
-  track05: 'low-gravity-pocket',
-};
 const music = new Audio();
 music.loop = true;
 music.volume = 0.35;
@@ -182,7 +176,7 @@ function syncMusic() {
 }
 function selectRaceSong(id) {
   music.pause();
-  raceSong = circuitSongs[id] || '';
+  raceSong = songFor(id);
   if (raceSong) music.src = import.meta.env.BASE_URL + 'music/' + raceSong + '.mp3';
   syncMusic();
 }

@@ -26,7 +26,7 @@ Testing is done muted:
 
 The paddock uses the same login as the [metaverse hub](https://github.com/crrreatorrr/metaverse-hub). A visit from the plaza arrives with `#t=<ticket>`. The game redeems it for that hub account and shows the username (a hub guest shows as Guest). Time-trial records for that account sync through the hub cloud save. Play opened on its own keeps this browser's records and does not copy them into an account.
 
-`npm test` covers the visit, the name, and the records. The vendored SDK is `@metaverse/hub-sdk` 0.11.0 in `vendor/hub-sdk`. It lists `sproto-racer`, so a plaza ticket redeems and the paddock shows the hub username instead of `Hub: bad_game`. Opened with no ticket, it stays "Not signed in".
+`npm test` covers the visit, the name, and the records. The vendored SDK is `@metaverse/hub-sdk` 0.13.0 in `vendor/hub-sdk`. It lists `sproto-racer`, so a plaza ticket redeems and the paddock shows the hub username instead of `Hub: bad_game`. Opened with no ticket, it stays "Not signed in".
 
 For a local hub, run the plaza and Nakama from metaverse-hub, then in this repo:
 

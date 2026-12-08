@@ -2,9 +2,9 @@
 // slipstreams, hazards, Barrage blasters, kart contacts, and pack AI.
 
 import { barrageMuzzle } from '../barrage-layout.js';
-import { hasShapedBody } from '../kart-footprint.js';
+import { hasShapedBody, kartFootprint } from '../kart-footprint.js';
 import { resolveKartContacts } from '../kart-contact.js';
-import { GRAVITY, SKY_CLIP, SKY_CRASH, flightCeiling, slowFlight, steerForTurn, stunKart, springJump, tumbleKart } from '../driving.js';
+import { GRAVITY, HALF_KART_WIDTH, SKY_CLIP, SKY_CRASH, flightCeiling, slowFlight, steerForTurn, stunKart, springJump, tumbleKart } from '../driving.js';
 import { interruptBoost, grantBoost, grantCell, dropSkyTier, stepSkyChain, clearSky } from '../boost.js';
 import { lapOf, laneCeiling, sweepCells, sweepObstacles, SKY_KART_RADIUS } from './sky.js';
 
@@ -27,6 +27,7 @@ export { ITEMS } from '../items.js';
 const blankInput = () => ({
   throttle: 1,
   brake: 0,
+  reverse: 0,
   steer: 0,
   driftHeld: false,
   driftPressed: false,
@@ -44,6 +45,7 @@ const blankInput = () => ({
 function clearInput(input) {
   input.throttle = 1;
   input.brake = 0;
+  input.reverse = 0;
   input.steer = 0;
   input.driftHeld = false;
   input.driftPressed = false;
@@ -107,7 +109,38 @@ function defaultActorState(id = 0) {
     skyGot: 0,
     skyHitCool: 0,
     rollRammed: false,
+    // Stall check (see unstick): where the kart was when the current window opened, how long
+    // it has been inside STALL_DISTANCE of there, and the recovery under way: time left, the
+    // x it heads for, which side of the fixture that is, and where along the road it stops
+    // reversing.
+    stallS: 0,
+    stallTime: 0,
+    unstick: 0,
+    unstickX: 0,
+    unstickSide: 0,
+    unstickBackTo: 0,
   };
+}
+
+// A rival that has moved under STALL_DISTANCE metres in STALL_SECONDS (not stunned, falling or
+// airborne) is held by something: QA saw rivals press into a lane divider at full throttle for
+// sixteen minutes. Unless it already points at the open side and is not touching a fixture, it
+// brakes and reverses, swinging its nose toward that side, until it has backed UNSTICK_BACKOFF
+// metres or UNSTICK_REVERSE seconds have passed; then it drives for the open side until
+// UNSTICK_SECONDS have passed in all.
+export const STALL_DISTANCE = 1;
+export const STALL_SECONDS = 0.35;
+export const UNSTICK_REVERSE = 0.3;
+export const UNSTICK_BACKOFF = 1.2;
+export const UNSTICK_SECONDS = 1.2;
+
+// How far the kart's outline reaches to either side of its centre at its current heading.
+function kartHalfWidth(k) {
+  if (!hasShapedBody(k)) return HALF_KART_WIDTH;
+  const points = kartFootprint(k).body.points;
+  let half = 0;
+  for (let i = 0; i < points.length; i++) half = Math.max(half, Math.abs(points[i].x));
+  return half;
 }
 
 /**
@@ -696,19 +729,36 @@ export function createGameplayCore(track, hooks = {}) {
     }
     const trackHazards = track.hazards || [];
     const laneLimit = here.width * .34;
+    const half = kartHalfWidth(k);
+    // A fixture straight ahead of the kart's own outline, close enough that easing across to
+    // the new lane would be too late: take the line now and do not slide into it.
+    let headOn = false;
     for (const hazard of trackHazards) {
       const ahead = deltaS(k.s,hazard.s);
       if (hazard.active === false || hazard.base > k.y+2.5 || ahead < -hazard.depth/2-2 ||
-          ahead > Math.max(45,k.speed*1.35) || Math.abs(lane-hazard.x) > hazard.width/2+1.4) continue;
-      const left=hazard.x-hazard.width/2-2, right=hazard.x+hazard.width/2+2;
-      // The narrow gap between a loading dock and its rail cannot take a kart.
-      // Choose a side only if the resulting racing line fits the usable deck.
-      lane = left >= -laneLimit && (right > laneLimit || lane < hazard.x) ? left : right;
+          ahead > Math.max(45,k.speed*1.35)) continue;
+      if (hazard.type === 'rollingDrum') {
+        // The drum crosses the road: aim for the side of it the wanted lane is on.
+        if (Math.abs(lane-hazard.x) > hazard.width/2+1.4) continue;
+        const left=hazard.x-hazard.width/2-2, right=hazard.x+hazard.width/2+2;
+        lane = left >= -laneLimit && (right > laneLimit || lane < hazard.x) ? left : right;
+        continue;
+      }
+      // In the way if the lane it wants or the kart itself (its outline) meets the fixture.
+      const reach = hazard.width/2 + Math.max(1.4, half + 0.5);
+      if (Math.abs(lane-hazard.x) > reach && Math.abs(k.x-hazard.x) > reach) continue;
+      // Go round on the side the kart is already on, not the side of the lane it would like:
+      // that lane weaves across a centre divider, and a target flipping side to side each tick
+      // drove rivals into its face. The narrow gap between a loading dock and its rail cannot
+      // take a kart (see sideOf).
+      lane = sideOf(hazard, k.x, half, laneLimit, k.y).x;
+      if (ahead > 0 && ahead < k.speed + 6 && Math.abs(k.x-hazard.x) < hazard.width/2 + half + 0.2) headOn = true;
     }
     lane = clamp(lane, -here.width * 0.34, here.width * 0.34);
-    s.aiLane = damp(s.aiLane, lane, 2.8, dt);
+    s.aiLane = headOn ? lane : damp(s.aiLane, lane, 2.8, dt);
+    if (headOn) s.aiDirection = 0;
     const headingError = atan2(sin(k.travelYaw), cos(k.travelYaw));
-    const steerCorrection = clamp((s.aiLane - k.x) * 0.15 - headingError * 2.6, -1, 1);
+    const steerCorrection = clamp((s.aiLane - k.x) * (headOn ? 0.45 : 0.15) - headingError * 2.6, -1, 1);
     const feed = (curvature * k.speed * cos(k.travelYaw)) / clamp(1 - curvature * k.x, 0.55, 1.65);
     const turn = Math.sign(curvature);
     if (
@@ -728,6 +778,7 @@ export function createGameplayCore(track, hooks = {}) {
     input.steer = steerForTurn(k, (feed + steerCorrection) / Math.max(.6, grip));
     if (
       !s.aiDirection &&
+      !headOn &&
       s.aiRest === 0 &&
       k.grounded &&
       !k.sliding &&
@@ -769,8 +820,106 @@ export function createGameplayCore(track, hooks = {}) {
       input.throttle = 0.68;
       input.brake = 0.15;
     }
+    unstick(a, k, s, laneLimit, feed, input, dt);
     aiItems(a, k, s, id, input);
     return input;
+  }
+
+  // The solid fixture the kart at `k` is pressed against, or null.
+  function fixtureAt(k, half) {
+    const hazards = track.hazards || [];
+    let block = null, blockGap = Infinity;
+    for (let i = 0; i < hazards.length; i++) {
+      const h = hazards[i];
+      if (h.active === false || (h.base || 0) > k.y + 2.5) continue;
+      const d = deltaS(k.s, h.s);
+      if (d < -h.depth / 2 - 3 || d > h.depth / 2 + 8 || Math.abs(k.x - h.x) > h.width / 2 + half + 1) continue;
+      if (Math.abs(d) < blockGap) { block = h; blockGap = Math.abs(d); }
+    }
+    return block;
+  }
+
+  // The way round fixture `block` for a kart reaching `half` metres to either side: the fixture
+  // and any beside it at the same point of the road with a gap too narrow for the kart (a door
+  // and its posts) are one span, and of the two lanes beside that span whose kart outline stays
+  // inside `limit` of the centre line, the one nearer `aimX`. When neither fits, the one that
+  // overhangs `limit` least. Returns the lane's x and its side (-1 or 1).
+  function sideOf(block, aimX, half, limit, y) {
+    const hazards = track.hazards || [];
+    let lo = block.x - block.width / 2, hi = block.x + block.width / 2;
+    for (let grown = true; grown;) {
+      grown = false;
+      for (let i = 0; i < hazards.length; i++) {
+        const h = hazards[i];
+        if (h.active === false || (h.base || 0) > y + 2.5) continue;
+        if (Math.abs(deltaS(block.s, h.s)) > (block.depth + h.depth) / 2 + 1) continue;
+        const l = h.x - h.width / 2, r = h.x + h.width / 2;
+        if (r < lo - 2 * half - 0.5 || l > hi + 2 * half + 0.5 || (l >= lo && r <= hi)) continue;
+        lo = Math.min(lo, l); hi = Math.max(hi, r); grown = true;
+      }
+    }
+    const offset = Math.max(2, half + 0.8);
+    const leftOver = -(lo - half - 0.3) - limit, rightOver = hi + half + 0.3 - limit;
+    const left = Math.max(lo - offset, -limit), right = Math.min(hi + offset, limit);
+    const goLeft = leftOver <= 0 && rightOver <= 0 ? aimX - left <= right - aimX : leftOver < rightOver;
+    return goLeft ? { x: left, side: -1 } : { x: right, side: 1 };
+  }
+
+  // Stall check and recovery for a rival on the road (see STALL_SECONDS). Overrides the
+  // pedals and steering `decide` chose for this tick while a recovery is under way.
+  function unstick(a, k, s, laneLimit, feed, input, dt) {
+    if (s.unstick > 0) {
+      // A stun ignores the controls: the recovery waits for it.
+      if (!(k.stunRemaining > 0)) s.unstick = Math.max(0, s.unstick - dt);
+      s.aiDirection = 0;
+      input.driftPressed = false;
+      input.driftHeld = false;
+      const driveFrom = UNSTICK_SECONDS - UNSTICK_REVERSE;
+      if (s.unstick > driveFrom && k.s <= s.unstickBackTo) s.unstick = driveFrom;
+      if (s.unstick > driveFrom) {
+        // Rolling forward the wheels turn the nose their way; reversing, the other way.
+        input.throttle = 0;
+        input.brake = 1;
+        input.reverse = 1;
+        input.steer = k.reverseSpeed > 0 ? -s.unstickSide : s.unstickSide;
+      } else {
+        const headingError = atan2(sin(k.travelYaw), cos(k.travelYaw));
+        const heading = clamp((s.unstickX - k.x) * 0.3, -0.8, 0.8);
+        input.throttle = 1;
+        input.brake = 0;
+        // Still rolling back, or too slow for a turn rate to mean much: plain lock.
+        input.steer = k.reverseSpeed > 0 ? -s.unstickSide
+          : k.speed < 4 ? clamp((heading - headingError) * 3, -1, 1)
+          : steerForTurn(k, feed + clamp((heading - headingError) * 4, -3, 3));
+        s.aiLane = s.unstickX;
+      }
+      if (s.unstick === 0) { s.stallS = k.s; s.stallTime = 0; }
+      return;
+    }
+    // Standing still and touching nothing is waiting (a countdown, when a script drives a
+    // human seat through decide), not being held.
+    const waiting = !a.touchingMask && k.speed < 0.5 && k.reverseSpeed < 0.5;
+    if (waiting || k.stunRemaining > 0 || !k.grounded || k.fall || s.box > 0 || Math.abs(k.s - s.stallS) >= STALL_DISTANCE) {
+      s.stallS = k.s;
+      s.stallTime = 0;
+      return;
+    }
+    s.stallTime += dt;
+    if (s.stallTime < STALL_SECONDS - 1e-9) return;
+    const half = kartHalfWidth(k);
+    const block = fixtureAt(k, half);
+    // Judge the sides from where the nose points, a few metres on. A kart held by the rolling
+    // drum is being pushed the way the drum rolls: it passes behind the drum instead.
+    const aimX = k.x + sin(k.yaw) * 3;
+    const open = block ? sideOf(block, block.type === 'rollingDrum' ? 2 * block.x - aimX : aimX, half, laneLimit, k.y) : null;
+    s.unstickX = open ? open.x : 0;
+    s.unstickSide = open ? open.side : (k.x > 0 ? -1 : 1);
+    s.unstickBackTo = s.stallS - UNSTICK_BACKOFF;
+    s.unstick = UNSTICK_SECONDS;
+    s.stallTime = 0;
+    // Already facing the open side and not pressed on a fixture face: no need to back off.
+    if (!a.touchingMask && sin(k.yaw) * s.unstickSide > 0.25) s.unstick = UNSTICK_SECONDS - UNSTICK_REVERSE;
+    unstick(a, k, s, laneLimit, feed, input, dt);
   }
 
   // Rival flight: chase the next Boost Cell, read the obstacle field ahead from

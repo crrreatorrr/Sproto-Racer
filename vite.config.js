@@ -1,12 +1,23 @@
 import { defineConfig } from 'vite';
 
-// Same-origin `/v2` reaches a local Nakama when VITE_NAKAMA_URL is empty.
-// The default account path talks to http://127.0.0.1:7350 directly, as the other games do.
-// The hub serves the game from a sub-path and builds it with VITE_BASE=/play/sproto-racer/.
+// Same-origin `/v2` reaches a local Nakama when VITE_NAKAMA_URL is empty, and a production build
+// always uses it unless VITE_NAKAMA_URL is set. `vite dev` without the variable talks to
+// http://127.0.0.1:7350 directly, as the other games do (src/hub/link.js `nakamaUrl`).
+// Production serves the game at https://play.<domain>/sproto-racer/, so a build defaults to that
+// base, and `vite preview` serves that build at it; `vite dev` stays at `/`. The dev hub builds it
+// with VITE_BASE=/play/sproto-racer/.
 // Every asset URL has to go through `base`: import it, or keep it in public/ and reference it
 // from index.html or CSS, where Vite adds the prefix.
-export default defineConfig({
-  base: process.env.VITE_BASE || '/',
+export const PRODUCTION_BASE = '/sproto-racer/';
+
+export function resolveBase(command, isPreview = false, envBase = process.env.VITE_BASE) {
+  const raw = (envBase ?? '').trim();
+  if (raw) return raw.endsWith('/') ? raw : `${raw}/`;
+  return command === 'build' || isPreview ? PRODUCTION_BASE : '/';
+}
+
+export default defineConfig(({ command, isPreview }) => ({
+  base: resolveBase(command, isPreview),
   server: {
     proxy: {
       '/v2': { target: 'http://127.0.0.1:7350', changeOrigin: true },
@@ -32,4 +43,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));

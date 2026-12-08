@@ -86,7 +86,9 @@ describe('keyframe codec', () => {
   it('restores bit-identically with items in flight, a kart falling, a kart in a Sky Lane and an active shield', () => {
     const config = {
       courseId: 'track01',
-      seed: 7,
+      // A seed in which a rival is shoved off the edge at s 1450 early on (seed 7 stopped
+      // having one when rivals learned to back away from fixtures, RACE-001).
+      seed: 8,
       finishRule: 'all_racers',
       seats: Array.from({ length: 12 }, () => ({ kind: 'ai' })),
     };

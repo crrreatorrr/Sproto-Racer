@@ -251,7 +251,9 @@ describe('time-trial records', () => {
     assert.equal(book.owner(), 'account');
     assert.equal(book.get('track01').time, 18);
     assert.equal(cloud.cloud.data.trials.track01.t, 18000);
-    assert.equal(JSON.parse(storage.getItem('sproto.track01.ghost.v1')).time, 50);
+    // The legacy ghost moved into the device copy (RACE-003), which the account left alone.
+    assert.equal(storage.getItem('sproto.track01.ghost.v1'), null);
+    assert.equal(JSON.parse(storage.getItem('sproto.racer.progress')).trials.track01.time, 50);
     assert.equal(storage.getItem('sproto.racer.progress@player-a').includes('"frames"'), true);
     assert.equal(JSON.stringify(cloud.cloud.data).includes('frames'), false);
 

@@ -1,12 +1,17 @@
 import { encodeSave, SAVE_MAX_BYTES } from '@metaverse/hub-sdk/core';
 import { createProgressStore } from '@metaverse/hub-sdk/progress';
 import { LEGACY_GHOST, RECORD_KEY, TRIAL_LAYOUT } from './config.js';
+import { isPackedGhost, packGhost, unpackGhost } from './ghost-pack.js';
 import { emptyStory, mergeStory, repairStory, storyFromCloud, storyToCloud } from '../story-flags.js';
 
 /**
  * Time-trial records, one per circuit. Progress only advances: the faster time wins, and two
  * devices can merge in any order. Ghost frames stay on this browser (a full ghost is larger
  * than the hub's 16 KB cloud save). The cloud body is the times, the car and the driver.
+ *
+ * In this browser's storage a ghost is packed text (`./ghost-pack.js`, about a quarter of the
+ * JSON arrays it replaced), so nine 10-minute records stay far below the storage quota (RACE-003).
+ * `get`, `commit` and the exported normalizers still hand out frames as arrays.
  *
  * Play outside a hub session keeps the browser's own records, including ghosts saved before
  * this store existed. An account's records never mix with that copy or with another account.
@@ -24,7 +29,36 @@ function cleanName(value) {
   return typeof value === 'string' && NAME.test(value) ? value : '';
 }
 
+// Unpacked ghosts by their packed text, so a store read does not decode every ghost again.
+const UNPACKED = new Map();
+const UNPACKED_KEEP = 32;
+// Frame lists this module made or checked. They are frozen, so they stay valid.
+const CHECKED = new WeakSet();
+// Packed text of a frame list that `cleanFrames` accepted.
+const PACKED = new WeakMap();
+
+function unpacked(text) {
+  if (UNPACKED.has(text)) return UNPACKED.get(text);
+  const raw = unpackGhost(text, MAX_FRAMES);
+  const frames = raw ? Object.freeze(raw.map((frame) => Object.freeze(frame))) : null;
+  if (frames) CHECKED.add(frames);
+  if (UNPACKED.size >= UNPACKED_KEEP) UNPACKED.delete(UNPACKED.keys().next().value);
+  UNPACKED.set(text, frames);
+  if (frames) PACKED.set(frames, text);
+  return frames;
+}
+
+function packed(frames) {
+  if (PACKED.has(frames)) return PACKED.get(frames);
+  const text = packGhost(frames);
+  PACKED.set(frames, text ?? null);
+  return text ?? null;
+}
+
+/** Frames as arrays: a JSON frame list (old saves, a run just driven) or packed text. */
 function cleanFrames(frames) {
+  if (typeof frames === 'string') return isPackedGhost(frames) ? unpacked(frames) ?? undefined : undefined;
+  if (CHECKED.has(frames)) return frames;
   if (!Array.isArray(frames) || frames.length < 2 || frames.length > MAX_FRAMES) return undefined;
   let previous = -Infinity;
   for (const frame of frames) {
@@ -34,11 +68,16 @@ function cleanFrames(frames) {
     if (frame[0] <= previous) return undefined;
     previous = frame[0];
   }
-  return frames.map((frame) => frame.slice(0, 7));
+  const clean = Object.freeze(frames.map((frame) => Object.freeze(frame.slice(0, 7))));
+  CHECKED.add(clean);
+  return clean;
 }
 
-/** Validate record fields without changing the layout under which the run was driven. */
-function validateTrial(raw) {
+/**
+ * Validate record fields without changing the layout under which the run was driven.
+ * `pack`: frames as packed text, the form kept in storage.
+ */
+function validateTrial(raw, pack = false) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const time = typeof raw.time === 'number' ? raw.time : (typeof raw.t === 'number' ? raw.t / 1000 : NaN);
   const length = typeof raw.length === 'number' ? raw.length : raw.len;
@@ -47,7 +86,8 @@ function validateTrial(raw) {
   const car = cleanName(raw.car);
   const driver = cleanName(raw.driver);
   if (!car || !driver) return null;
-  const frames = cleanFrames(raw.frames);
+  let frames = cleanFrames(raw.frames);
+  if (frames && pack) frames = typeof raw.frames === 'string' ? raw.frames : packed(frames) ?? undefined;
   const layout = raw.layout;
   return frames ? { time, length, car, driver, layout, frames } : { time, length, car, driver, layout };
 }
@@ -57,7 +97,7 @@ export function normalizeTrial(raw) {
   return raw?.layout === TRIAL_LAYOUT ? validateTrial(raw) : null;
 }
 
-function addStoredTrial(trials, id, raw) {
+function addStoredTrial(trials, id, raw, pack = false) {
   if (!TRACK_ID.test(id)) return;
   const historical = LAYOUT_2_SLOT.exec(id);
   let slot = id;
@@ -66,16 +106,16 @@ function addStoredTrial(trials, id, raw) {
   } else if (raw?.layout !== TRIAL_LAYOUT || historical?.[2]) {
     return;
   }
-  const trial = validateTrial(raw);
+  const trial = validateTrial(raw, pack);
   if (trial) trials[slot] = betterTrial(trials[slot], trial);
 }
 
-function trialsOf(raw) {
+function trialsOf(raw, pack = false) {
   const trials = Object.create(null);
   const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw.trials : null;
   if (!src || typeof src !== 'object' || Array.isArray(src)) return trials;
   for (const [id, row] of Object.entries(src)) {
-    addStoredTrial(trials, id, row);
+    addStoredTrial(trials, id, row, pack);
   }
   return trials;
 }
@@ -86,6 +126,12 @@ export function emptyRecords() {
 
 export function normalizeRecords(raw) {
   const trials = trialsOf(raw);
+  return { trials, story: repairStory(raw?.story, Object.keys(trials)) };
+}
+
+/** `normalizeRecords` with every ghost as packed text: the form the progress store keeps. */
+export function normalizeStoredRecords(raw) {
+  const trials = trialsOf(raw, true);
   return { trials, story: repairStory(raw?.story, Object.keys(trials)) };
 }
 
@@ -139,6 +185,14 @@ export function recordsFromCloud(data) {
   return { trials: trialsOf({ trials: cloudRows(data) }), story: storyFromCloud(data?.story) };
 }
 
+/** A stored trial with its packed ghost as frame arrays. */
+export function unpackTrial(trial) {
+  if (!trial || typeof trial.frames !== 'string') return trial ?? null;
+  const frames = cleanFrames(trial.frames);
+  const { frames: _packed, ...rest } = trial;
+  return frames ? { ...rest, frames } : rest;
+}
+
 function cloudRows(data) {
   const src = data?.trials;
   if (!src || typeof src !== 'object' || Array.isArray(src)) return {};
@@ -152,7 +206,7 @@ function cloudRows(data) {
 
 export const RECORD_MODEL = Object.freeze({
   empty: emptyRecords,
-  normalize: normalizeRecords,
+  normalize: normalizeStoredRecords,
   merge: mergeRecords,
   toCloud: recordsCloudBody,
   fromCloud: recordsFromCloud,
@@ -176,20 +230,34 @@ export function noteTrial(records, trackId, previous, result) {
   return acceptTrial(saved, result.length) ?? previous ?? null;
 }
 
-function legacyTrials(storage) {
-  const trials = Object.create(null);
+/**
+ * Ghosts written before the hub store, one key per circuit (`sproto.<id>.ghost.v1`). They are
+ * read into the device copy only. `pack`: frames as packed text.
+ */
+function legacyRows(storage, pack = false) {
   let keys = [];
   try {
     keys = typeof storage.keys === 'function' ? storage.keys() : [];
   } catch {
     keys = [];
   }
+  const rows = [];
   for (const key of keys) {
     const match = LEGACY_GHOST.exec(key);
     if (!match) continue;
     let raw = null;
     try { raw = JSON.parse(storage.getItem(key) || 'null'); } catch { raw = null; }
-    addStoredTrial(trials, match[1], raw);
+    const trials = Object.create(null);
+    addStoredTrial(trials, match[1], raw, pack);
+    rows.push({ key, trials });
+  }
+  return rows;
+}
+
+function legacyTrials(storage) {
+  const trials = Object.create(null);
+  for (const row of legacyRows(storage, true)) {
+    for (const [slot, trial] of Object.entries(row.trials)) trials[slot] = betterTrial(trials[slot], trial);
   }
   return { trials };
 }
@@ -199,6 +267,17 @@ function browserStorage() {
     return globalThis.localStorage ?? null;
   } catch {
     return null;
+  }
+}
+
+function storageKeys(source) {
+  try {
+    if (typeof source.keys === 'function') return source.keys();
+    const keys = [];
+    for (let i = 0; i < source.length; i += 1) keys.push(source.key(i));
+    return keys;
+  } catch {
+    return [];
   }
 }
 
@@ -212,26 +291,91 @@ export function storageFrom(source) {
     getItem: (key) => source.getItem(key),
     setItem: (key, value) => source.setItem(key, value),
     removeItem: (key) => source.removeItem(key),
-    keys: () => {
-      try {
-        if (typeof source.keys === 'function') return source.keys();
-        const keys = [];
-        for (let i = 0; i < source.length; i += 1) keys.push(source.key(i));
-        return keys;
-      } catch {
-        return [];
-      }
-    },
+    keys: () => storageKeys(source),
   };
 }
 
+/** What the finish panel says, once a visit, when this browser could not keep a record. */
+export const STORAGE_NOTICES = Object.freeze({
+  ghost: 'Ghost not saved: this browser\u2019s storage is full. Your time is kept.',
+  full: 'Progress not saved: this browser\u2019s storage is full.',
+});
+
+/** A key holding a whole progress copy (the device's, or an account's). */
+const isProgressKey = (key) => key === RECORD_KEY || (key.startsWith(`${RECORD_KEY}@`) && !key.endsWith(':unsynced'));
+
+/** The progress text without the ghosts in `dropped` (record id -> packed frames). */
+function withoutGhosts(text, dropped) {
+  let value;
+  try {
+    value = JSON.parse(text);
+  } catch {
+    return text;
+  }
+  const trials = value?.trials;
+  if (!trials || typeof trials !== 'object') return text;
+  let changed = false;
+  for (const [id, frames] of dropped) {
+    if (trials[id] && trials[id].frames === frames) {
+      delete trials[id].frames;
+      changed = true;
+    }
+  }
+  return changed ? JSON.stringify(value) : text;
+}
+
 export function createRecordBook(opts = {}) {
-  const storage = opts.storage === undefined ? storageFrom(browserStorage()) : opts.storage;
+  const source = opts.storage === undefined ? storageFrom(browserStorage()) : opts.storage;
   const listeners = new Set();
   const emit = () => {
     for (const fn of listeners) fn();
   };
   let onSyncError = null;
+
+  // A failed local write (RACE-003). While a new record is written, a progress copy that does
+  // not fit is written again without that record's ghost: the time is kept, the frames are not.
+  // That ghost stays out of every later write on this page, so a story flag still saves.
+  const dropped = new Map();
+  let committing = null;
+  let quiet = false;
+  const told = new Set();
+  let unread = null;
+  function notice(kind) {
+    if (quiet || told.has(kind)) return;
+    told.add(kind);
+    unread = unread === 'full' ? unread : kind;
+    console.warn(`[records] ${STORAGE_NOTICES[kind]}`);
+  }
+  const storage = source && {
+    getItem: (key) => source.getItem(key),
+    removeItem: (key) => source.removeItem(key),
+    keys: () => storageKeys(source),
+    setItem(key, value) {
+      if (!isProgressKey(key)) return source.setItem(key, value);
+      const text = dropped.size ? withoutGhosts(value, dropped) : value;
+      try {
+        source.setItem(key, text);
+        return;
+      } catch (error) {
+        if (committing && dropped.get(committing.id) !== committing.frames) {
+          dropped.set(committing.id, committing.frames);
+          const lean = withoutGhosts(value, dropped);
+          if (lean !== text) {
+            try {
+              source.setItem(key, lean);
+              notice('ghost');
+              return;
+            } catch {
+              /* Not even the time fits. */
+            }
+          }
+        }
+        notice('full');
+        throw error;
+      }
+    },
+  };
+
   const store = createProgressStore({
     key: RECORD_KEY,
     model: RECORD_MODEL,
@@ -246,14 +390,39 @@ export function createRecordBook(opts = {}) {
   });
   store.subscribe(emit);
 
-  function writeLegacy(trackId, trial) {
-    if (!storage || store.owner().kind !== 'device' || !trial) return;
-    try { storage.setItem(`sproto.${trackId}.ghost.v1`, JSON.stringify(trial)); } catch { /* the store copy remains */ }
+  /**
+   * Move the per-circuit ghosts of older builds into the device copy, then delete each key whose
+   * record that copy now holds (or beats). Before RACE-003 every new best was written to both.
+   * A key that could not be written in, or that holds no current record, is left as it is.
+   */
+  function importLegacy() {
+    if (!storage || store.owner().kind !== 'device') return;
+    const rows = legacyRows(storage, true).filter((row) => Object.keys(row.trials).length);
+    if (!rows.length) return;
+    quiet = true;
+    try {
+      store.update((current) => current);
+    } finally {
+      quiet = false;
+    }
+    if (!store.persistent()) return;
+    let saved;
+    try {
+      saved = normalizeStoredRecords(JSON.parse(source.getItem(RECORD_KEY) || 'null'));
+    } catch {
+      return;
+    }
+    for (const row of rows) {
+      const kept = Object.entries(row.trials).every(([slot, trial]) => compareTrials(saved.trials[slot], trial) >= 0);
+      if (!kept) continue;
+      try { source.removeItem(row.key); } catch { /* read again next time */ }
+    }
   }
+  importLegacy();
 
   return {
     get(trackId) {
-      return store.get().trials[trackId] ?? null;
+      return unpackTrial(store.get().trials[trackId]);
     },
     story() {
       return store.get().story ?? emptyStory();
@@ -275,15 +444,20 @@ export function createRecordBook(opts = {}) {
       // A run just driven is on the current layout.
       const trial = normalizeTrial({ ...result, layout: TRIAL_LAYOUT });
       if (!trial) return this.get(trackId);
-      store.update((current) => {
-        const trials = Object.create(null);
-        Object.assign(trials, current.trials);
-        trials[trackId] = trial;
-        return { trials, story: current.story ?? emptyStory() };
-      });
-      const saved = store.get().trials[trackId] ?? null;
-      writeLegacy(trackId, saved);
-      return saved;
+      const frames = trial.frames ? packed(trial.frames) : null;
+      committing = frames ? { id: trackId, frames } : null;
+      try {
+        store.update((current) => {
+          const trials = Object.create(null);
+          Object.assign(trials, current.trials);
+          trials[trackId] = trial;
+          return { trials, story: current.story ?? emptyStory() };
+        });
+      } finally {
+        committing = null;
+      }
+      // Only the progress store keeps the record now. The old per-circuit key is not written.
+      return this.get(trackId);
     },
     owner() {
       return store.owner().kind;
@@ -323,6 +497,15 @@ export function createRecordBook(opts = {}) {
     subscribe(fn) {
       listeners.add(fn);
       return () => listeners.delete(fn);
+    },
+    /**
+     * The storage problem to show the player, once: a ghost that did not fit (`ghost`) or a
+     * progress copy that could not be written at all (`full`). Null when there is none to show.
+     */
+    takeStorageNotice() {
+      const kind = unread;
+      unread = null;
+      return kind ? { kind, text: STORAGE_NOTICES[kind] } : null;
     },
     /** The cloud body the store would put. Tests check it fits. */
     cloudBody() {

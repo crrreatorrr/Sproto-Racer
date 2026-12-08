@@ -5,6 +5,7 @@ import {
   acceptTrial, cloudBytes, createRecordBook, mergeRecords, normalizeRecords,
   normalizeTrial, noteTrial, recordsCloudBody, recordsFromCloud, SAVE_MAX_BYTES,
 } from '../src/hub/records.js';
+import { unpackGhost } from '../src/hub/ghost-pack.js';
 
 const ghost = [[1, 0, 0, 0, 0], [2, 1, 0, 0, 0]];
 const trial = (time, layout, extra = {}) => ({
@@ -72,7 +73,9 @@ test('legacy device ghosts and old cloud rows survive a new slower time in their
   assert.equal(book.get(slot), null);
   assert.equal(noteTrial(book, slot, book.get(slot), trial(25, 3)).time, 25);
   const device = JSON.parse(storage.getItem(RECORD_KEY));
-  assert.deepEqual(device.trials[`${slot}-l2`].frames, ghost);
+  // Stored ghosts are packed text (RACE-003); the legacy key was moved into the device copy.
+  assert.deepEqual(unpackGhost(device.trials[`${slot}-l2`].frames), ghost);
+  assert.equal(storage.getItem(`sproto.${slot}.ghost.v1`), null);
   assert.equal(device.trials[`${slot}-l2`].time, 6);
   assert.equal(createRecordBook({ storage }).get(slot).time, 25);
 
@@ -86,7 +89,7 @@ test('legacy device ghosts and old cloud rows survive a new slower time in their
   assert.deepEqual(remote.trials['track02-crossings-l2'], cloudTrial(9, 2));
   assert.equal(JSON.stringify(remote).includes('frames'), false);
   assert.deepEqual(JSON.parse(storage.getItem(RECORD_KEY)), device);
-  assert.deepEqual(JSON.parse(storage.getItem(`${RECORD_KEY}@player-a`)).trials['track02-crossings-l2'].frames, ghost);
+  assert.deepEqual(unpackGhost(JSON.parse(storage.getItem(`${RECORD_KEY}@player-a`)).trials['track02-crossings-l2'].frames), ghost);
   const returning = createRecordBook({ storage });
   await returning.follow({ bankable: true, playerId: 'player-a', api });
   assert.equal(returning.get(slot).time, 24);

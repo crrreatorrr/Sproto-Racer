@@ -12,6 +12,7 @@
 .panel .hub-line{margin:0 0 12px;font:700 11px var(--mono);letter-spacing:.04em;color:var(--soft)}
 .panel .hub-line[data-hub="connected"],.panel .hub-line[data-hub="guest"]{color:var(--lime)}
 .panel .hub-line[data-hub="error"]{color:var(--orange)}
+.panel p.save-warning{color:var(--orange);font-weight:700}
 .hub-relics-row{display:grid;gap:6px;margin:-4px 0 12px}
 .hub-relic-caption,.garage-relics{margin:0;color:var(--soft);font:700 10px var(--mono);letter-spacing:.04em}
 .garage-relics{margin:0 0 10px;font-size:11px}

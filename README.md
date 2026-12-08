@@ -26,7 +26,7 @@ Testing is done muted:
 
 The paddock uses the same login as the [metaverse hub](https://github.com/crrreatorrr/metaverse-hub). A visit from the plaza arrives with `#t=<ticket>`. The game redeems it for that hub account and shows the username (a hub guest shows as Guest). Time-trial records for that account sync through the hub cloud save. Play opened on its own keeps this browser's records and does not copy them into an account.
 
-`npm test` covers the visit, the name, and the records. The vendored SDK is `@metaverse/hub-sdk` 0.11.0 in `vendor/hub-sdk`. It lists `sproto-racer`, so a plaza ticket redeems and the paddock shows the hub username instead of `Hub: bad_game`. Opened with no ticket, it stays "Not signed in".
+`npm test` covers the visit, the name, and the records. The vendored SDK is `@metaverse/hub-sdk` 0.13.0 in `vendor/hub-sdk`. It lists `sproto-racer`, so a plaza ticket redeems and the paddock shows the hub username instead of `Hub: bad_game`. Opened with no ticket, it stays "Not signed in".
 
 For a local hub, run the plaza and Nakama from metaverse-hub, then in this repo:
 
@@ -118,7 +118,7 @@ Item boxes start about 42 m from the line on every circuit. Each row has two or 
 ## Modes
 
 - **Quick Race** runs three laps against five AI karts with item pickups.
-- **Time Trial** records the fastest completed three-lap run. On this browser the ghost is saved with it. Signed in to the hub, the time follows that account to other devices; the ghost stays on the browser that set it. A subsequent run shows the saved ghost when this browser still has it. Records carry the circuit layout they were set on. Sky Lanes started layout 2 and car classes layout 3, so earlier runs do not appear as current records. Recognized layout-2 times (and local ghost frames) are preserved in separate archive slots. The first run on the current layout sets the active record.
+- **Time Trial** records the fastest completed three-lap run. On this browser the ghost is saved with it, packed to about a quarter of its old size (`src/hub/ghost-pack.js`), so ghosts for all nine circuits take well under a megabyte. If the browser's storage is full, the time is still saved without its ghost, and the finish panel says "Ghost not saved: this browser's storage is full" once. Ghost keys from older builds (`sproto.<circuit>.ghost.v1`) are moved into the record store and deleted. Signed in to the hub, the time follows that account to other devices; the ghost stays on the browser that set it. A subsequent run shows the saved ghost when this browser still has it. Records carry the circuit layout they were set on. Sky Lanes started layout 2 and car classes layout 3, so earlier runs do not appear as current records. Recognized layout-2 times (and local ghost frames) are preserved in separate archive slots. The first run on the current layout sets the active record.
 - **Test Drive** offers all twenty items with unlimited supply. Select a section, entry speed, rivals, and lap state before driving. Test tools can reload those conditions during play. Choose a full pack to try area attacks or one rival ahead to practice aimed shots.
 
 ## Garage

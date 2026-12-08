@@ -512,7 +512,10 @@ function finish(){
     actors:standings.map(row=>({id:row.seat,driver:row.driver,place:row.place})),
   });
   const lapsTold=state.laps===1?'1 lap':state.laps+' laps';
-  fx.tone('go');showPanel('finish',`<h2 id="panel-title">${state.mode==='trial'?'Time trial complete':'Race complete'}</h2><p class="result-time">${timeText(state.elapsed)}</p><p>${state.mode==='trial'?'Personal best · '+timeText(session.best):'Finished '+view.position+' / '+view.racers+' · '+lapsTold}</p>${storyMarkup(told.lines,told.flashes)}<div class="panel-actions"><button class="primary" id="again">RACE AGAIN ${icon('arrow')}</button><button id="back-home">Return to paddock</button><button id="finish-hub" type="button">Return to hub</button></div>`);
+  // A record or story flag this browser could not keep is said once (RACE-003).
+  const saveNote=hub.records.takeStorageNotice?.();
+  const saveLine=saveNote?`<p class="save-warning" role="status">${escapeHtml(saveNote.text)}</p>`:'';
+  fx.tone('go');showPanel('finish',`<h2 id="panel-title">${state.mode==='trial'?'Time trial complete':'Race complete'}</h2><p class="result-time">${timeText(state.elapsed)}</p><p>${state.mode==='trial'?'Personal best · '+timeText(session.best):'Finished '+view.position+' / '+view.racers+' · '+lapsTold}</p>${saveLine}${storyMarkup(told.lines,told.flashes)}<div class="panel-actions"><button class="primary" id="again">RACE AGAIN ${icon('arrow')}</button><button id="back-home">Return to paddock</button><button id="finish-hub" type="button">Return to hub</button></div>`);
   $('again').onclick=()=>begin(state.mode);$('back-home').onclick=home;$('finish-hub').onclick=()=>returnToHub();
   stampAccount();
 }

@@ -11,7 +11,7 @@ npm install
 npm run dev
 ```
 
-Open the local address printed by Vite in a WebGL 2 browser. To build and run the static version, use `npm run build` followed by `npm run preview`. The production files are in `dist/`.
+Open the local address printed by Vite in a WebGL 2 browser. To build and run the static version, use `npm run build` followed by `npm run preview`, and open `/sproto-racer/` on the preview address. The production files are in `dist/`. A build defaults to the production path `/sproto-racer/` (on `play.<domain>`); set `VITE_BASE` to serve it elsewhere. A build leaves `VITE_NAKAMA_URL` unset, so it calls Nakama on its own origin; only `npm run dev` without it uses `http://127.0.0.1:7350`.
 
 ### Sound
 

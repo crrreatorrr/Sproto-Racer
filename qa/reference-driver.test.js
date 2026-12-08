@@ -48,5 +48,5 @@ describe('refined reference drivers',()=>{
       }finally{disposeKart(kart);}
     }
     expect(new Set([...previous.values()].flat()).size).toBeGreaterThanOrEqual(8);
-  }, 25000);
+  });
 });

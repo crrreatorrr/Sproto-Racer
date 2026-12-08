@@ -1148,7 +1148,7 @@ function raceFrame(now,dt,rawDt,c){
  if(online){if(online.finished()){hud();onlineResults();}}
  else if(state.done){hud();finish();}
 }
-function frame(now){
+function frameStep(now){
  const rawDt=Math.max(0,(now-previous)/1000);
  const dt=Math.min(.1,rawDt);previous=now;animation+=dt;
  const host=screen==='lobby'?$('hero-canvas'):$('race-canvas');const W=host.clientWidth,H=host.clientHeight;
@@ -1171,9 +1171,9 @@ function frame(now){
  if(screen!=='game'||feedbackHold.held()||(!racingOn&&(modal||controllerOpen)))scaler.observe(rawDt*1000);
  // The in-page server and the other players keep going whatever this page is doing.
  if(online)online.pump(now);
- if(feedbackHold.held()){requestAnimationFrame(frame);return;}
+ if(feedbackHold.held())return;
  const c=input.poll();
- if(controllerOpen){menuPad();if(racingOn)raceFrame(now,dt,rawDt,null);requestAnimationFrame(frame);return;}
+ if(controllerOpen){menuPad();if(racingOn)raceFrame(now,dt,rawDt,null);return;}
  if(screen==='lobby'){
    menuPad();if(garage.active&&w&&h)paddock.render(renderer,animation,w,h);
    perf.recordFrame(rawDt*1000,renderer,now);
@@ -1193,6 +1193,13 @@ function frame(now){
  else if(c.pausePressed){pause();}
  else if(c.resetPressed&&!online){if(restartKeyAction(state.mode)==='restart')restartSection();else confirmRaceAction(true,closePanel);}
  else raceFrame(now,dt,rawDt,c);
- requestAnimationFrame(frame);
+}
+// One uncaught error in a frame must not stop the game for good (RACE-010): the next frame is
+// always requested, and the first error is reported once.
+let frameFailed=false;
+function frame(now){
+ try{frameStep(now);}
+ catch(error){if(!frameFailed){frameFailed=true;console.error('[racer] a frame failed; the game keeps running',error);}}
+ finally{requestAnimationFrame(frame);}
 }
 requestAnimationFrame(frame);

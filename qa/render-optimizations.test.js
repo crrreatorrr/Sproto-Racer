@@ -126,7 +126,7 @@ describe('fast rendering & cold-boot optimizations', () => {
 
       track.dispose();
     }
-  },15000);
+  });
 
   it.each(CIRCUITS)('draws instanced Sky Lane boxes and Boost Cells for $id and hides collected cells', (course) => {
     const scene = new THREE.Scene();
@@ -183,7 +183,7 @@ describe('fast rendering & cold-boot optimizations', () => {
     track.update(1.2, 1 / 60, lane.start + 5, 1);
     expect(scales().every((x) => x > 1)).toBe(true);
     track.dispose();
-  },15000);
+  });
 
   it('repositions moving scenery once per drawn frame when the game loop asks for that', () => {
     const scene = new THREE.Scene();

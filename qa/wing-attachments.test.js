@@ -167,7 +167,7 @@ describe('flight kit public contract',()=>{
       mustHide(replacement,'Restart carried deployed state to a fresh kart');
       dispose(replacement);disposeKart(fresh);
     }
-  },15000);
+  });
 
   it('uses render seconds consistently at 30, 60, and 144 Hz',()=>{
     const kits=[30,60,144].map(()=>create('apex'));
@@ -353,7 +353,7 @@ describe('flight reach and mechanical clearance sweep',()=>{
         }finally{for(const [mat,side] of materialSides)mat.side=side;}
       }finally{dispose(kit);disposeKart(kart);}
     }
-  },20000);
+  });
   it('does not obstruct the rider, wheels or exhaust through deployment or land-stow',()=>{
     if(reports.length){
       process.stderr.write('WING_CLEARANCE '+JSON.stringify(reports)+'\n');

@@ -99,4 +99,4 @@ it.each(CIRCUITS)('maps rail trim and scopes sector paving and animated stations
     track.dispose();
   }
   expect(scene.children).toHaveLength(0);
-},15000);
+});

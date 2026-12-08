@@ -5,7 +5,7 @@
  * which car or character is `src/hub/unlocks.js`. This build does not report an event and
  * does not grant a hub Relic. Clock parts and story flags live in the local progress record.
  *
- * hub-sdk 0.11.0 lists `sproto-racer`. `src/hub/link.js` redeems a portal ticket for this id.
+ * hub-sdk 0.12.0 lists `sproto-racer`. `src/hub/link.js` redeems a portal ticket for this id.
  */
 export const HUB_GAME_ID = 'sproto-racer';
 

@@ -235,7 +235,13 @@ function dueWake(has, ctx) {
   return null;
 }
 
+// The campaign was written for circuits 01–03. Later circuits have no grid, trial or ghost lines
+// of their own yet, and must not book circuit 03's flags (RACE-002).
+const STORY_CIRCUITS = new Set(['track01', 'track02', 'track03']);
+const storyCircuit = (trackId) => STORY_CIRCUITS.has(trackId);
+
 function gridPack(has, trackId) {
+  if (!storyCircuit(trackId)) return [];
   if (trackId === 'track01') {
     if (has('has_launch_coil')) {
       return [
@@ -311,8 +317,10 @@ export function planStart(has, ctx) {
       ? line('tt-t01', 'High Sproto', 'Same lights. Just me.')
       : ctx.trackId === 'track02'
         ? line('tt-t02', 'High Sproto', 'If I catch it over the crest, I keep it.')
-        : line('tt-t03', 'High Sproto', 'A yard built for a pack. A memory running it alone.');
-    if (!has('trial_intro')) {
+        : ctx.trackId === 'track03'
+          ? line('tt-t03', 'High Sproto', 'A yard built for a pack. A memory running it alone.')
+          : null;
+    if (trackLine && !has('trial_intro')) {
       lines.push(trackLine);
       bag.grant('trial_intro');
     }
@@ -359,12 +367,12 @@ export function planStart(has, ctx) {
     );
     bag.grant('r4_grid');
   } else {
-    const key = ctx.trackId === 'track01' ? 'grid_track01' : ctx.trackId === 'track02' ? 'grid_track02' : 'grid_track03';
+    const key = storyCircuit(ctx.trackId) ? 'grid_' + ctx.trackId : null;
     const pack = gridPack(has, ctx.trackId);
-    if (!has(key)) {
+    if (key && !has(key)) {
       lines.push(...pack);
       bag.grant(key);
-    } else {
+    } else if (pack.length) {
       lines.push(pack[0]);
     }
     if (has('assembled_spacetime_car') && ctx.carId !== STORY_CAR_ID && !has('clock_nag')) {
@@ -701,9 +709,7 @@ export function planObserve(has, memory, snap) {
 }
 
 function beatFlag(trackId) {
-  if (trackId === 'track01') return 'beat_ghost_track01';
-  if (trackId === 'track02') return 'beat_ghost_track02';
-  return 'beat_ghost_track03';
+  return storyCircuit(trackId) ? 'beat_ghost_' + trackId : null;
 }
 
 export function planFinish(has, ctx) {
@@ -723,7 +729,7 @@ export function planFinish(has, ctx) {
         bag.grant('ghost_acknowledged');
         bag.grant('ghost_seen');
       }
-      if (!bag.know(flag)) {
+      if (flag && !bag.know(flag)) {
         if (ctx.trackId === 'track01') {
           lines.push(
             line('g2-g', 'Grid Ghost', "Good. Don't let them rewind you."),

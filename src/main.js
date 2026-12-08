@@ -38,6 +38,8 @@ import {paintRelics} from './hub/relics.js';
 import {controlRole,hubConfirmCopy,lobbyPadAction,menuKeyAction,modalPadAction,padEdges} from './hub/portal.js';
 import {pageStory} from './story.js';
 import {lapReadout,leaveScript} from './dialogue.js';
+import {songFor} from './race-music.js';
+import {restartKeyAction} from './restart-key.js';
 
 mountUI();
 const $=id=>document.getElementById(id);
@@ -162,13 +164,6 @@ let screen='lobby',selected='race',modal='',controllerOpen=false,config={...DEFA
 // ?mute=1 starts this visit muted; a test server (npm run dev:muted) always starts muted.
 let muted=startMuted(storage,location.search,import.meta.env.VITE_START_MUTED==='1');
 fx.mute(muted);
-const circuitSongs = {
-  track01: 'green-light-shuffle',
-  track02: 'black-ice-relay',
-  track03: 'granite-hairpin',
-  track04: 'gargoyle-gallop',
-  track05: 'low-gravity-pocket',
-};
 const music = new Audio();
 music.loop = true;
 music.volume = 0.35;
@@ -182,7 +177,7 @@ function syncMusic() {
 }
 function selectRaceSong(id) {
   music.pause();
-  raceSong = circuitSongs[id] || '';
+  raceSong = songFor(id);
   if (raceSong) music.src = import.meta.env.BASE_URL + 'music/' + raceSong + '.mp3';
   syncMusic();
 }
@@ -495,8 +490,8 @@ function pause(focus='resume'){
   $('leave-race').onclick=()=>confirmRaceAction(false);
   $(typeof focus==='string'?focus:'resume').focus({preventScroll:true});
 }
-function confirmRaceAction(restart){
-  const back=()=>pause(restart?'retry':'leave-race');
+// `back` is where Cancel goes: the pause menu, or straight back to the race when R asked.
+function confirmRaceAction(restart,back=()=>pause(restart?'retry':'leave-race')){
   showPanel(restart?'restart':'race-exit',boardHeading(restart?'Restart?':'Leave race?')+`<p>This attempt will end.</p><div class="timing-rows">
     <button id="stay-racing">Cancel</button>${restart?'<button id="confirm-restart">Restart</button>':'<button id="back-home">Return to paddock</button><button id="pause-hub">Return to hub</button>'}</div>`,back);
   $('stay-racing').onclick=back;
@@ -1196,7 +1191,7 @@ function frame(now){
    if(racingOn)raceFrame(now,dt,rawDt,null);
  }
  else if(c.pausePressed){pause();}
- else if(c.resetPressed&&!online){restartSection();}
+ else if(c.resetPressed&&!online){if(restartKeyAction(state.mode)==='restart')restartSection();else confirmRaceAction(true,closePanel);}
  else raceFrame(now,dt,rawDt,c);
  requestAnimationFrame(frame);
 }

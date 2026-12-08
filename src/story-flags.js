@@ -1,6 +1,7 @@
 /**
  * Story flags and clock parts stored beside time-trial records.
- * Flags only ever turn on. Unknown ids are dropped so a bad save cannot invent a grant.
+ * Flags only ever turn on, except the misbooked ghost flags `repairStory` takes back. Unknown ids are
+ * dropped so a bad save cannot invent a grant.
  * These are local knowledge, not hub events.
  */
 
@@ -51,6 +52,21 @@ export function normalizeStory(raw) {
   }
   flags.sort();
   return { flags };
+}
+
+/**
+ * Before RACE-002 was fixed, a ghost beaten on circuits 04–09 granted `beat_ghost_track03`, and with
+ * the ghosts of 01 and 02 that also gave the Loop Ghost Frame. Beating the circuit-03 ghost needs a
+ * circuit-03 time trial on file, and records are never deleted, so without one both flags are wrong.
+ * `trialIds` are the record book's trial slots (`track03-crossings`, or an older slot of circuit 03).
+ * A save that has a circuit-03 time keeps them: that ghost win cannot be told from a misbooked one.
+ */
+const TRACK03_TRIAL = /^track03(-crossings)?(-l2)?$/;
+export function repairStory(story, trialIds) {
+  const clean = normalizeStory(story);
+  if (!clean.flags.includes('beat_ghost_track03')) return clean;
+  if ([...trialIds].some((id) => TRACK03_TRIAL.test(id))) return clean;
+  return { flags: clean.flags.filter((id) => id !== 'beat_ghost_track03' && id !== 'has_loop_ghost_frame') };
 }
 
 export function mergeStory(a, b) {

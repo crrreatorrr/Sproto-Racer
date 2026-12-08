@@ -70,11 +70,16 @@ function settingsFromDisk() {
   };
 }
 
+/** Analog buttons (triggers) read 0 below this, so a worn trigger resting a little open does not creep. */
+const TRIGGER_DEADZONE = 0.06;
+
 export function readBinding(pad, code, deadzone = 0.14) {
   if (!pad || !code || code === 'none') return 0;
   if (code.startsWith('b')) {
     const button = pad.buttons[Number(code.slice(1))];
-    return button?.value || (button?.pressed ? 1 : 0);
+    const value = button?.value || 0;
+    if (value > 0) return Math.max(0, Math.min(1, (value - TRIGGER_DEADZONE) / (1 - TRIGGER_DEADZONE)));
+    return button?.pressed ? 1 : 0;
   }
   const value = (pad.axes[Number(code.slice(1, -1))] || 0) * (code.endsWith('-') ? -1 : 1);
   return Math.max(0, Math.min(1, (value - deadzone) / (1 - deadzone)));

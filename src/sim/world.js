@@ -40,6 +40,12 @@ export const MAX_STEP_DT = 0.12;
 // the start even if nobody finishes, so an online race of idle players still produces results
 // before the hub closes the room (15 minutes).
 export const RACE_TIME_LIMIT_SECONDS = 600;
+// How far a kart held flush against a fixture backs off the face to slide clear (metres).
+export const ESCAPE_STEP = 0.05;
+// A kart held in a corner that moves less than this in a tick (metres, on both axes) is pinned.
+const STILL_STEP = 0.02;
+// blockFixture's result for a kart that was already touching the face and could not slide.
+const PINNED = 2;
 
 function legacyContactMetrics(id) {
   const geep = id === 'geep';
@@ -369,10 +375,35 @@ export function createSimWorld(options = {}) {
     k.x=safeX;
   }
 
+  // A kart held flush against a fixture face cannot slide along it one axis at a time: with a
+  // yawed outline (or the road's curve changing how far along the face is) every sideways step
+  // touches again, and the kart stays put at full speed. Back off the face by ESCAPE_STEP and
+  // take the sideways part of the move; failing that, edge away from the fixture's centre;
+  // failing that, just back off. Each candidate must be clear of the fixture and inside the
+  // road. Only for a kart already touching on the tick before (`held`), so a first contact
+  // (a plain approach) resolves exactly as it always has.
+  function escapeFixture(k, h, overlaps, endX, dx) {
+    const safeS = k.s, safeX = k.x;
+    const away = mod(safeS - h.s + track.length / 2, track.length) - track.length / 2 < 0 ? -1 : 1;
+    const side = safeX !== h.x ? (safeX > h.x ? 1 : -1) : (dx < 0 ? -1 : 1);
+    const backS = safeS + away * ESCAPE_STEP;
+    const candidates = [[backS, endX], [backS, safeX + side * ESCAPE_STEP], [backS, safeX]];
+    for (let i = 0; i < candidates.length; i++) {
+      k.s = candidates[i][0];
+      k.x = candidates[i][1];
+      const bounds = laneBounds(k, track, HALF_KART_WIDTH);
+      if (k.x >= bounds.min && k.x <= bounds.max && !overlaps()) return;
+    }
+    k.s = safeS;
+    k.x = safeX;
+  }
+
   // A collision effect can be on cooldown while the surface remains solid. Sweep
   // the movement from before driving (including subsequent kart-to-kart pushes).
   // Use the same height-banded, oriented outlines as item and contact detection.
-  function blockFixture(k, move, h) {
+  // Returns false when the move is clear, PINNED when a kart already touching the face (`held`)
+  // could not slide along it at all, and true for any other blocked move.
+  function blockFixture(k, move, h, held) {
     const endS = k.s, endX = k.x, endY = k.y;
     const ds = endS - move.old, dx = endX - move.oldX, dy = endY - move.oldY;
     const gap = mod(move.old - h.s + track.length / 2, track.length) - track.length / 2;
@@ -413,34 +444,49 @@ export function createSimWorld(options = {}) {
           if (overlaps()) { k[field]=last; break; }
         }
       }
+      // Still pressed on the face from an earlier tick, and no slide was free: the outline is
+      // flush with the face, so any sideways step meets it again. Step clear (see escapeFixture).
+      if (held && k.s===safeS && k.x===safeX) {
+        if (Math.abs(endS-safeS) > ESCAPE_STEP || Math.abs(endX-safeX) > ESCAPE_STEP) escapeFixture(k, h, overlaps, endX, dx);
+        return PINNED;
+      }
       return true;
     }
     k.s=endS; k.x=endX; k.y=endY;
     return false;
   }
 
+  // A frontal impact has stopped the normal component of travel.
+  // Recoil opens steering room beside recessed doors and their frames.
+  function recoil(k, stopped) {
+    k.speed = Math.min(k.speed, 5 + Math.abs(k.lateralSpeed)*.35);
+    k.reverseSpeed = Math.min(k.reverseSpeed,3);
+    k.bumpVelocityS = -Math.sign(stopped)*12;
+  }
+
   function features(a, move, dt, checkHazards = true) {
     const k = a.kart, oldS = move.old;
     a.hazardCooldown = Math.max(0, a.hazardCooldown - dt);
+    const heldBefore = a.touchingMask, triedS = k.s, triedX = k.x;
     if (checkHazards) {
       const hazards = track.hazards || [];
       for (let i = 0; i < hazards.length; i++) {
         const h = hazards[i];
         const bit = 1 << i;
         const intendedS = k.s;
-        if (h.active === false || !blockFixture(k, move, h)) {
+        const held = (a.touchingMask & bit) !== 0;
+        const contact = h.active !== false && blockFixture(k, move, h, held);
+        if (!contact) {
           a.touchingMask &= ~bit;
-        } else if (!(a.touchingMask & bit)) {
+        } else {
           a.touchingMask |= bit;
           const stopped = intendedS - k.s;
-          if (Math.abs(stopped) > .04) {
-            // A frontal impact has stopped the normal component of travel.
-            // Recoil opens steering room beside recessed doors and their frames.
-            k.speed = Math.min(k.speed, 5 + Math.abs(k.lateralSpeed)*.35);
-            k.reverseSpeed = Math.min(k.reverseSpeed,3);
-            k.bumpVelocityS = -Math.sign(stopped)*12;
-          }
-          if (!a.hazardCooldown) {
+          // First contact, as always; and every later tick on which the kart is pinned flat on
+          // the face. Before, a kart that met a face gently (or side-on) and then pressed on kept
+          // full speed into it for ever and the HUD showed it. A kart that slides along the face
+          // keeps its speed as it always has.
+          if ((!held || contact === PINNED) && Math.abs(stopped) > .04) recoil(k, stopped);
+          if (!held && !a.hazardCooldown) {
             play.hitHazard(a, h.type);
             a.hazardCooldown = 1.2;
           }
@@ -453,6 +499,19 @@ export function createSimWorld(options = {}) {
       if (track.hazards.some(h => h.active!==false && overlapsTrackHazard(track,sampleScratch,heightAt,k,h))) {
         clearFixtureOverlap(k,track.hazards);
       }
+    }
+    // In a corner (two faces, such as the loading door and its post, or one face and the road
+    // edge) each face can let the kart slide while the other, or the corner fix above, puts it
+    // back. Still held there and it got nowhere this tick: take the speed into the corner away.
+    const held = checkHazards ? heldBefore & a.touchingMask : 0;
+    if (held && Math.max(Math.abs(triedS - oldS), Math.abs(triedX - move.oldX)) > .04 &&
+        Math.abs(k.s - oldS) < STILL_STEP && Math.abs(k.x - move.oldX) < STILL_STEP) {
+      let corner = (held & (held - 1)) !== 0;
+      if (!corner) {
+        const edge = laneBounds(k, track, HALF_KART_WIDTH);
+        corner = k.x <= edge.min + .01 || k.x >= edge.max - .01;
+      }
+      if (corner) recoil(k, triedS - oldS);
     }
     const dist = k.s - oldS;
     if (dist <= 0) return;

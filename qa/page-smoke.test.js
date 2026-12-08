@@ -173,6 +173,29 @@ describe('the page (src/main.js)', () => {
     expect(overlay()).toBe('');
   });
 
+  it('keeps the frame loop going after a frame throws, and reports it once', async () => {
+    const { WebGLRenderer } = await import('three');
+    const render = WebGLRenderer.prototype.render;
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    let throws = 2;
+    WebGLRenderer.prototype.render = function failing(...args) {
+      if (throws > 0) { throws -= 1; throw new Error('one bad frame'); }
+      return render.apply(this, args);
+    };
+    try {
+      const before = race().tick;
+      expect(() => step(1)).not.toThrow();
+      expect(pageLoops()).toBe(1);
+      step(1);
+      step(30);
+      expect(race().tick).toBeGreaterThan(before + 20);
+      expect(errors.mock.calls.filter((call) => String(call[0]).includes('frame')).length).toBe(1);
+    } finally {
+      WebGLRenderer.prototype.render = render;
+      errors.mockRestore();
+    }
+  });
+
   it('leaves the race for the paddock from the pause menu', () => {
     key('Escape');
     step(1);

@@ -55,10 +55,13 @@ export function surfaceFor(trackId, sector, lateralFrac = 0, flags = {}) {
   return row[i] ?? 'asphalt';
 }
 
+// Built once: surfaceTrigger() is called every frame and must not build strings.
+const SURFACE_TRIGGERS = Object.freeze(Object.fromEntries(SURFACES.map(s => [s, `kart.surface.${s}`])));
+
 /** The roll trigger for a surface. Gravel from going off-road plays `kart.offroad` (same loop). */
 export function surfaceTrigger(surface, offroad = false) {
   if (offroad) return 'kart.offroad';
-  return `kart.surface.${SURFACES.includes(surface) ? surface : 'asphalt'}`;
+  return SURFACES.includes(surface) ? SURFACE_TRIGGERS[surface] : SURFACE_TRIGGERS.asphalt;
 }
 
 // Every trigger string WP2 code can emit (engines, tyres, wind), for the coverage test.

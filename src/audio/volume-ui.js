@@ -7,10 +7,10 @@
 // ui.confirm preview so the new level can be heard.
 
 import './volume-ui.css';
+import { DEFAULT_VOLUMES as DEFAULTS } from './volume-pref.js';
 
 export const VOLUME_BUSES = Object.freeze(['master', 'music', 'sfx']);
 const LABELS = Object.freeze({ master: 'Master volume', music: 'Music volume', sfx: 'Effects volume' });
-const DEFAULTS = Object.freeze({ master: 0.85, music: 0.7, sfx: 0.9 });
 
 /** 0..1 → a whole percentage on the slider's 5 % steps. */
 export function toPercent(v01, fallback = 1) {

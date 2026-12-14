@@ -27,6 +27,8 @@ function fakeFx() {
 function gesture(type = 'pointerdown') {
   document.body.dispatchEvent(new Event(type, { bubbles: true }));
 }
+// Waits for a timer-driven change (the 50 ms hide fade) without a fixed sleep: a loaded machine runs timers late.
+const until = async (cond, ms = 2000) => { const end = Date.now() + ms; while (!cond() && Date.now() < end) await new Promise((r) => setTimeout(r, 10)); };
 const settle = async (n = 10) => { for (let i = 0; i < n; i++) await new Promise((r) => setTimeout(r, 0)); };
 
 function fakeRace() {
@@ -220,6 +222,8 @@ describe('audio boot', () => {
     const ctx = FakeAudioContext.instances[0];
     expect(ctx.state).toBe('running');
     audio.overlay({ hidden: true });
+    expect(ctx.state).toBe('running');           // §9: a 50 ms fade first
+    await until(() => ctx.state === 'suspended');
     expect(ctx.state).toBe('suspended');
     audio.overlay({ hidden: false });
     expect(ctx.state).toBe('running');

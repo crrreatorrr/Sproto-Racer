@@ -7,8 +7,13 @@
 //   for (const c of d.drain()) player.run(c);
 //   setTimeout(() => d.advance(ctx.currentTime), (d.nextDue() - now) * 1000);
 //
-// meta(id)       → { bpm, beatsPerBar, bars, kind, durationS } from the manifest (durationS for stingers).
-// position(slot) → { pos, rate } | null: the song position in seconds on that slot, from the player's anchor.
+// meta(id)       → { bpm, beatsPerBar, bars, kind, durationS, loopS } from the manifest (durationS for stingers;
+//                  loopS, when known, is the loaded loop length in seconds: the element's or the decoded buffer's).
+// position(slot) → { pos, rate, len? } | null: the song position in seconds on that slot, from the player's anchor
+//                  (len = the loop length the element wraps at, 0 or absent when unknown).
+//
+// Bar lines come from the real loop: a song is a whole number of bars (meta.bars), so its bar is loopS / bars
+// (loopGrid). The manifest bpm alone is a rounded figure on some songs and would drift over a long loop.
 //
 // Commands (times are absolute, in the caller's clock):
 //   { cmd:'stream', slot, id, at, offset, gainDb, fadeS }   start `id` on a slot at `at` from `offset` s (rate 1)
@@ -16,7 +21,8 @@
 //   { cmd:'stop', slot, fadeS, at }                          fade a slot out and pause it
 //   { cmd:'preload', slot, id }                              point the idle slot at a song so it is ready
 //   { cmd:'rate', slot, rate, at }                           song playback rate (pitch follows)
-//   { cmd:'layer', id, slot, at, offset, rate, gainDb, fadeS, songBar, layerBar }   final-lap layer
+//   { cmd:'layer', id, slot, at, offset, rate, gainDb, fadeS, songBar, layerBar, layerLoop }   final-lap layer
+//                                                            (layerLoop: its whole-bar loop length, 0 when unknown)
 //   { cmd:'layerStop', fadeS, at }
 //   { cmd:'filter', hz, tcS }                                music lowpass
 //   { cmd:'presence', on, fadeS }                            music presence EQ (battle / final push)
@@ -24,6 +30,10 @@
 //   { cmd:'duck', id, levels:{music?, ambience?, sfx?, rival?}, attack, hold, release }   §13
 //   { cmd:'stinger', id, trigger, at }                       a music stinger (play the trigger: it has a fallback)
 //   { cmd:'sfx', trigger, at }                               a one-shot that belongs to the moment (finish cross, flash)
+//
+// Stingers and one-shots due more than CUE_AHEAD s later are held on a timer and emitted CUE_LEAD s before they
+// are due, so a restart or leaving the race (which clears the timers) cancels the ones that have not started.
+// Position stings (race.position.gain / .lose) are race-sfx's: the director never plays them.
 
 import { FINAL_LAP_LAYER, MENU_SONG } from '../race-music.js';
 
@@ -37,18 +47,21 @@ export const MUSIC = Object.freeze({
   goFade: 0.6,            // countdown → race gain
   goTc: 0.12,             // countdown → race filter time constant
   finalRate: 1.03,        // final-lap tempo lift
-  finalLead: 0.5,         // the layer starts on the first bar line at least this far after the final-lap edge
+  finalLead: 0.1,         // the layer starts on the first bar line at least this far after the final-lap edge (§9)
+  beatAfter: 2.5,         // … or on the next beat when that bar line is further away than this (§9)
   layerDb: -3,
   layerBpm: 150,
   finalStingDb: -8,
   finalStingAttack: 0.05,
-  finalStingRelease: 0.4,
-  finishGap: { levels: { music: -24, ambience: -10, sfx: -10, rival: -10 }, attack: 0.02, hold: 0.15, release: 0.25 },
+  finalStingRelease: 0.5, // §9 stinger duck: −8 dB, 50 ms attack, held for the stinger, 500 ms release
+  leaveLayerFade: 0.4,
+  // Rivals pass the sfx duck too, so the finish ducks set no separate rival depth.
+  finishGap: { levels: { music: -24, ambience: -10, sfx: -10 }, attack: 0.02, hold: 0.15, release: 0.25 },
   finishCrossDelay: 0.15,
   finishHoldDb: -10,
   finishLayerFade: 0.4,
   resultFade: 0.4,        // song and layer fade before the result stinger
-  finishSting: { levels: { ambience: -6, sfx: -6, rival: -6 }, attack: 0.1, release: 0.8 },
+  finishSting: { levels: { ambience: -6, sfx: -6 }, attack: 0.1, release: 0.8 },
   recordGap: 0.2,
   resultsGap: 0.5,        // after the last stinger, the menu theme returns
   resultsDb: -3,
@@ -56,12 +69,18 @@ export const MUSIC = Object.freeze({
   resultsToMenu: 1.0,
   restartFade: 0.3,
   leaveFade: 1.5,
-  storyDb: -6,
-  storyAttack: 0.1,
-  storyRelease: 0.6,
+  storyDb: -8,
+  storyAttack: 0.05,
+  storyRelease: 0.5,
   stingerS: 4,            // stinger length when the file is not loaded yet
   battleIn: 1.0, battleOut: 2.0, pushFade: 1.5,
 });
+
+const CUE_AHEAD = 0.5;   // cues due within this are emitted at once (with their exact time)
+const CUE_LEAD = 0.25;   // later cues are emitted this long before they are due
+const WHOLE_BAR_TOL = 0.25;  // a loop within ¼ bar of `bars` whole bars is a whole-bar loop
+const EXACT_TOL = 0.02;      // within 20 ms the manifest tempo is exact (the rest is codec padding)
+const EMPTY = Object.freeze([]);
 
 /** Music stingers: manifest id and the trigger that plays it (the trigger carries the legacy fallback tone). */
 export const STINGERS = Object.freeze({
@@ -96,6 +115,26 @@ export function barSeconds(m) {
   return (beats * 60) / bpm;
 }
 
+/**
+ * The bar grid of a loop: { bar, bars, loopS, whole }. With the loaded length `lenS` and the manifest's bar
+ * count, a loop that is `bars` whole bars (within ¼ bar) gets bar = lenS / bars, so bar lines stay on the
+ * music across every wrap even when the manifest bpm is rounded. Within 20 ms of the manifest figure the
+ * manifest tempo is kept (the difference is codec padding). Otherwise (no bar count, unknown length, or a
+ * file that is not a whole-bar loop) the manifest tempo is used and loopS is the file length (0 unknown).
+ */
+export function loopGrid(m, lenS = m?.loopS) {
+  const nominal = barSeconds(m);
+  const bars = m?.bars > 0 ? Math.round(m.bars) : 0;
+  const len = lenS > 0 ? lenS : 0;
+  if (!bars) return { bar: nominal, bars: 0, loopS: len, whole: false };
+  const expected = bars * nominal;
+  if (!len) return { bar: nominal, bars, loopS: expected, whole: true };
+  const off = Math.abs(len - expected);
+  if (off <= EXACT_TOL) return { bar: nominal, bars, loopS: expected, whole: true };
+  if (off <= WHOLE_BAR_TOL * nominal) return { bar: len / bars, bars, loopS: len, whole: true };
+  return { bar: nominal, bars: 0, loopS: len, whole: false };
+}
+
 /** Offset into a song so that a countdown of C seconds ends on a downbeat: ceil(C/bar)·bar − C. */
 export function preRollOffset(countdown, bar) {
   if (!(countdown > 0) || !(bar > 0)) return 0;
@@ -105,17 +144,30 @@ export function preRollOffset(countdown, bar) {
 
 /**
  * The first bar line at least `lead` seconds (real time) after `now`, given the song is at `pos` s
- * moving at `rate`. Returns { at, line } (context time, song time).
+ * moving at `rate`. Returns { at, line } (context time, song time at `at`). With the loop length `len`, the
+ * wrap is a downbeat (the grid restarts at 0), so a file that is not a whole number of bars still lands on
+ * the music after it wraps.
  */
-export function nextBarLine(now, pos, rate, bar, lead = 0) {
+export function nextBarLine(now, pos, rate, bar, lead = 0, len = 0) {
   const r = rate > 0 ? rate : 1;
-  const target = pos + lead * r;
-  const line = Math.ceil(target / bar - 1e-9) * bar;
-  return { at: now + (line - pos) / r, line };
+  let target = pos + lead * r;
+  let base = 0;
+  if (len > 0 && target >= len - 1e-9) { base = len; target -= len; }
+  let line = Math.ceil(target / bar - 1e-9) * bar;
+  if (len > 0 && !base && line > len - 1e-6) line = len;
+  const at = now + (base + line - pos) / r;
+  return { at, line: len > 0 && line >= len - 1e-6 ? 0 : line };
 }
 
-export function createMusicDirector({ meta = () => null, position = () => null } = {}) {
+export function createMusicDirector({ meta = () => null, position = () => null, onState = null } = {}) {
   let state = 'silent';
+  /** Every state change goes through here, so `onState(from, to, reason)` sees each one (§9 audio log). */
+  const setState = (to, reason) => {
+    if (to === state) return;
+    const from = state;
+    state = to;
+    if (onState) { try { onState(from, to, reason); } catch { /* a logger never breaks the music */ } }
+  };
   let active = null;          // the slot holding the audible stream
   let songId = '';
   let mode = 'race';
@@ -127,6 +179,11 @@ export function createMusicDirector({ meta = () => null, position = () => null }
   let presence = false;
 
   const push = (c) => { queue.push(c); };
+  /** A stinger or one-shot at `at`: at once when it is close, else on a timer that a restart clears. */
+  const cue = (c, now) => {
+    if (!(c.at - now > CUE_AHEAD)) { push(c); return; }
+    schedule(c.at - CUE_LEAD, () => push(c));
+  };
   const stingerLength = (id) => {
     const d = meta(id)?.durationS;
     return d > 0 ? d : MUSIC.stingerS;
@@ -163,7 +220,7 @@ export function createMusicDirector({ meta = () => null, position = () => null }
   function leaveRace(now) {
     clearTimers();
     raceModifiersOff();
-    push({ cmd: 'layerStop', fadeS: MUSIC.finalStingRelease, at: now });
+    push({ cmd: 'layerStop', fadeS: MUSIC.leaveLayerFade, at: now });
     push({ cmd: 'filter', hz: MUSIC.openLpHz, tcS: 0.3 });
   }
 
@@ -186,7 +243,7 @@ export function createMusicDirector({ meta = () => null, position = () => null }
         stopActive(now, MUSIC.leaveFade);
         startMenu(now, MUSIC.leaveFade);
       }
-      state = 'menu';
+      setState('menu', 'menu');
       prevFinalLap = false;
     },
 
@@ -203,7 +260,7 @@ export function createMusicDirector({ meta = () => null, position = () => null }
       const slot = state === 'loading' && active ? active : active ? other(active) : 'A';
       if (songId) push({ cmd: 'preload', slot, id: songId });
       active = slot;
-      state = 'loading';
+      setState('loading', 'race setup');
       prevFinalLap = false;
     },
 
@@ -216,20 +273,20 @@ export function createMusicDirector({ meta = () => null, position = () => null }
       const countdown = f.countdown ?? 0;
       if (state === 'loading' && !f.waiting && !f.done) {
         if (countdown > 0) {
-          const bar = barSeconds(meta(songId));
+          const bar = loopGrid(meta(songId)).bar;
           push({ cmd: 'filter', hz: MUSIC.countdownLpHz, tcS: 0 });
           push({ cmd: 'stream', slot: active, id: songId, at: now, offset: preRollOffset(countdown, bar),
             gainDb: MUSIC.countdownDb, fadeS: MUSIC.startFade });
-          state = 'countdown';
+          setState('countdown', 'first frame, countdown ' + countdown.toFixed(2) + ' s');
         } else {
           push({ cmd: 'filter', hz: MUSIC.openLpHz, tcS: 0 });
           push({ cmd: 'stream', slot: active, id: songId, at: now, offset: 0, gainDb: 0, fadeS: MUSIC.startFade });
-          state = 'race';
+          setState('race', 'first frame, no countdown');
         }
       } else if (state === 'countdown' && countdown <= 0) {
         push({ cmd: 'filter', hz: MUSIC.openLpHz, tcS: MUSIC.goTc });
         push({ cmd: 'fade', slot: active, gainDb: 0, fadeS: MUSIC.goFade, at: now });
-        state = 'race';
+        setState('race', 'GO');
       }
       const racing = (state === 'race' || state === 'final_lap') && !f.done;
       const finalLap = !!f.finalLap && mode !== 'test';
@@ -242,31 +299,41 @@ export function createMusicDirector({ meta = () => null, position = () => null }
     /** Final lap: stinger + song duck now, then tempo lift and the percussion layer on the next bar line. */
     finalLap(now) {
       if (mode === 'test' || !RACING.has(state) || state === 'final_lap') return;
-      state = 'final_lap';
+      setState('final_lap', 'final lap');
       const sting = STINGERS.final;
       push({ cmd: 'stinger', id: sting.id, trigger: sting.trigger, at: now });
       push({ cmd: 'duck', id: 'final_sting', levels: { music: MUSIC.finalStingDb }, attack: MUSIC.finalStingAttack,
         hold: stingerLength(sting.id), release: MUSIC.finalStingRelease });
-      const songMeta = meta(songId);
-      const bar = barSeconds(songMeta);
       const p = position(active);
-      const at = p ? nextBarLine(now, p.pos, p.rate, bar, MUSIC.finalLead).at : now + MUSIC.finalLead;
-      const layerMeta = meta(FINAL_LAP_LAYER);
-      const layerBpm = layerMeta?.bpm > 0 ? layerMeta.bpm : MUSIC.layerBpm;
-      const songBpm = songMeta?.bpm > 0 ? songMeta.bpm : layerBpm;
+      const len = p?.len > 0 ? p.len : 0;
+      const song = loopGrid(meta(songId), len || undefined);
+      const bar = song.bar;
+      let at = now + MUSIC.finalLead;
+      if (p) {
+        at = nextBarLine(now, p.pos, p.rate, bar, MUSIC.finalLead, len).at;
+        // A very slow bar: the next beat instead (never with these songs, whose bars are under 1.8 s).
+        if (at - now > MUSIC.beatAfter) {
+          const beats = meta(songId)?.beatsPerBar > 0 ? meta(songId).beatsPerBar : 4;
+          at = nextBarLine(now, p.pos, p.rate, bar / beats, MUSIC.finalLead, len).at;
+        }
+      }
+      const layer = loopGrid(meta(FINAL_LAP_LAYER)); // 150 BPM 4/4 when the manifest has no tempo
+      // The layer runs bar-for-bar with the song: its rate is the ratio of the two real bars, times the lift
+      // (songBpm/150 × 1.03 for two 4/4 loops).
       push({ cmd: 'rate', slot: active, rate: MUSIC.finalRate, at });
-      push({ cmd: 'layer', id: FINAL_LAP_LAYER, slot: active, at, offset: 0, rate: (songBpm / layerBpm) * MUSIC.finalRate,
-        gainDb: MUSIC.layerDb, fadeS: bar / MUSIC.finalRate, songBar: bar, layerBar: barSeconds(layerMeta ?? { bpm: layerBpm }) });
+      push({ cmd: 'layer', id: FINAL_LAP_LAYER, slot: active, at, offset: 0, rate: (layer.bar / bar) * MUSIC.finalRate,
+        gainDb: MUSIC.layerDb, fadeS: bar / MUSIC.finalRate, songBar: bar, layerBar: layer.bar,
+        layerLoop: layer.whole ? layer.loopS : 0 });
     },
 
     /** The local kart crossed the line: a short near-silence, the finish hit, then the song waits at −10 dB. */
     finishLine(now) {
       if (mode === 'test' || !RACING.has(state)) return;
-      state = 'finish_hold';
+      setState('finish_hold', 'local finish');
       raceModifiersOff();
       const g = MUSIC.finishGap;
       push({ cmd: 'duck', id: 'finish_gap', levels: { ...g.levels }, attack: g.attack, hold: g.hold, release: g.release });
-      push({ cmd: 'sfx', trigger: 'race.finish.cross', at: now + MUSIC.finishCrossDelay });
+      cue({ cmd: 'sfx', trigger: 'race.finish.cross', at: now + MUSIC.finishCrossDelay }, now);
       push({ cmd: 'fade', slot: active, gainDb: MUSIC.finishHoldDb, fadeS: MUSIC.finishLayerFade, at: now });
       push({ cmd: 'layerStop', fadeS: MUSIC.finishLayerFade, at: now });
     },
@@ -285,22 +352,23 @@ export function createMusicDirector({ meta = () => null, position = () => null }
       const sting = STINGERS[kind];
       let at = now + MUSIC.resultFade;
       const len = stingerLength(sting.id);
-      push({ cmd: 'stinger', id: sting.id, trigger: sting.trigger, at });
+      cue({ cmd: 'stinger', id: sting.id, trigger: sting.trigger, at }, now);
       const s = MUSIC.finishSting;
       push({ cmd: 'duck', id: 'finish_sting', levels: { ...s.levels }, attack: s.attack, hold: MUSIC.resultFade + len, release: s.release });
       let end = at + len;
       if (r.record) {
         at = end + MUSIC.recordGap;
-        push({ cmd: 'stinger', id: STINGERS.record.id, trigger: STINGERS.record.trigger, at });
+        cue({ cmd: 'stinger', id: STINGERS.record.id, trigger: STINGERS.record.trigger, at }, now);
         end = at + stingerLength(STINGERS.record.id);
       }
       const flashes = Array.isArray(r.flashes) ? r.flashes.length : +r.flashes || 0;
-      if (flashes > 0) push({ cmd: 'sfx', trigger: 'ui.story.flash', at: end });
-      state = 'finish_' + kind;
+      if (flashes > 0) cue({ cmd: 'sfx', trigger: 'ui.story.flash', at: end }, now);
+      setState('finish_' + kind, m === 'trial' ? 'trial result' : 'result, place ' + (r.place ?? '?'));
       schedule(end + MUSIC.resultsGap, (t) => {
         if (!FINISHED.has(state)) return;
+        // The race song is out by now; the menu theme takes the other slot.
         startMenu(t, MUSIC.resultsFadeIn, MUSIC.resultsDb);
-        state = 'results';
+        setState('results', 'stingers done');
       });
     },
 
@@ -337,8 +405,9 @@ export function createMusicDirector({ meta = () => null, position = () => null }
       return at;
     },
 
-    /** Commands since the last drain, in order. */
+    /** Commands since the last drain, in order (a shared empty array on the frames that have none). */
     drain() {
+      if (!queue.length) return EMPTY;
       const out = queue;
       queue = [];
       return out;

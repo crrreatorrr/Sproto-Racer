@@ -148,14 +148,19 @@ export function createUiSounds(core, { doc = typeof document !== 'undefined' ? d
     play(trigger);
   }
 
+  // A sound problem never surfaces as an uncaught error in the page's own event dispatch.
+  const safe = (fn) => (e) => {
+    if (disposed) return;
+    try { fn(e); } catch { /* the click still does what it does; it is only quieter */ }
+  };
   const listeners = [
-    ['pointerdown', onPointerDown, true],
-    ['click', onClickCapture, true],
-    ['click', onClick, false],
-    ['focusin', onFocusIn, false],
-    ['change', onChange, false],
-    ['input', onInput, false],
-    [UI_SOUND_EVENT, onUiSound, false],
+    ['pointerdown', safe(onPointerDown), true],
+    ['click', safe(onClickCapture), true],
+    ['click', safe(onClick), false],
+    ['focusin', safe(onFocusIn), false],
+    ['change', safe(onChange), false],
+    ['input', safe(onInput), false],
+    [UI_SOUND_EVENT, safe(onUiSound), false],
   ];
   if (doc?.addEventListener) for (const [type, fn, capture] of listeners) doc.addEventListener(type, fn, capture);
 
@@ -165,11 +170,11 @@ export function createUiSounds(core, { doc = typeof document !== 'undefined' ? d
     const Observer = typeof MutationObserver !== 'undefined' ? MutationObserver : null;
     if (!note || !Observer) return;
     let shown = !note.hidden;
-    noteObserver = new Observer(() => {
+    noteObserver = new Observer(safe(() => {
       const now = !note.hidden;
       if (now && !shown) play('ui.notice');
       shown = now;
-    });
+    }));
     noteObserver.observe(note, { attributes: true, attributeFilter: ['hidden'] });
   }
 

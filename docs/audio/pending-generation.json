@@ -1,9 +1,9 @@
 {
  "flow_id": "pnHCtTh50rq6vxwflZwj",
- "reason": "ElevenLabs 429 daily_generation_limit_reached on 2026-12-14 ~05:35 UTC; nothing charged",
- "prompts": 171,
- "estimated_credits": 1277,
- "nodes_created": 80,
+ "reason": "ElevenLabs 429 daily_generation_limit_reached on 2026-12-14 ~05:35 UTC; nothing charged; retried 2026-12-14 after the orchestrator reported a reset: 429 again, nothing charged",
+ "prompts": 150,
+ "estimated_credits": 1223,
+ "nodes_created": 103,
  "rows": [
   {
    "group": "ui",
@@ -134,55 +134,55 @@
   {
    "group": "race_flow",
    "id": "sfx_race_count",
-   "node": null,
+   "node": "chz63iuO5sXib0s1aV5M",
    "credits": 2
   },
   {
    "group": "race_flow",
    "id": "sfx_race_go",
-   "node": null,
+   "node": "ji8b68hxQJdVZt3FvPMa",
    "credits": 2
   },
   {
    "group": "race_flow",
    "id": "sfx_race_lap",
-   "node": null,
+   "node": "wihHKyAUVF3lZSfSJGQG",
    "credits": 2
   },
   {
    "group": "race_flow",
    "id": "sfx_race_split_ahead",
-   "node": null,
+   "node": "LPfT6KmPMqPa32G2xYNW",
    "credits": 1
   },
   {
    "group": "race_flow",
    "id": "sfx_race_split_behind",
-   "node": null,
+   "node": "3M8b6WGiBTPPTQdIRq5b",
    "credits": 1
   },
   {
    "group": "race_flow",
    "id": "sfx_race_position_gain",
-   "node": null,
+   "node": "AUE09rvkiw7mllxm3XDe",
    "credits": 2
   },
   {
    "group": "race_flow",
    "id": "sfx_race_position_lose",
-   "node": null,
+   "node": "o9KTe5KcCtDAewL99Lcf",
    "credits": 2
   },
   {
    "group": "race_flow",
    "id": "sfx_race_finish_line",
-   "node": null,
+   "node": "D46kSsL9vZg6vSHuKFrE",
    "credits": 3
   },
   {
    "group": "race_flow",
    "id": "sfx_race_hazard_warning",
-   "node": null,
+   "node": "feh1I2B95LEdIi1tWqde",
    "credits": 2
   },
   {
@@ -397,62 +397,56 @@
   },
   {
    "group": "vehicle",
-   "id": "sfx_kart_bonk_light_01",
-   "node": null,
-   "credits": 1
-  },
-  {
-   "group": "vehicle",
    "id": "sfx_kart_bonk_light_02",
-   "node": null,
+   "node": "a0JvndPMgwVnRMsfj1hC",
    "credits": 1
   },
   {
    "group": "vehicle",
    "id": "sfx_kart_bonk_light_03",
-   "node": null,
+   "node": "d2cxwx6RvYggcQALFD6v",
    "credits": 1
   },
   {
    "group": "vehicle",
    "id": "sfx_kart_bonk_heavy",
-   "node": null,
+   "node": "74724L0hgU2JpsjdGMZk",
    "credits": 2
   },
   {
    "group": "vehicle",
    "id": "sfx_wall_thud_light_01",
-   "node": null,
+   "node": "ZCD3av6rarGEowFZIN51",
    "credits": 1
   },
   {
    "group": "vehicle",
    "id": "sfx_wall_thud_light_02",
-   "node": null,
+   "node": "HOP5wvB5HJGDDESA9B2v",
    "credits": 1
   },
   {
    "group": "vehicle",
    "id": "sfx_wall_thud_light_03",
-   "node": null,
+   "node": "9neOlaITOHte2YVsqbtg",
    "credits": 1
   },
   {
    "group": "vehicle",
    "id": "sfx_wall_thud_heavy",
-   "node": null,
+   "node": "jCGTgnqQWAyI6LPWRzPw",
    "credits": 2
   },
   {
    "group": "vehicle",
    "id": "sfx_wall_scrape_loop",
-   "node": null,
+   "node": "vp4baQf1TQmEJhaaaJEC",
    "credits": 7
   },
   {
    "group": "vehicle",
    "id": "sfx_fixture_hit",
-   "node": null,
+   "node": "7i4JvOqYOfVLSgQYi4ca",
    "credits": 2
   },
   {
@@ -481,272 +475,152 @@
   },
   {
    "group": "items",
-   "id": "sfx_item_box_smash_01",
-   "node": "EWrd0xQV6UEbaX5IiuBL",
-   "credits": 2
-  },
-  {
-   "group": "items",
-   "id": "sfx_item_box_smash_02",
-   "node": "ZzNApcy7ZvoXLOgF2us9",
-   "credits": 2
-  },
-  {
-   "group": "items",
-   "id": "sfx_item_box_smash_03",
-   "node": "uoi3oMXRQ5P9c0Z6fW0Z",
-   "credits": 2
-  },
-  {
-   "group": "items",
-   "id": "sfx_item_roulette_tick",
-   "node": "ErornI8jWrqeqPAkmqUI",
-   "credits": 1
-  },
-  {
-   "group": "items",
-   "id": "sfx_item_roulette_reveal",
-   "node": "fB7uqkdEslRp4sKvQJbE",
-   "credits": 2
-  },
-  {
-   "group": "items",
-   "id": "sfx_item_incoming_loop",
-   "node": "shzQIHL7QvlNfTCKEMG2",
-   "credits": 7
-  },
-  {
-   "group": "items",
-   "id": "sfx_item_hit",
-   "node": "p3E18M7XMpWR7joCUoR3",
-   "credits": 2
-  },
-  {
-   "group": "items",
-   "id": "sfx_item_block",
-   "node": "lwYo4NAi3WEusywZK6de",
-   "credits": 2
-  },
-  {
-   "group": "items",
-   "id": "sfx_item_intercept",
-   "node": "p1riLV1rswkvkIij5Ocx",
-   "credits": 2
-  },
-  {
-   "group": "items",
-   "id": "sfx_item_throw",
-   "node": "Ys307Z3oDixhgF5VefYm",
-   "credits": 2
-  },
-  {
-   "group": "items",
-   "id": "sfx_item_drop",
-   "node": "0t9N0qZObTvAwqYoNMiL",
-   "credits": 1
-  },
-  {
-   "group": "items",
-   "id": "sfx_item_ball_roll_loop",
-   "node": "11sF8KWgBwDiH5A10dK9",
-   "credits": 7
-  },
-  {
-   "group": "items",
-   "id": "sfx_item_ball_bounce_01",
-   "node": "JOyTjkFiHMgxkC8ZnOh5",
-   "credits": 1
-  },
-  {
-   "group": "items",
-   "id": "sfx_item_ball_bounce_02",
-   "node": "BAlXK2Nn4vegxORU92un",
-   "credits": 1
-  },
-  {
-   "group": "items",
-   "id": "sfx_item_shield_up",
-   "node": "qLW96vKTXPP8lLEPSEhY",
-   "credits": 2
-  },
-  {
-   "group": "items",
-   "id": "sfx_item_shield_loop",
-   "node": "A6ZzHUvgloW9ka0nmPbb",
-   "credits": 9
-  },
-  {
-   "group": "items",
-   "id": "sfx_item_shield_pop",
-   "node": "Pm5eBOJvttQn7NeUW74P",
-   "credits": 2
-  },
-  {
-   "group": "items",
-   "id": "sfx_item_slip_drop",
-   "node": "RDTGnZv0NfDiYxMvzdxF",
-   "credits": 2
-  },
-  {
-   "group": "items",
-   "id": "sfx_item_slip_hit",
-   "node": "ny7xzscwy5LVpZBmx2mY",
-   "credits": 2
-  },
-  {
-   "group": "items",
-   "id": "sfx_item_popbox_attach",
-   "node": "neKmNYcy7ljkAX7qfc0Y",
-   "credits": 2
-  },
-  {
-   "group": "items",
    "id": "sfx_item_cursor_launch",
-   "node": null,
+   "node": "4xGWwTZCHabRAEx59TYp",
    "credits": 2
   },
   {
    "group": "items",
    "id": "sfx_item_cursor_loop",
-   "node": null,
+   "node": "TUKrH2lmK9Z0SgzFnots",
    "credits": 7
   },
   {
    "group": "items",
    "id": "sfx_item_zap_hit",
-   "node": null,
+   "node": "9qmuV7osx6oYZesUcjAa",
    "credits": 2
   },
   {
    "group": "items",
    "id": "sfx_item_speaker_pulse",
-   "node": null,
+   "node": "vwQOIRHlvjU1qQrq85KR",
    "credits": 3
   },
   {
    "group": "items",
    "id": "sfx_item_cable_fire",
-   "node": null,
+   "node": "Igti2c32gKPOta11LOyO",
    "credits": 2
   },
   {
    "group": "items",
    "id": "sfx_item_cable_reel_loop",
-   "node": null,
+   "node": "zRDFIubVrP2RXYHRRhrv",
    "credits": 7
   },
   {
    "group": "items",
    "id": "sfx_item_strip_lay",
-   "node": null,
+   "node": "XPA1RuAkTsTlq6DdOHYH",
    "credits": 2
   },
   {
    "group": "items",
    "id": "sfx_item_disc_throw",
-   "node": null,
+   "node": "ewm29n7Tk0DQpG9oVJQb",
    "credits": 2
   },
   {
    "group": "items",
    "id": "sfx_item_disc_loop",
-   "node": null,
+   "node": "ddwtz08M8EEzQ6uGXAbv",
    "credits": 7
   },
   {
    "group": "items",
    "id": "sfx_item_disc_ricochet_01",
-   "node": null,
+   "node": "PHL0sW3mYsd8ZVgxDeAL",
    "credits": 1
   },
   {
    "group": "items",
    "id": "sfx_item_disc_ricochet_02",
-   "node": null,
+   "node": "H3VOE3ddesvDbvaxnbru",
    "credits": 1
   },
   {
    "group": "items",
    "id": "sfx_item_fan_fire",
-   "node": null,
+   "node": "BZFRoSX36zYjU4UVjiAn",
    "credits": 2
   },
   {
    "group": "items",
    "id": "sfx_item_candy_hit",
-   "node": null,
+   "node": "0rkQ9pjV54D6mMjTSJly",
    "credits": 2
   },
   {
    "group": "items",
    "id": "sfx_item_lob_burst",
-   "node": null,
+   "node": "vhmfoAmdOAZMKaXv7AJ1",
    "credits": 2
   },
   {
    "group": "items",
    "id": "sfx_item_ring_loop",
-   "node": null,
+   "node": "eoPreet7SV4uixTXuUIU",
    "credits": 7
   },
   {
    "group": "items",
    "id": "sfx_item_puck_arm",
-   "node": null,
+   "node": "078s6YlCscXztV1GFCx4",
    "credits": 2
   },
   {
    "group": "items",
    "id": "sfx_item_puck_zap",
-   "node": null,
+   "node": "ALYKoL018w22I58A3Giw",
    "credits": 3
   },
   {
    "group": "items",
    "id": "sfx_item_broom_loop",
-   "node": null,
+   "node": "cqv0s9NtApSk15lPQW5w",
    "credits": 7
   },
   {
    "group": "items",
    "id": "sfx_item_spring_launch",
-   "node": null,
+   "node": "1lnOTG8roAnHmLYBI3GO",
    "credits": 2
   },
   {
    "group": "items",
    "id": "sfx_item_siphon_beam",
-   "node": null,
+   "node": "uvhRJS5u4GTIODnwZxUM",
    "credits": 4
   },
   {
    "group": "items",
    "id": "sfx_item_rocket_launch",
-   "node": null,
+   "node": "bl8BHrzs1ksfmvkn7V3H",
    "credits": 3
   },
   {
    "group": "items",
    "id": "sfx_item_rocket_loop",
-   "node": null,
+   "node": "jOggzEOgGeSYPdt8rxyw",
    "credits": 9
   },
   {
    "group": "items",
    "id": "sfx_item_rocket_blast",
-   "node": null,
+   "node": "SXtHCA3BrVicJNcg1TWR",
    "credits": 3
   },
   {
    "group": "items",
    "id": "sfx_item_lightbolt_fire_01",
-   "node": null,
+   "node": "4o9t1BZ6594iMDzLw9FK",
    "credits": 1
   },
   {
    "group": "items",
    "id": "sfx_item_lightbolt_fire_02",
-   "node": null,
+   "node": "u66yf391pA1x7IJwdB4g",
    "credits": 1
   },
   {

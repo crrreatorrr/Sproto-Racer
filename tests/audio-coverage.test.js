@@ -146,3 +146,59 @@ describe('audio trigger coverage', () => {
     assert.deepEqual(loops.filter((t) => !allowed.has(t)), [], 'loops are started by race-sfx state loops only');
   });
 });
+
+// Every sound goes through the mixer: nothing outside the audio runtime makes a context, a media
+// element, an oscillator or plays media on its own (src/sim never makes sound at all).
+describe('audio routing', () => {
+  const srcRoot = new URL('../src/', import.meta.url);
+  function sources(dir = srcRoot, out = []) {
+    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+      const url = new URL(ent.name + (ent.isDirectory() ? '/' : ''), dir);
+      if (ent.isDirectory()) sources(url, out);
+      else if (/\.(js|mjs|ts)$/.test(ent.name)) out.push(url);
+    }
+    return out;
+  }
+  const rel = (url) => url.pathname.slice(srcRoot.pathname.length);
+  // Where each sound-making API is allowed, and why it still ends on a mixer bus.
+  const ALLOWED = {
+    context: ['audio/audio.js'],                         // the one AudioContext (boot on the first gesture)
+    media: ['audio/music-player.js', 'audio/env.js'],    // songs via createMediaElementSource → music.song; env: canPlayType only
+    oscillator: ['audio/engines.js', 'race-fx.js'],      // engine synth on the mixer; the legacy synth on sfx.legacy
+  };
+  const PATTERNS = {
+    context: /new\s+(window\.)?(webkit)?AudioContext\b|new\s+Ctor\(/,
+    media: /new\s+Audio\s*\(|createElement\(\s*['"](audio|video)['"]/,
+    oscillator: /\.createOscillator\s*\(/,
+  };
+
+  it('only the audio runtime makes contexts, media elements and oscillators', () => {
+    const offenders = [];
+    for (const url of sources()) {
+      const file = rel(url);
+      const text = fs.readFileSync(url, 'utf8');
+      for (const [kind, re] of Object.entries(PATTERNS)) {
+        if (re.test(text) && !ALLOWED[kind].includes(file)) offenders.push(`${file}: ${kind}`);
+      }
+      if (file.startsWith('sim/') && /AudioContext|new\s+Audio\s*\(|from\s+['"][./]*audio\//.test(text)) offenders.push(`${file}: sound in the sim`);
+    }
+    assert.deepEqual(offenders, []);
+  });
+
+  it('the legacy synth never makes a context of its own', () => {
+    const text = read('../src/race-fx.js');
+    assert.ok(!/new\s+\w*AudioContext|new\s+Audio\s*\(/.test(text), 'race-fx builds only on the attached context');
+    assert.ok(/attached\.destination/.test(text), 'and connects to the mixer input it was given');
+  });
+
+  it('only race-sfx plays the position stings (the director must not)', () => {
+    const players = [];
+    for (const url of sources(new URL('audio/', srcRoot))) {
+      const file = rel(url);
+      if (file === 'audio/event-map.js') continue; // the coverage list only
+      const code = fs.readFileSync(url, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/ .*$/gm, '');
+      if (/race\.position\.(gain|lose)/.test(code)) players.push(file);
+    }
+    assert.deepEqual(players, ['audio/race-sfx.js']);
+  });
+});

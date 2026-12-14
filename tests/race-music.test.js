@@ -4,7 +4,7 @@ import path from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { CIRCUITS } from '../src/sim/track-core.js';
-import { FINAL_LAP_LAYER, MENU_SONG, songFor, songId, songIdFor } from '../src/race-music.js';
+import { CIRCUIT_SONGS, FINAL_LAP_LAYER, MENU_SONG, SONG_BARS, songBars, songFor, songId, songIdFor } from '../src/race-music.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const music = path.join(root, 'public/music');
@@ -46,5 +46,28 @@ describe('race music', () => {
     assert.equal(layer?.kind, 'layer');
     assert.equal(layer.bpm, 150);
     assert.equal(layer.bars, 32);
+  });
+
+  it('every circuit .ogg is a whole-bar loop of SONG_BARS bars (the bar grid source), agreeing with the manifest', () => {
+    // Ogg Opus length: last page granule position minus the OpusHead pre-skip, at 48 kHz.
+    const oggSeconds = (file) => {
+      const b = fs.readFileSync(file);
+      const head = b.indexOf('OpusHead');
+      const preSkip = b.readUInt16LE(head + 10);
+      const last = b.lastIndexOf('OggS');
+      return (Number(b.readBigInt64LE(last + 6)) - preSkip) / 48000;
+    };
+    for (const song of Object.values(CIRCUIT_SONGS)) {
+      const entry = byId.get(songId(song));
+      const bars = SONG_BARS[song];
+      assert.ok(bars > 0, song);
+      assert.equal(songBars(entry.id), bars);
+      if (entry.bars) assert.equal(entry.bars, bars, `${song}: manifest bars`);
+      const len = oggSeconds(path.join(music, song + '.ogg'));
+      const nominal = (entry.beatsPerBar * 60) / entry.bpm;
+      // Whole bars within a quarter bar of the manifest tempo; all but low-gravity-pocket within 1 ms.
+      assert.ok(Math.abs(len - bars * nominal) <= 0.25 * nominal, `${song}: ${len} s is not ${bars} bars`);
+      if (song !== 'low-gravity-pocket') assert.ok(Math.abs(len - bars * nominal) < 0.001, `${song}: ${len} s`);
+    }
   });
 });

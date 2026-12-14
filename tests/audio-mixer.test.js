@@ -366,7 +366,8 @@ describe('voices', () => {
   }
 
   it('falls back to the legacy tone for a sound with no file, and never fetches it', async () => {
-    const { voices, tones, fetch } = rig();
+    // An empty asset index: no sound has a file (the real index gains files as they are generated).
+    const { voices, tones, fetch } = rig({ indexOverride: {} });
     const h = voices.play('ui.confirm', { fallbackScale: 1 });
     assert.deepEqual(tones, [['click', 1]]);
     h.stop();
@@ -397,7 +398,8 @@ describe('voices', () => {
     const sources = ctx.started.filter((n) => n.kind === 'BufferSource' && !n.loop);
     const gainNode = [...sources.at(-1).outputs][0];
     assert.ok(gainNode.outputs.has(mixer.input('music.stinger')));
-    // maxInstances 1: a second copy steals the first.
+    // maxInstances 1: a second copy (past the 25 ms repeat gap) steals the first.
+    ctx.currentTime += .05;
     const h2 = voices.play('race.results.win');
     assert.ok(h2);
     assert.ok(sources.at(-1).stopped != null, 'the older instance was stopped');

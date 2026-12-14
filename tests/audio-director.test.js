@@ -99,7 +99,7 @@ describe('music director: a quick race', () => {
     assert.deepEqual(find(out, 'filter'), { cmd: 'filter', hz: 20000, tcS: 0.12 });
     assert.deepEqual(find(out, 'fade'), { cmd: 'fade', slot: songSlot, gainDb: 0, fadeS: 0.6, at: 14 });
 
-    // race → final_lap at song position 10.0: stinger and duck now, lift and layer on bar line 10.909.
+    // race → final_lap at song position 10.0: stinger and duck now, lift and layer on bar line 10.909 (≥ .1 s ahead).
     pos[songSlot] = { pos: 10.0, rate: 1 };
     const t0 = 100;
     out = run(() => d.frame({ now: t0, countdown: 0, finalLap: true }));
@@ -110,7 +110,7 @@ describe('music director: a quick race', () => {
     assert.deepEqual(duck.levels, { music: -8 });
     assert.equal(duck.attack, 0.05);
     assert.equal(duck.hold, 4); // stg_final_lap is 4 s
-    assert.equal(duck.release, 0.4);
+    assert.equal(duck.release, 0.5); // AUDIO_SPEC §9 stinger duck
     const rate = find(out, 'rate');
     assert.equal(rate.slot, songSlot);
     assert.equal(rate.rate, 1.03);
@@ -131,7 +131,7 @@ describe('music director: a quick race', () => {
     out = run(() => d.finishLine(150));
     assert.equal(d.state, 'finish_hold');
     const gap = find(out, 'duck', { id: 'finish_gap' });
-    assert.deepEqual(gap.levels, { music: -24, ambience: -10, sfx: -10, rival: -10 });
+    assert.deepEqual(gap.levels, { music: -24, ambience: -10, sfx: -10 });
     assert.deepEqual([gap.attack, gap.hold, gap.release], [0.02, 0.15, 0.25]);
     assert.deepEqual(find(out, 'sfx'), { cmd: 'sfx', trigger: 'race.finish.cross', at: 150.15 });
     assert.deepEqual(find(out, 'fade'), { cmd: 'fade', slot: songSlot, gainDb: -10, fadeS: 0.4, at: 150 });
@@ -179,12 +179,17 @@ describe('music director: a quick race', () => {
     run(() => d.frame({ now: 1, countdown: 3 }));
     run(() => d.frame({ now: 4, countdown: 0 }));
     run(() => d.finishLine(60));
-    const out = run(() => d.result({ place: 1, mode: 'trial', record: true, flashes: ['Clock part found'] }, 61));
+    let out = run(() => d.result({ place: 1, mode: 'trial', record: true, flashes: ['Clock part found'] }, 61));
     assert.equal(d.state, 'finish_other');
-    const stingers = out.filter((c) => c.cmd === 'stinger');
-    assert.deepEqual(stingers.map((c) => c.trigger), ['race.results.other', 'race.record']);
-    // other is 4 s: record at 61.4 + 4 + .2
-    assert.ok(near(stingers[1].at, 65.6));
+    // The result stinger is close (.4 s): out at once. The record stinger and the flash are held on timers.
+    assert.deepEqual(out.filter((c) => c.cmd === 'stinger').map((c) => c.trigger), ['race.results.other']);
+    assert.equal(find(out, 'sfx', { trigger: 'ui.story.flash' }), undefined);
+    // other is 4 s: record at 61.4 + 4 + .2, emitted .25 s ahead with its exact time.
+    assert.ok(near(d.nextDue(), 65.6 - 0.25));
+    out = run(() => d.advance(65.6 - 0.25));
+    const record = find(out, 'stinger', { trigger: 'race.record' });
+    assert.ok(near(record.at, 65.6));
+    out = run(() => d.advance(65.6 + 5 - 0.25));
     const flash = find(out, 'sfx', { trigger: 'ui.story.flash' });
     assert.ok(near(flash.at, 65.6 + 5), 'flash after the record stinger (5 s)');
     assert.ok(near(d.nextDue(), 65.6 + 5 + 0.5));
@@ -274,7 +279,7 @@ describe('music director: other modes and restarts', () => {
     run(() => d.race({ songId: SONG, mode: 'race' }, 0));
     run(() => d.frame({ now: 0, countdown: 0 }));
     const out = run(() => d.frame({ now: 20, countdown: 0, finalLap: true }));
-    assert.ok(near(find(out, 'layer').at, 20.5));
+    assert.ok(near(find(out, 'layer').at, 20.1)); // §9: ≥ .1 s ahead
   });
 });
 
@@ -324,8 +329,8 @@ describe('music director: modifiers and story', () => {
     let out = run(() => d.story('c9', 5));
     assert.deepEqual(find(out, 'stinger'), { cmd: 'stinger', id: 'stg_spacetime_car', trigger: 'story.spacetime', at: 5 });
     const duck = find(out, 'duck', { id: 'story_sting' });
-    assert.deepEqual(duck.levels, { music: -6 });
-    assert.deepEqual([duck.attack, duck.hold, duck.release], [0.1, 7, 0.6]);
+    assert.deepEqual(duck.levels, { music: -8 });
+    assert.deepEqual([duck.attack, duck.hold, duck.release], [0.05, 7, 0.5]); // §9 stinger duck
     for (const c of ['c3', 'c5', 'c7']) assert.equal(find(run(() => d.story(c, 9)), 'stinger').trigger, 'story.clockpart');
     assert.equal(run(() => d.story('c1', 9)).length, 0);
     assert.equal(d.state, 'menu');

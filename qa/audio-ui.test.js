@@ -148,4 +148,22 @@ describe('volume sliders', () => {
     music.dispatchEvent(up);
     expect(up.defaultPrevented).toBe(true);
   });
+
+  it('a listener that hits a bad target or a broken core stays inside the sound code', () => {
+    const pageErrors = [];
+    const onError = (e) => pageErrors.push(e);
+    window.addEventListener('error', onError);
+    const odd = document.createElement('button');
+    odd.closest = () => { throw new Error('detached node'); };
+    $('lobby').append(odd);
+    expect(() => {
+      odd.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+      odd.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    }).not.toThrow();
+    const broken = createUiSounds({ play: () => { throw new Error('no context'); } });
+    expect(() => $('setup-race').click()).not.toThrow();
+    broken.dispose();
+    window.removeEventListener('error', onError);
+    expect(pageErrors).toEqual([]);
+  });
 });

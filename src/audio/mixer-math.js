@@ -48,17 +48,35 @@ export function duckDone(env, now) {
 
 export const DUCK_TARGETS = ['music', 'ambience', 'sfx', 'rival'];
 
-/** The deepest duck wins per target, floored at `floor` dB. envs: iterable of envelopes. */
-export function composeDucks(envs, now, floor = -30) {
-  const out = { music: 0, ambience: 0, sfx: 0, rival: 0 };
+/**
+ * The deepest duck wins per target, floored at `floor` dB. envs: iterable of envelopes.
+ * `out` (optional) is filled and returned instead of a new object, so a per-frame caller allocates nothing.
+ */
+export function composeDucks(envs, now, floor = -30, out = null) {
+  const res = out ?? { music: 0, ambience: 0, sfx: 0, rival: 0 };
+  res.music = 0; res.ambience = 0; res.sfx = 0; res.rival = 0;
   for (const env of envs) {
-    for (const k of DUCK_TARGETS) {
+    for (let i = 0; i < DUCK_TARGETS.length; i++) {
+      const k = DUCK_TARGETS[i];
       const db = duckLevelDb(env, now, k);
-      if (db < out[k]) out[k] = db;
+      if (db < res[k]) res[k] = db;
     }
   }
-  for (const k of DUCK_TARGETS) if (out[k] < floor) out[k] = floor;
-  return out;
+  for (let i = 0; i < DUCK_TARGETS.length; i++) if (res[DUCK_TARGETS[i]] < floor) res[DUCK_TARGETS[i]] = floor;
+  return res;
+}
+
+/** How far into its depth a running envelope is right now, 0..1, over the targets the next depth asks for. */
+function refreshFraction(previous, nextDepth, now) {
+  let current = 0, deepest = 0;
+  for (let i = 0; i < DUCK_TARGETS.length; i++) {
+    const k = DUCK_TARGETS[i];
+    const c = duckLevelDb(previous, now, k);
+    if (c < current) current = c;
+    const d = typeof nextDepth === 'number' ? nextDepth : nextDepth?.[k] ?? 0;
+    if (d < deepest) deepest = d;
+  }
+  return deepest < 0 ? clamp01(current / deepest) : 1;
 }
 
 /**
@@ -67,56 +85,108 @@ export function composeDucks(envs, now, floor = -30) {
  */
 export function refreshDuck(previous, next, now) {
   if (!previous || duckDone(previous, now)) return next;
-  const current = Math.min(...DUCK_TARGETS.map((k) => duckLevelDb(previous, now, k)), 0);
-  const deepest = Math.min(...DUCK_TARGETS.map((k) => (typeof next.depth === 'number' ? next.depth : next.depth?.[k] ?? 0)), 0);
-  const f = deepest < 0 ? clamp01(current / deepest) : 1;
+  const f = refreshFraction(previous, next.depth, now);
   return { ...next, start: next.start - f * (next.attack ?? 0) };
+}
+
+/**
+ * refreshDuck without allocating: rewrites `env` (a running or finished envelope that owns its `depth`
+ * object) for a new trigger at `now`. depths: {music?, ambience?, sfx?, rival?} in dB.
+ */
+export function retriggerDuck(env, depths, attack, hold, release, now) {
+  const f = duckDone(env, now) ? 0 : refreshFraction(env, depths, now);
+  env.attack = attack; env.hold = hold; env.release = release;
+  env.start = now - f * attack;
+  if (!env.depth || typeof env.depth !== 'object') env.depth = { music: 0, ambience: 0, sfx: 0, rival: 0 };
+  for (let i = 0; i < DUCK_TARGETS.length; i++) {
+    const k = DUCK_TARGETS[i];
+    const d = depths?.[k];
+    env.depth[k] = Number.isFinite(d) && d < 0 ? d : 0;
+  }
+  return env;
+}
+
+/**
+ * Let a running envelope go now: it moves straight to its release from the depth it has reached
+ * (no jump to full depth mid-attack, no jump back up), then ends.
+ */
+export function releaseDuck(env, now) {
+  if (!env || duckDone(env, now)) return env;
+  const a = duckAmount(env, now);
+  const release = Math.max(0, env.release ?? 0);
+  env.hold = 0;
+  // In release, amount = 1 − (t − start − attack) / release; solve for start with amount a.
+  env.start = now - (env.attack ?? 0) - (1 - a) * release;
+  return env;
+}
+
+/**
+ * True when voice `a` should be stolen before voice `b` (AUDIO_SPEC §9: lowest priority, then oldest).
+ */
+export function stealsBefore(a, b) {
+  if (a.priority !== b.priority) return a.priority < b.priority;
+  return a.startedAt < b.startedAt;
+}
+
+const stealable = (v, req, victims, n) => {
+  if (v.loop || v.priority > req.priority) return false;
+  for (let i = 0; i < n; i++) if (victims[i] === v) return false;
+  return true;
+};
+
+function decision(out, action, victims) {
+  if (out) { out.action = action; out.victim = action === 'steal' ? victims[0] : null; return out; }
+  return action === 'steal' ? { action, victim: victims[0], victims } : { action };
 }
 
 /**
  * Voice allocation (§7). active: [{id, bus, priority, startedAt, loop?}], req: {id, bus, priority,
  * maxInstances}, caps: {bus:{path:n}, global:n}. Loops are never stolen and never counted.
+ * A voice is never stolen for a request of lower priority; among the rest, stealsBefore() picks.
  * → {action:'start'} | {action:'steal', victim, victims} | {action:'drop'}
+ * `out` (optional, {action, victim, victims:[]}) is filled and returned instead, so a caller can
+ * decide every voice without allocating.
  */
-export function decideVoice(active, req, caps = {}) {
-  const pool = active.filter((v) => !v.loop);
-  const victims = [];
-  const live = () => pool.filter((v) => !victims.includes(v));
-  const pick = (list) => {
-    let best = null;
-    for (const v of list) {
-      if (v.priority > req.priority) continue;
-      if (!best || v.priority < best.priority || (v.priority === best.priority && v.startedAt < best.startedAt)) best = v;
-    }
-    return best;
-  };
-  const oldest = (list) => list.reduce((a, v) => (!a || v.startedAt < a.startedAt ? v : a), null);
+export function decideVoice(active, req, caps = {}, out = null) {
+  const victims = out ? out.victims : [];
+  victims.length = 0;
+  let nv = 0;
 
+  // 1. The sound's own instance limit: steal its weakest instance the request outranks or equals.
   const max = req.maxInstances ?? Infinity;
-  const same = live().filter((v) => v.id === req.id);
-  if (same.length >= max) {
-    const v = oldest(same);
-    if (!v || v.priority > req.priority) return { action: 'drop' };
-    victims.push(v);
+  let same = 0, best = null;
+  for (let i = 0; i < active.length; i++) {
+    const v = active[i];
+    if (v.loop || v.id !== req.id) continue;
+    same++;
+    if (stealable(v, req, victims, nv) && (!best || stealsBefore(v, best))) best = v;
   }
-  const busCap = caps.bus?.[req.bus];
-  if (busCap != null) {
-    const onBus = live().filter((v) => v.bus === req.bus);
-    if (onBus.length >= busCap) {
-      const v = pick(onBus);
-      if (!v) return { action: 'drop' };
-      victims.push(v);
+  if (same >= max) {
+    if (!best) return decision(out, 'drop', victims);
+    victims[nv++] = best;
+  }
+
+  // 2. The bus cap, then 3. the global cap: the same rule over every voice not already chosen.
+  for (let pass = 0; pass < 2; pass++) {
+    const cap = pass === 0 ? caps.bus?.[req.bus] : caps.global;
+    if (cap == null) continue;
+    let count = 0;
+    best = null;
+    for (let i = 0; i < active.length; i++) {
+      const v = active[i];
+      if (v.loop || (pass === 0 && v.bus !== req.bus)) continue;
+      let chosen = false;
+      for (let j = 0; j < nv; j++) if (victims[j] === v) { chosen = true; break; }
+      if (chosen) continue;
+      count++;
+      if (stealable(v, req, victims, nv) && (!best || stealsBefore(v, best))) best = v;
+    }
+    if (count >= cap) {
+      if (!best) return decision(out, 'drop', victims);
+      victims[nv++] = best;
     }
   }
-  if (caps.global != null) {
-    const all = live();
-    if (all.length >= caps.global) {
-      const v = pick(all);
-      if (!v) return { action: 'drop' };
-      victims.push(v);
-    }
-  }
-  return victims.length ? { action: 'steal', victim: victims[0], victims } : { action: 'start' };
+  return decision(out, nv ? 'steal' : 'start', victims);
 }
 
 const IMPACT_RE = /^(kart\.wall\.|kart\.bonk\.|kart\.air\.land\.|kart\.splash$|kart\.air\.hop$)|^item\..*\.bounce$|\.smash$/;
@@ -133,40 +203,53 @@ export function jitterKind(entry, trigger = '') {
 
 const PITCH = { impact: .06, ui: .01, default: .03 };
 const GAIN = { ui: .5, default: 1.5, impact: 1.5 };
+const STILL = { loop: true, music: true, countdown: true };
 
 export function createVariation(rng = Math.random) {
-  const bags = new Map();
-  const last = new Map();
-  /** 1-based variant out of n (or out of the `allowed` 1-based list); a shuffle-bag that never repeats back to back. */
+  const state = new Map();   // id → { pool, bag, last }
+
+  /**
+   * 1-based variant out of n (or out of the `allowed` 1-based list, e.g. the variants loaded so far):
+   * a shuffle-bag per id that never plays the same variant twice in a row. Allocates nothing once the
+   * id's pool is known (the bag is refilled in place).
+   */
   function variant(id, n, allowed = null) {
-    const pool = allowed ?? Array.from({ length: Math.max(1, n | 0) }, (_, i) => i + 1);
-    if (pool.length <= 1) { last.set(id, pool[0] ?? 1); return pool[0] ?? 1; }
-    const key = id + '|' + pool.join(',');
-    let bag = bags.get(key);
-    if (!bag || !bag.length) {
-      bag = pool.slice();
-      for (let i = bag.length - 1; i > 0; i--) {
+    let s = state.get(id);
+    if (!s) { s = { pool: [], bag: [], last: 0 }; state.set(id, s); }
+    const len = allowed ? allowed.length : Math.max(1, n | 0);
+    let same = s.pool.length === len;
+    for (let i = 0; same && i < len; i++) same = s.pool[i] === (allowed ? allowed[i] : i + 1);
+    if (!same) {
+      s.pool.length = len;
+      for (let i = 0; i < len; i++) s.pool[i] = allowed ? allowed[i] : i + 1;
+      s.bag.length = 0;
+    }
+    if (len <= 1) { s.last = s.pool[0] ?? 1; return s.last; }
+    const bag = s.bag;
+    if (!bag.length) {
+      for (let i = 0; i < len; i++) bag[i] = s.pool[i];
+      for (let i = len - 1; i > 0; i--) {
         const j = Math.floor(rng() * (i + 1));
-        [bag[i], bag[j]] = [bag[j], bag[i]];
+        const tmp = bag[i]; bag[i] = bag[j]; bag[j] = tmp;
       }
       // The bag is drawn from its end: keep the last sound played from coming straight back.
-      if (bag[bag.length - 1] === last.get(id)) [bag[0], bag[bag.length - 1]] = [bag[bag.length - 1], bag[0]];
-      bags.set(key, bag);
+      if (bag[len - 1] === s.last) { bag[len - 1] = bag[0]; bag[0] = s.last; }
     }
-    const v = bag.pop();
-    last.set(id, v);
-    return v;
+    s.last = bag.pop();
+    return s.last;
   }
+  /** Playback rate: 1 ± the manifest's pitchJitter, else the §8 default for the kind. */
   function rate(entry, kind = 'default') {
-    if (kind === 'loop' || kind === 'music' || kind === 'countdown') return 1;
+    if (STILL[kind]) return 1;
     const j = typeof entry?.pitchJitter === 'number' ? entry.pitchJitter : PITCH[kind] ?? PITCH.default;
     return j > 0 ? 1 + (rng() * 2 - 1) * j : 1;
   }
+  /** Gain in dB: the manifest's gainDb ± its gainJitter (dB), else the §8 default for the kind. */
   function gainDb(entry, kind = 'default') {
     const base = entry?.gainDb ?? 0;
-    if (kind === 'loop' || kind === 'music' || kind === 'countdown') return base;
-    const g = GAIN[kind] ?? GAIN.default;
-    return base + (rng() * 2 - 1) * g;
+    if (STILL[kind]) return base;
+    const g = typeof entry?.gainJitter === 'number' ? entry.gainJitter : GAIN[kind] ?? GAIN.default;
+    return g > 0 ? base + (rng() * 2 - 1) * g : base;
   }
   return { variant, rate, gainDb };
 }

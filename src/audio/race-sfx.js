@@ -8,6 +8,13 @@
 // Read-only: nothing here writes to a sim object, uses the sim RNG or samples per tick. Diffs
 // read latched signals once per frame (QA §4e); online they must hold for two ticks
 // (event-gate confirmDiff), and drained events go through the gate (cancel / late / once).
+//
+// Per frame this allocates nothing: positions are written into scratch vectors (core.play and
+// core.loop read `at` when called and keep no reference), the loops' option objects are only
+// built when a loop starts, and the nearest-object scans fill fixed slots.
+//
+// Position stings: race.position.gain / .lose are played here, once per held change, and only
+// here (the music director never plays them).
 
 import { createTrackSample } from '../sim/track-core.js';
 import { lapOf } from '../sim/sky.js';
@@ -22,6 +29,13 @@ const IMPACT_TRIGGERS = new Set([
 ]);
 const IMPACT_DUCK = { music: -4, ambience: -3 };
 const IMPACT_ENV = { attack: 0.03, hold: 0.15, release: 0.3 };
+const INCOMING_DUCK = { music: -3, ambience: -3 };
+// Music dips briefly under the place-change sting so it reads (music.js never plays it).
+const POSITION_DUCK = { music: -3 };
+const POSITION_ENV = { attack: 0.03, hold: 0.3, release: 0.3 };
+const INCOMING_ENV = { attack: 0.05, hold: 0.2, release: 0.3 };
+const NO_BOOST = Object.freeze({});
+const RADIO_OPTS = Object.freeze({ local: true, busPath: 'voice' });
 
 /** Live item objects that carry a spatial loop (P2), and their triggers. */
 const OBJECT_LOOPS = Object.freeze({
@@ -37,6 +51,12 @@ const OBJECT_LOOP_MAX = 3;
 const SKY_OBSTACLE_RANGE = 80;
 const SKY_OBSTACLE_MAX = 2;
 const PUCK_ARM_S = 0.45;
+// A rival's bump within this time and distance of the local kart's own is the same contact: the
+// local thud already covers it (two samples of one hit flam).
+const SAME_CONTACT_S = 0.12;
+const SAME_CONTACT_M = 6;
+
+const vec = () => ({ x: 0, y: 0, z: 0 });
 
 export function createRaceSfx(core) {
   const gate = createEventGate();
@@ -49,11 +69,19 @@ export function createRaceSfx(core) {
   let explainedAt = -Infinity; // last time a boost grant was explained (no pad sound then)
   let itemUseAt = -Infinity;
   const loops = new Map(); // key → LoopHandle
-  const objectSeen = new Map(); // object id → { at, armed }
+  const objectSeen = new Map(); // object id → { at, armed, type, key }
+  const alive = new Set(); // object ids alive this frame (cleared every frame)
   let objectScanAt = -Infinity;
   let skyScanAt = -Infinity;
-  let objectChosen = [];
-  let skyChosen = [];
+  // Nearest live objects / sky obstacles: fixed slots filled by the scans, read every frame.
+  const objectChosen = slots(OBJECT_LOOP_MAX);
+  const objectNear = slots(OBJECT_LOOP_MAX);
+  const skyChosen = slots(SKY_OBSTACLE_MAX);
+  const skyNear = slots(SKY_OBSTACLE_MAX);
+  // Scratch positions (see the header): one per role, so a nested call never overwrites a live one.
+  const pKart = vec(), pRoad = vec(), pMe = vec(), pEar = vec();
+  const sky = { track: null, lane: null, layout: null, laneS: 0, lap: 0 };
+  let localBumpAt = -Infinity;
 
   // --- core access ---------------------------------------------------------------------------
 
@@ -83,7 +111,10 @@ export function createRaceSfx(core) {
     if (!gate.rateLimit((entry?.id ?? trigger) + ':' + seatKey, t, opts.cooldownMs ?? cooldownMs(trigger))) return null;
     let handle = null;
     try {
-      handle = core?.play?.(trigger, { ...voiceOpts(entry, opts), fallbackScale: opts.fallbackScale, event: ev ?? undefined }) ?? null;
+      const vo = voiceOpts(entry, opts);
+      vo.fallbackScale = opts.fallbackScale;
+      vo.event = ev ?? undefined;
+      handle = core?.play?.(trigger, vo) ?? null;
     } catch {
       handle = null;
     }
@@ -102,7 +133,7 @@ export function createRaceSfx(core) {
     const own = placed && opts.local;
     return {
       seat: opts.seat, local: !!opts.local && !placed, at: opts.at ?? null, preset: placed ? opts.preset ?? 'item' : undefined,
-      busPath: own && entry ? busPathOf(entry, true) : undefined,
+      busPath: opts.busPath ?? (own && entry ? busPathOf(entry, true) : undefined),
       priority: opts.priority ?? (own && entry ? entry.priority : undefined),
       gainDb: opts.gainDb ?? 0, rate: opts.rate,
     };
@@ -112,22 +143,20 @@ export function createRaceSfx(core) {
     try { core?.mixer?.duck?.(id, amounts, env); } catch { /* no mixer yet */ }
   }
 
-  function loopOn(key, trigger, opts, apply) {
-    let h = loops.get(key);
-    if (!h) {
-      if (!resolves(trigger)) return null;
-      try {
-        h = core?.loop?.(trigger, voiceOpts(entryOf(trigger), { ...opts, local: opts.local !== false })) ?? null;
-      } catch {
-        h = null;
-      }
-      if (!h) return null;
-      loops.set(key, h);
-      return h;
+  /**
+   * Starts the loop `key` (call only when loops.get(key) is empty, so its options object is built
+   * once, not every frame). Returns the handle or null.
+   */
+  function loopStart(key, trigger, opts) {
+    if (!resolves(trigger)) return null;
+    let h = null;
+    try {
+      opts.local = opts.local !== false;
+      h = core?.loop?.(trigger, voiceOpts(entryOf(trigger), opts)) ?? null;
+    } catch {
+      h = null;
     }
-    if (apply) {
-      try { apply(h); } catch { /* ignore */ }
-    }
+    if (h) loops.set(key, h);
     return h;
   }
 
@@ -138,26 +167,36 @@ export function createRaceSfx(core) {
     try { h.stop?.(fadeS); } catch { /* ignore */ }
   }
 
-  function stopLoops(prefix = '') {
-    for (const key of [...loops.keys()]) if (key.startsWith(prefix)) loopOff(key);
+  // Deleting the current entry while iterating a Map is safe.
+  function stopLoops(prefix = '', fadeS = 0.15) {
+    for (const key of loops.keys()) if (key.startsWith(prefix)) loopOff(key, fadeS);
+  }
+
+  function setPos(h, at) {
+    try { h.setPosition?.(at.x, at.y, at.z); } catch { /* ignore */ }
   }
 
   // --- positions ---------------------------------------------------------------------------
 
-  function kartAt(frame, seat) {
+  function kartAt(frame, seat, out = pKart) {
     const p = frame?.models?.[seat]?.position;
-    if (p) return { x: p.x, y: p.y + 0.6, z: p.z };
+    if (p) {
+      out.x = p.x; out.y = p.y + 0.6; out.z = p.z;
+      return out;
+    }
     const a = actorAt(frame, seat);
-    return a ? roadAt(frame, a.kart.s, a.kart.x, (a.kart.y || 0) + 0.9) : null;
+    return a ? roadAt(frame, a.kart.s, a.kart.x, (a.kart.y || 0) + 0.9, out) : null;
   }
 
-  function roadAt(frame, s, x, height = 1) {
+  function roadAt(frame, s, x, height = 1, out = pRoad) {
     const track = frame?.track ?? setup?.track;
     if (!track || !Number.isFinite(s)) return null;
     try {
       const f = track.sampleInto ? track.sampleInto(s, x || 0, scratch) : track.sample?.(s, x || 0);
       const p = f?.position;
-      return p ? { x: p.x, y: p.y + (height || 0), z: p.z } : null;
+      if (!p) return null;
+      out.x = p.x; out.y = p.y + (height || 0); out.z = p.z;
+      return out;
     } catch {
       return null;
     }
@@ -169,7 +208,7 @@ export function createRaceSfx(core) {
       const d = core?.spatial?.distanceTo?.(at.x, at.y, at.z);
       if (Number.isFinite(d)) return d;
     } catch { /* fall through */ }
-    const c = frame?.camera?.position ?? kartAt(frame, frame?.localSeat ?? 0);
+    const c = frame?.camera?.position ?? kartAt(frame, frame?.localSeat ?? 0, pEar);
     return c ? Math.hypot(at.x - c.x, at.y - c.y, at.z - c.z) : Infinity;
   }
 
@@ -189,6 +228,10 @@ export function createRaceSfx(core) {
     const t = nowS(frame);
     const localSeat = frame?.localSeat ?? setup?.runner?.localSeat ?? 0;
     gate.scan(list);
+    for (let i = 0; i < list.length; i++) {
+      const ev = list[i];
+      if (ev?.type === 'bump' && (ev.seat == null || ev.seat === localSeat) && gate.accept(ev, frame?.tick)) localBumpAt = t;
+    }
     for (let i = 0; i < list.length; i++) {
       const ev = list[i];
       try {
@@ -217,7 +260,8 @@ export function createRaceSfx(core) {
       if (route.at === 'kart') at = kartAt(frame, seat);
       else if (route.at === 'cue') at = cueAt(frame, ev.cue, seat);
       const range = route.kind === 'bump' ? RIVAL_BUMP_RANGE : RIVAL_EVENT_RANGE;
-      if (!at || distance(frame, at) > range) {
+      const d = at ? distance(frame, at) : Infinity;
+      if (d > range || (route.kind === 'bump' && t - localBumpAt <= SAME_CONTACT_S && sameContact(frame, at, localSeat))) {
         gate.remember(ev, null, t);
         return;
       }
@@ -234,7 +278,14 @@ export function createRaceSfx(core) {
     const handle = play(route.trigger, opts, ev, t);
     for (const layer of route.layers ?? []) play(layer, opts, ev, t);
     if (route.kind === 'cue' && route.local && route.phase === 'hit' && STUN_HITS.has(route.type)) duck('impact', IMPACT_DUCK, IMPACT_ENV);
+    if (handle && route.kind === 'tone') duck('countdown');   // mixer DUCKS table: music −3 dB under each beep and GO
     if (!handle) gate.remember(ev, null, t);
+  }
+
+  // The rival is touching the local kart (its bump is the other half of the local one).
+  function sameContact(frame, at, localSeat) {
+    const me = kartAt(frame, localSeat, pMe);
+    return !!me && Math.hypot(at.x - me.x, at.y - me.y, at.z - me.z) <= SAME_CONTACT_M;
   }
 
   function placedPhase(phase) {
@@ -251,11 +302,11 @@ export function createRaceSfx(core) {
   function resetMemo() {
     memo = null;
     gate.resetDiffs();
-    explainedAt = itemUseAt = -Infinity;
+    explainedAt = itemUseAt = localBumpAt = -Infinity;
     stopLoops();
     objectSeen.clear();
-    objectChosen = [];
-    skyChosen = [];
+    clearSlots(objectChosen);
+    clearSlots(skyChosen);
     objectScanAt = skyScanAt = -Infinity;
   }
 
@@ -265,7 +316,7 @@ export function createRaceSfx(core) {
       ack: Object.create(null),
       position: null, positionSince: 0, positionShown: null, positionStungAt: -Infinity,
       lap: frame.view?.lap ?? null, splitAt: frame.view?.split?.at ?? null,
-      ice: Infinity, wet: Infinity, radio: frame.radio || '', crossings: new Set(),
+      ice: Infinity, wet: Infinity, radio: frame.radio || '', crossings: new Map(),
       touchdownAt: -Infinity, levels: Object.create(null), pending: Object.create(null),
     };
   }
@@ -315,7 +366,7 @@ export function createRaceSfx(core) {
     memo.elapsed = frame.elapsed ?? 0;
     if (!local || !local.kart) return;
     const k = local.kart;
-    const b = local.boost ?? {};
+    const b = local.boost ?? NO_BOOST;
     const racing = !(frame.countdown > 0);
 
     try { notices(frame, local, k, t); } catch { /* guarded */ }
@@ -436,20 +487,27 @@ export function createRaceSfx(core) {
     if (inc) loopOff('state:incoming', 0.2);
     const kind = memo.ack.incoming;
     if (kind) {
-      loopOn('state:incoming', 'item.incoming.' + kind, { local: true, rate: kind === 'cursor' ? 0.85 : 1 });
-      duck('incoming', { music: -3, ambience: -3 }, { attack: 0.05, hold: 0.2, release: 0.3 });
+      if (!loops.has('state:incoming')) {
+        loopStart('state:incoming', kind === 'cursor' ? 'item.incoming.cursor' : 'item.incoming.rocket',
+          { local: true, rate: kind === 'cursor' ? 0.85 : 1 });
+      }
+      duck('incoming', INCOMING_DUCK, INCOMING_ENV);
     }
 
     // Shield: loop while up, pop when it goes.
     const shield = change(frame, 'shield', (a.shield || 0) > 0);
-    if (memo.ack.shield) loopOn('state:shield', 'item.shield.loop', { local: true, gainDb: -3 });
-    else loopOff('state:shield', 0.1);
+    if (memo.ack.shield) {
+      if (!loops.has('state:shield')) loopStart('state:shield', 'item.shield.loop', { local: true, gainDb: -3 });
+    } else loopOff('state:shield', 0.1);
     if (shield && !shield.to) play('item.shield.pop', { local: true }, null, t);
 
     // Slipstream hum, gain by draft.
     const draft = a.draft || 0;
     if (draft > 0.2 && !a.kart.flying) {
-      loopOn('state:draft', 'kart.slipstream.loop', { local: true, gainDb: -12 + 12 * draft }, (h) => h.setGain?.(-12 + 12 * draft, 0.08));
+      const h = loops.get('state:draft');
+      if (h) {
+        try { h.setGain?.(-12 + 12 * draft, 0.08); } catch { /* ignore */ }
+      } else loopStart('state:draft', 'kart.slipstream.loop', { local: true, gainDb: -12 + 12 * draft });
     } else loopOff('state:draft', 0.25);
   }
 
@@ -462,6 +520,7 @@ export function createRaceSfx(core) {
       memo.touchdownAt = t;
       play('sky.touchdown', { local: true }, null, t);
       stopLoops('sky:');
+      clearSlots(skyChosen);
       loopOff('state:carve');
     }
     if (!k.flying) {
@@ -485,21 +544,29 @@ export function createRaceSfx(core) {
     if (roll && roll.to) play('sky.roll', { local: true }, null, t);
     const scrape = change(frame, 'skyScrape', (k.skyScrape || 0) > 0.2);
     if (scrape && scrape.to) play('sky.scrape', { local: true }, null, t);
-    if (k.skyCarve) loopOn('state:carve', 'sky.carve', { local: true, gainDb: -6 });
-    else loopOff('state:carve', 0.2);
+    if (k.skyCarve) {
+      if (!loops.has('state:carve')) loopStart('state:carve', 'sky.carve', { local: true, gainDb: -6 });
+    } else loopOff('state:carve', 0.2);
 
     crossings(frame, k, t);
     skyObstacles(frame, k, t);
   }
 
+  /** The lap's sky layout under the kart, in the reused `sky` record, or null. */
   function skyLayout(frame, k) {
     const track = frame.track ?? setup?.track;
     const lane = track?.sky?.lanes?.[k.skyLane];
     if (!lane || !track.length) return null;
-    const layout = lane.layouts?.[lapOf(k.s, track.length) - 1];
+    const lap = lapOf(k.s, track.length);
+    const layout = lane.layouts?.[lap - 1];
     if (!layout) return null;
-    return { track, lane, layout, laneS: k.s - Math.floor(k.s / track.length) * track.length, lap: lapOf(k.s, track.length) };
+    sky.track = track; sky.lane = lane; sky.layout = layout; sky.lap = lap;
+    sky.laneS = k.s - Math.floor(k.s / track.length) * track.length;
+    return sky;
   }
+
+  // Numeric key of an obstacle of a lane's lap layout (no string per frame).
+  const obstacleNum = (lane, lap, i) => ((lane + 1) * 1000 + lap) * 10000 + i;
 
   function crossings(frame, k, t) {
     const sky = skyLayout(frame, k);
@@ -508,14 +575,15 @@ export function createRaceSfx(core) {
     for (let i = 0; i < obstacles.length; i++) {
       const ob = obstacles[i];
       if (ob.type !== 'crossing' || sky.laneS < ob.warn || sky.laneS > ob.s + (ob.depth || 0)) continue;
-      const key = k.skyLane + ':' + sky.lap + ':' + i;
-      if (!memo.crossings.has(key + ':warn')) {
-        memo.crossings.add(key + ':warn');
+      const key = obstacleNum(k.skyLane, sky.lap, i);
+      const done = memo.crossings.get(key) ?? 0; // bit 1: warned, bit 2: flew by
+      if (!(done & 1)) {
+        memo.crossings.set(key, done | 1);
         play('sky.crossing.warn', { local: true }, null, t);
       }
-      if (!memo.crossings.has(key + ':flyby') && sky.laneS >= ob.s - 30) {
-        memo.crossings.add(key + ':flyby');
-        const me = kartAt(frame, frame.localSeat);
+      if (!(done & 2) && sky.laneS >= ob.s - 30) {
+        memo.crossings.set(key, (memo.crossings.get(key) ?? 0) | 2);
+        const me = kartAt(frame, frame.localSeat, pMe);
         const at = roadAt(frame, ob.s + (ob.depth || 0) / 2, 0, 0);
         if (at && me) at.y = me.y + 4;
         play('sky.crossing.' + ob.variant, { local: true, at, preset: 'flyby' }, null, t);
@@ -528,26 +596,37 @@ export function createRaceSfx(core) {
     if (t - skyScanAt >= 0.15) {
       skyScanAt = t;
       const sky = skyLayout(frame, k);
-      const near = [];
+      clearSlots(skyNear);
       const obstacles = sky?.layout.obstacles ?? [];
       for (let i = 0; i < obstacles.length; i++) {
         const ob = obstacles[i];
-        const trigger = SKY_OBSTACLE_LOOPS[ob.type];
-        if (!trigger) continue;
+        if (!SKY_OBSTACLE_LOOPS[ob.type]) continue;
         const d = Math.abs(ob.s - sky.laneS);
-        if (d <= SKY_OBSTACLE_RANGE) near.push({ key: 'sky:' + k.skyLane + ':' + sky.lap + ':' + i, trigger, ob, d });
+        if (d <= SKY_OBSTACLE_RANGE) offer(skyNear, ob, d, obstacleNum(k.skyLane, sky.lap, i));
       }
-      near.sort((x, y) => x.d - y.d);
-      skyChosen = near.slice(0, SKY_OBSTACLE_MAX);
-      const keep = new Set(skyChosen.map((n) => n.key));
-      for (const key of [...loops.keys()]) if (key.startsWith('sky:') && !keep.has(key)) loopOff(key, 0.3);
+      // Keep the key strings of obstacles that stay chosen; make one only for a newly chosen one.
+      for (let j = 0; j < skyNear.length; j++) {
+        const n = skyNear[j];
+        if (!n.item) continue;
+        const same = findSlot(skyChosen, n.num);
+        n.key = same ? same.key : 'sky:' + n.num;
+      }
+      for (let j = 0; j < skyChosen.length; j++) {
+        const c = skyChosen[j];
+        if (c.item && !findSlot(skyNear, c.num)) loopOff(c.key, 0.3);
+      }
+      copySlots(skyNear, skyChosen);
     }
-    const me = kartAt(frame, frame.localSeat);
-    for (const n of skyChosen) {
-      const at = roadAt(frame, n.ob.s, n.ob.x || 0, 0);
+    const me = kartAt(frame, frame.localSeat, pMe);
+    for (let j = 0; j < skyChosen.length; j++) {
+      const n = skyChosen[j];
+      if (!n.item) continue;
+      const at = roadAt(frame, n.item.s, n.item.x || 0, 0);
       if (!at) continue;
       if (me) at.y = me.y;
-      loopOn(n.key, n.trigger, { local: true, at, preset: 'world' }, (h) => h.setPosition?.(at.x, at.y, at.z));
+      const h = loops.get(n.key);
+      if (h) setPos(h, at);
+      else loopStart(n.key, SKY_OBSTACLE_LOOPS[n.item.type], { local: true, at, preset: 'world' });
     }
   }
 
@@ -557,7 +636,7 @@ export function createRaceSfx(core) {
     // Lap chime (the director plays race.lap.final on the final lap).
     if (memo.lap != null && view.lap > memo.lap) {
       const finalLap = frame.finalLap ?? (frame.mode !== 'test' && view.laps > 1 && view.lap === view.laps);
-      if (!finalLap) play('race.lap', { local: true }, null, t);
+      if (!finalLap && play('race.lap', { local: true }, null, t)) duck('lap_sting');
     }
     memo.lap = view.lap;
     // Sector split: ahead when at or under the best for that sector this session.
@@ -586,6 +665,7 @@ export function createRaceSfx(core) {
         memo.positionShown = memo.position;
         memo.positionStungAt = t;
         play(gain ? 'race.position.gain' : 'race.position.lose', { local: true, gainDb: frame.battleSeat >= 0 ? 2 : 0 }, null, t);
+        duck('position', POSITION_DUCK, POSITION_ENV);
       }
     }
   }
@@ -604,15 +684,17 @@ export function createRaceSfx(core) {
     memo.wet = wet;
   }
 
+  // Team radio lines are voice (AUDIO_SPEC §3): the squelches go on the voice bus and the music
+  // takes the mixer's 'voice' duck (−6 dB) while a line is up.
   function radio(frame, t) {
     const text = frame.radio || '';
     const prev = memo.radio;
     memo.radio = text;
-    if (text) duck('radio', { music: -3 }, { attack: 0.1, hold: 0.2, release: 0.4 });
+    if (text) duck('voice');
     if (text === prev) return;
-    if (!prev) play('ui.radio.open', { local: true }, null, t);
-    else if (!text) play('ui.radio.close', { local: true }, null, t);
-    else play('ui.radio.line', { local: true }, null, t);
+    if (!prev) play('ui.radio.open', RADIO_OPTS, null, t);
+    else if (!text) play('ui.radio.close', RADIO_OPTS, null, t);
+    else play('ui.radio.line', RADIO_OPTS, null, t);
   }
 
   // P2: spatial loops on live item objects near the listener, the puck arming click and the
@@ -620,14 +702,14 @@ export function createRaceSfx(core) {
   function objectLoops(frame, t) {
     const objects = setup?.runner?.world?.play?.objects;
     if (!Array.isArray(objects)) return;
-    const alive = new Set();
+    alive.clear();
     for (let i = 0; i < objects.length; i++) {
       const o = objects[i];
       if (!o || o.life <= 0) continue;
       alive.add(o.id);
       let seen = objectSeen.get(o.id);
       if (!seen) {
-        objectSeen.set(o.id, (seen = { at: t, armed: false, type: o.type }));
+        objectSeen.set(o.id, (seen = { at: t, armed: false, type: o.type, key: 'obj:' + o.id }));
         if (o.type === 'cable') {
           const at = roadAt(frame, o.s, o.x, o.height ?? 2);
           const local = o.owner?.id === frame.localSeat;
@@ -642,32 +724,41 @@ export function createRaceSfx(core) {
         if (at && distance(frame, at) <= OBJECT_LOOP_RANGE) play('item.puck.arm', { local: true, at }, null, t);
       }
     }
-    for (const id of [...objectSeen.keys()]) if (!alive.has(id)) objectSeen.delete(id);
+    for (const id of objectSeen.keys()) if (!alive.has(id)) objectSeen.delete(id);
 
     if (t - objectScanAt >= 0.1) {
       objectScanAt = t;
-      const near = [];
+      clearSlots(objectNear);
       for (let i = 0; i < objects.length; i++) {
         const o = objects[i];
-        const trigger = o && o.life > 0 ? OBJECT_LOOPS[o.type] : null;
-        if (!trigger) continue;
-        const at = roadAt(frame, o.s, o.x, o.height ?? 1);
-        const d = distance(frame, at);
-        if (d <= OBJECT_LOOP_RANGE) near.push({ o, trigger, d });
+        if (!o || !(o.life > 0) || !OBJECT_LOOPS[o.type]) continue;
+        const d = distance(frame, roadAt(frame, o.s, o.x, o.height ?? 1));
+        if (d <= OBJECT_LOOP_RANGE) offer(objectNear, o, d, o.id);
       }
-      near.sort((x, y) => x.d - y.d);
-      objectChosen = near.slice(0, OBJECT_LOOP_MAX).map((n) => n.o);
-      const keep = new Set(objectChosen.map((o) => 'obj:' + o.id));
-      for (const key of [...loops.keys()]) if (key.startsWith('obj:') && !keep.has(key)) loopOff(key, 0.15);
+      for (let j = 0; j < objectChosen.length; j++) {
+        const c = objectChosen[j];
+        if (c.item && !findSlot(objectNear, c.num)) loopOff(c.key, 0.15);
+      }
+      for (let j = 0; j < objectNear.length; j++) {
+        const n = objectNear[j];
+        if (n.item) n.key = objectSeen.get(n.num)?.key ?? 'obj:' + n.num;
+      }
+      copySlots(objectNear, objectChosen);
     }
-    for (const o of objectChosen) {
+    for (let j = 0; j < objectChosen.length; j++) {
+      const n = objectChosen[j];
+      const o = n.item;
+      if (!o) continue;
       if (!alive.has(o.id)) {
-        loopOff('obj:' + o.id, 0.15);
+        loopOff(n.key, 0.15);
+        n.item = null;
         continue;
       }
       const at = roadAt(frame, o.s, o.x, o.height ?? 1);
       if (!at) continue;
-      loopOn('obj:' + o.id, OBJECT_LOOPS[o.type], { local: true, at, preset: 'item', gainDb: -4 }, (h) => h.setPosition?.(at.x, at.y, at.z));
+      const h = loops.get(n.key);
+      if (h) setPos(h, at);
+      else loopStart(n.key, OBJECT_LOOPS[o.type], { local: true, at, preset: 'item', gainDb: -4 });
     }
   }
 
@@ -700,4 +791,40 @@ export function createRaceSfx(core) {
       return { loops: [...loops.keys()], countOrder };
     },
   };
+}
+
+// --- nearest-K slots (no allocation after creation) -----------------------------------------------
+
+/** `n` reusable slots: { item, num, d, key }. An empty slot has item null. */
+function slots(n) {
+  const out = [];
+  for (let i = 0; i < n; i++) out.push({ item: null, num: 0, d: Infinity, key: '' });
+  return out;
+}
+
+function clearSlots(list) {
+  for (let i = 0; i < list.length; i++) { list[i].item = null; list[i].d = Infinity; }
+}
+
+/** Keeps the nearest `list.length` items, nearest first (insertion into the fixed slots). */
+function offer(list, item, d, num) {
+  let i = list.length - 1;
+  if (list[i].item && list[i].d <= d) return;
+  while (i > 0 && (!list[i - 1].item || list[i - 1].d > d)) {
+    const prev = list[i - 1];
+    list[i].item = prev.item; list[i].d = prev.d; list[i].num = prev.num; list[i].key = prev.key;
+    i--;
+  }
+  list[i].item = item; list[i].d = d; list[i].num = num; list[i].key = '';
+}
+
+function findSlot(list, num) {
+  for (let i = 0; i < list.length; i++) if (list[i].item && list[i].num === num) return list[i];
+  return null;
+}
+
+function copySlots(from, to) {
+  for (let i = 0; i < from.length; i++) {
+    to[i].item = from[i].item; to[i].d = from[i].d; to[i].num = from[i].num; to[i].key = from[i].key;
+  }
 }

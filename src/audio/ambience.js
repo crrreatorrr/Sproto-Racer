@@ -2,8 +2,10 @@
 // district, cross-faded on district change; Ceiba Run: the Orchid Falls tunnel), the grandstand crowd on 01–03,
 // a few spatial emitters, and the flight filter. Beds fade in when the race starts and fade out on leaving.
 //
-// Missing files are normal: a loop with no file is silent and lights up when its file is indexed. Runtime only;
-// reads the race through the frame and never writes sim objects.
+// Missing files are normal: nothing is started for a trigger without an indexed file, and a bed change to a
+// place whose bed has no file keeps the bed that is playing (never silent while one exists). Runtime only;
+// reads the race through the frame and never writes sim objects. update() allocates nothing per frame: the
+// trigger strings are built once, the tunnel span once per race, and file checks are cached.
 
 /** Track 09's twelve sectors, by wonder. */
 export const DISTRICTS = Object.freeze(['rome', 'rome', 'petra', 'petra', 'agra', 'greatwall', 'greatwall',
@@ -17,14 +19,21 @@ export function orchidTunnel(sections) {
   return { start: shelf.start + length * 0.34, end: shelf.start + length * 0.68 };
 }
 
+const DISTRICT_TRIGGERS = Object.freeze(DISTRICTS.map((d) => 'amb.track09.district.' + d));
+const BED_TRIGGERS = Object.freeze(Object.fromEntries(['01', '02', '03', '04', '05', '06', '07', '08']
+  .map((n) => ['track' + n, `amb.track${n}.bed`])));
+const TUNNEL = 'amb.track08.tunnel';
+
+/** bedTriggerAt with the tunnel span already worked out (no allocation). */
+function bedAt(trackId, sector, lapS, tunnel) {
+  if (trackId === 'track09') return DISTRICT_TRIGGERS[sector] ?? DISTRICT_TRIGGERS[0];
+  if (trackId === 'track08' && tunnel && lapS >= tunnel.start && lapS <= tunnel.end) return TUNNEL;
+  return Object.hasOwn(BED_TRIGGERS, trackId) ? BED_TRIGGERS[trackId] : '';
+}
+
 /** The bed trigger for a place on a circuit. lapS is the distance into the lap. */
 export function bedTriggerAt(trackId, sector = 0, lapS = 0, sections = null) {
-  if (trackId === 'track09') return 'amb.track09.district.' + (DISTRICTS[sector] ?? DISTRICTS[0]);
-  if (trackId === 'track08') {
-    const t = orchidTunnel(sections);
-    if (t && lapS >= t.start && lapS <= t.end) return 'amb.track08.tunnel';
-  }
-  return /^track0[1-8]$/.test(trackId) ? `amb.${trackId}.bed` : '';
+  return bedAt(trackId, sector, lapS, trackId === 'track08' ? orchidTunnel(sections) : null);
 }
 
 // Grandstands line the start straight on 01–03 (src/track.js: s 31–139, about 29.5 m left of centre).
@@ -53,7 +62,16 @@ const dist = (p, q) => Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z);
 
 export function createAmbienceSystem(core) {
   if (!core?.ctx || typeof core.loop !== 'function') return {};
-  const has = (trigger) => { try { return core.has ? core.has(trigger) !== false : true; } catch { return false; } };
+  // The asset index does not change while the game runs: ask once per trigger.
+  const known = new Map();
+  const has = (trigger) => {
+    let v = known.get(trigger);
+    if (v === undefined) {
+      try { v = core.has ? core.has(trigger) !== false : true; } catch { v = false; }
+      known.set(trigger, v);
+    }
+    return v;
+  };
 
   let setup = null;
   let trackId = '';
@@ -64,6 +82,8 @@ export function createAmbienceSystem(core) {
   let falls = [];                 // {at, loop|null}
   let stand = [];                 // grandstand sample points
   let flight = false;
+  let tunnel = null;              // Orchid Falls span on track08, once per race
+  const near = { at: null, d: Infinity };
   let finished = false;
   let cheerAt = -Infinity, cheerLatched = false;
   let nextGulls = Infinity, nextBells = Infinity;
@@ -77,6 +97,7 @@ export function createAmbienceSystem(core) {
 
   function prepare(track) {
     stand = []; falls = []; drumBase = null;
+    tunnel = track?.id === 'track08' ? orchidTunnel(track.sections) : null;
     if (!track?.sampleInto) return;
     if (CROWD_CIRCUITS.has(track.id)) {
       for (let s = STAND.from; s <= STAND.to; s += STAND.step) {
@@ -110,14 +131,21 @@ export function createAmbienceSystem(core) {
     started = false;
   }
 
+  /** Start the bed on a trigger that has a file (fading in over tc), or cross-fade to it. */
+  function bedTo(want, fadeS, tc) {
+    if (!want || want === bedTrigger || !has(want)) return;
+    if (!bed) {
+      bed = core.loop(want, { gainDb: -40 });
+      bed.setGain(0, tc);
+    } else {
+      bed.swap(want, fadeS);
+    }
+    bedTrigger = want;
+  }
+
   function start(frame) {
     started = true;
-    const first = bedTriggerAt(trackId, frame.view?.sector ?? 0, lapS(frame), setup?.track?.sections);
-    if (first && anyBed()) {
-      bed = core.loop(first, { gainDb: -40 });
-      bed.setGain(0, BED_FADE_IN_TC);
-      bedTrigger = first;
-    }
+    bedTo(bedAt(trackId, frame.view?.sector ?? 0, lapS(frame), tunnel), 0, BED_FADE_IN_TC);
     if (stand.length && has('amb.crowd.grandstand')) {
       crowd = core.loop('amb.crowd.grandstand', { local: false, preset: 'world', at: stand[0], gainDb: -40 });
       crowd.setGain(0, BED_FADE_IN_TC);
@@ -129,11 +157,6 @@ export function createAmbienceSystem(core) {
     nextBells = trackId === 'track04' ? t + rand(10, 30) : Infinity;
   }
 
-  function anyBed() {
-    if (trackId === 'track09') return DISTRICTS.some((d) => has('amb.track09.district.' + d));
-    return has(`amb.${trackId}.bed`) || (trackId === 'track08' && has('amb.track08.tunnel'));
-  }
-
   function lapS(frame) {
     const s = frame.local?.kart?.s ?? 0;
     const len = setup?.track?.length ?? 0;
@@ -142,8 +165,10 @@ export function createAmbienceSystem(core) {
 
   function nearestStand(p) {
     let best = null, bestD = Infinity;
-    for (const q of stand) { const d = dist(p, q); if (d < bestD) { bestD = d; best = q; } }
-    return { at: best, d: bestD };
+    for (let i = 0; i < stand.length; i++) { const d = dist(p, stand[i]); if (d < bestD) { bestD = d; best = stand[i]; } }
+    near.at = best;
+    near.d = bestD;
+    return near;
   }
 
   function finishRoar() {
@@ -155,6 +180,7 @@ export function createAmbienceSystem(core) {
   return {
     race(s = {}) {
       stopAll(0.3);
+      known.clear();
       setup = s;
       trackId = s.track?.id ?? '';
       finished = false;
@@ -171,7 +197,7 @@ export function createAmbienceSystem(core) {
     events(list, frame) {
       if (!setup || !list?.length) return;
       const seat = frame?.localSeat ?? 0;
-      for (const ev of list) if (ev?.type === 'finish' && ev.seat === seat) finishRoar();
+      for (const ev of list) if (ev?.type === 'finish' && ev.seat === seat && !ev.cancelled) finishRoar();
     },
 
     update(frame) {
@@ -180,14 +206,12 @@ export function createAmbienceSystem(core) {
       const k = frame.local?.kart;
       if (!frame.online && frame.local && frame.local.finish != null) finishRoar();
 
-      // Bed: Seven Wonders districts by sector (3 s), the Orchid Falls tunnel by distance (.8 s).
-      if (bed) {
-        const want = bedTriggerAt(trackId, frame.view?.sector ?? 0, lapS(frame), setup.track?.sections);
-        if (want && want !== bedTrigger) {
-          const fade = want === 'amb.track08.tunnel' || bedTrigger === 'amb.track08.tunnel' ? TUNNEL_XFADE : DISTRICT_XFADE;
-          bed.swap(want, fade);
-          bedTrigger = want;
-        }
+      // Bed: Seven Wonders districts by sector (3 s), the Orchid Falls tunnel by distance (.8 s). A place whose
+      // bed has no file keeps the current bed; a first bed that turns up mid-race fades in over the cross-fade.
+      const want = bedAt(trackId, frame.view?.sector ?? 0, lapS(frame), tunnel);
+      if (want !== bedTrigger) {
+        const fade = want === TUNNEL || bedTrigger === TUNNEL ? TUNNEL_XFADE : DISTRICT_XFADE;
+        bedTo(want, fade, fade / 3);
       }
 
       // Flight: ambience muffled while the local kart flies.
@@ -199,7 +223,7 @@ export function createAmbienceSystem(core) {
 
       // Grandstand crowd: follows the nearest stand; louder in a close battle and on the final push.
       if (stand.length) {
-        const near = nearestStand(ear);
+        nearestStand(ear);
         if (crowd && near.at) {
           crowd.setPosition(near.at.x, near.at.y, near.at.z);
           const db = (frame.battleSeat >= 0 ? 3 : 0) + (frame.lastSector ? 6 : 0);
@@ -221,7 +245,8 @@ export function createAmbienceSystem(core) {
       }
 
       // Ceiba Run waterfalls: loops only while the listener is within reach.
-      for (const f of falls) {
+      for (let i = 0; i < falls.length; i++) {
+        const f = falls[i];
         const d = dist(ear, f.at);
         if (!f.loop && d < EMITTER_ON && has('amb.track08.waterfall')) {
           f.loop = core.loop('amb.track08.waterfall', { local: false, preset: 'world', at: f.at, gainDb: -30 });

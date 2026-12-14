@@ -251,4 +251,22 @@ describe('engine model', () => {
     settle(quiet, {u: 1.4, speed: 77, cruise: CRUISE, load: 1}, 60);
     assert.equal(quiet.step({u: 1.4, load: 0}, 1 / 60).backfire, false);
   });
+  it('reuses its output, layer and mix objects every step (it runs every frame)', () => {
+    for (const family of ['kart', 'steam', 'cart', 'sail']) {
+      const model = createEngineModel(family, {hover: family === 'kart'});
+      const input = {u: .2, speed: 11, cruise: CRUISE, load: 1};
+      const first = model.step(input, 1 / 60);
+      const layers = first.layers, items = [...first.layers];
+      for (let i = 0; i < 50; i++) { input.u += .02; input.speed = input.u * CRUISE; model.step(input, 1 / 60); }
+      const out = model.step(input, 1 / 60);
+      assert.equal(out, first, family);
+      assert.equal(out.layers, layers, family);
+      for (let i = 0; i < Math.min(items.length, out.layers.length); i++) assert.equal(out.layers[i], items[i], family);
+    }
+    const mix = [];
+    const a = layerMix(FAMILY_LAYERS.kart, .3, 14, [.78, 1.3], mix);
+    const b = layerMix(FAMILY_LAYERS.kart, .7, 14, null, mix);
+    assert.equal(a, b);
+    assert.ok(b.every(o => o.rate > 0 && Number.isFinite(o.rate)), 'no clamp given: unclamped rates');
+  });
 });

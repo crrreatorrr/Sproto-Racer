@@ -13,7 +13,8 @@ const toDb = g => 20 * Math.log10(g);
 export function layerMix(points, r, S, rateClamp, out = []) {
   const n = points.length;
   out.length = n;
-  const [lo, hi] = rateClamp ?? [0, Infinity];
+  // Indexed, not destructured: this runs every frame per engine voice and must not allocate.
+  const lo = rateClamp ? rateClamp[0] : 0, hi = rateClamp ? rateClamp[1] : Infinity;
   for (let i = 0; i < n; i++) {
     const p = points[i];
     const o = out[i] ?? (out[i] = {id: '', gain: 0, rate: 1});
@@ -79,15 +80,23 @@ export function createEngineModel(family, {hover = false} = {}) {
     cushionDb: null, cutoffHz: 2000, voiceDb: -9, backfire: false, reverse: 0,
   };
   let r = .12, L = 0, gear = 0, upshiftT = 0, clock = 0, highAt = -Infinity, backfireCool = 0, started = false;
+  let n = 0;   // layers written this step (put() appends to out.layers from the pool)
 
   function reset() {
     r = .12; L = 0; gear = 0; upshiftT = 0; clock = 0; highAt = -Infinity; backfireCool = 0; started = false;
   }
 
+  // step() runs every frame per voice: indexed loops and a hoisted put(), so it allocates nothing.
   function filterReady(list, ready, into) {
     into.length = 0;
-    for (const p of list) if (!ready || ready(p.id)) into.push(p);
+    for (let i = 0; i < list.length; i++) if (!ready || ready(list[i].id)) into.push(list[i]);
     return into;
+  }
+
+  function put(id, gain, rate, db) {
+    const o = pool[n] ?? (pool[n] = {id: '', gain: 0, rate: 1, db: 0});
+    o.id = id; o.gain = gain; o.rate = rate; o.db = db;
+    out.layers[n++] = o;
   }
 
   function step(input = {}, dt = 1 / 60) {
@@ -146,15 +155,10 @@ export function createEngineModel(family, {hover = false} = {}) {
     // Layers.
     const ready = typeof input.ready === 'function' ? input.ready : null;
     const layers = out.layers;
-    let n = 0;
-    const put = (id, gain, rate, db) => {
-      const o = pool[n] ?? (pool[n] = {id: '', gain: 0, rate: 1, db: 0});
-      o.id = id; o.gain = gain; o.rate = rate; o.db = db;
-      layers[n++] = o;
-    };
+    n = 0;
     if (!shape.single) {
       layerMix(filterReady(points, ready, available), r, shape.S, shape.clamp, mix);
-      for (const m of mix) put(m.id, m.gain, m.rate, compDb(m.id));
+      for (let i = 0; i < mix.length; i++) put(mix[i].id, mix[i].gain, mix[i].rate, compDb(mix[i].id));
     } else if (family === 'cart') {
       const p = points[0];
       if (!ready || ready(p.id)) {
@@ -166,7 +170,7 @@ export function createEngineModel(family, {hover = false} = {}) {
         put(p.id, 1, .5 + 1.1 * Math.min(u, 1.2), compDb(p.id));
       }
       layerMix(filterReady(under, ready, underAvailable), r, underShape.S, underShape.clamp, underMix);
-      for (const m of underMix) put(m.id, m.gain, m.rate, compDb(m.id) - 12);
+      for (let i = 0; i < underMix.length; i++) put(underMix[i].id, underMix[i].gain, underMix[i].rate, compDb(underMix[i].id) - 12);
     }
     let cushionDb = null;
     if (family === 'sail') {

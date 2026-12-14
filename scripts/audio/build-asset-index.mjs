@@ -14,7 +14,9 @@ const out = path.join(root, 'src/audio/asset-index.json');
 
 const index = {};
 for (const s of manifest.sounds) {
-  const have = s.files.filter((f) => fs.existsSync(path.join(root, 'public', f)));
+  // An empty file (an interrupted copy) is not there: fetched, it would fail to decode and, for an .ogg,
+  // switch the whole session to .m4a.
+  const have = s.files.filter((f) => { try { return fs.statSync(path.join(root, 'public', f)).size > 0; } catch { return false; } });
   if (have.length) index[s.id] = have;
 }
 const text = JSON.stringify(index, null, 1) + '\n';

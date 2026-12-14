@@ -34,3 +34,28 @@ export function songId(song) {
 export function songIdFor(circuitId) {
   return songId(songFor(circuitId));
 }
+
+/**
+ * Bars in each circuit song's .ogg loop (the loops are whole bars; measured from the files). The manifest has
+ * `bars` for the newer songs only, so the music runtime takes the count from here when it is missing: the
+ * real bar is then loop length / bars, which keeps bar lines on the music for the whole loop.
+ * low-gravity-pocket's loop (133.153 s) is 82 bars at 147.8 BPM; the manifest's 148 is rounded.
+ */
+export const SONG_BARS = Object.freeze({
+  'green-light-shuffle': 83,
+  'black-ice-relay': 83,
+  'granite-hairpin': 85,
+  'gargoyle-gallop': 83,
+  'low-gravity-pocket': 82,
+  'neon-overdrive': 48,
+  'harbor-slipstream': 48,
+  'canopy-cascade': 48,
+  'wonders-wide-open': 48,
+});
+
+const BARS_BY_ID = new Map(Object.entries(SONG_BARS).map(([song, bars]) => [songId(song), bars]));
+
+/** Bars in a song's loop by manifest id (0 when unknown). */
+export function songBars(id) {
+  return BARS_BY_ID.get(id) ?? 0;
+}

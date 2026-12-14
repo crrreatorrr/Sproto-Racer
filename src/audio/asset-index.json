@@ -142,5 +142,83 @@
  "wind_sky_stream": [
   "audio/ambience/wind_sky_stream.ogg",
   "audio/ambience/wind_sky_stream.m4a"
+ ],
+ "sfx_kart_bonk_light": [
+  "audio/sfx/sfx_kart_bonk_light_01.ogg",
+  "audio/sfx/sfx_kart_bonk_light_01.m4a"
+ ],
+ "sfx_item_box_smash": [
+  "audio/sfx/sfx_item_box_smash_01.ogg",
+  "audio/sfx/sfx_item_box_smash_01.m4a",
+  "audio/sfx/sfx_item_box_smash_02.ogg",
+  "audio/sfx/sfx_item_box_smash_02.m4a",
+  "audio/sfx/sfx_item_box_smash_03.ogg",
+  "audio/sfx/sfx_item_box_smash_03.m4a"
+ ],
+ "sfx_item_roulette_tick": [
+  "audio/sfx/sfx_item_roulette_tick.ogg",
+  "audio/sfx/sfx_item_roulette_tick.m4a"
+ ],
+ "sfx_item_roulette_reveal": [
+  "audio/sfx/sfx_item_roulette_reveal.ogg",
+  "audio/sfx/sfx_item_roulette_reveal.m4a"
+ ],
+ "sfx_item_incoming_loop": [
+  "audio/sfx/sfx_item_incoming_loop.ogg",
+  "audio/sfx/sfx_item_incoming_loop.m4a"
+ ],
+ "sfx_item_hit": [
+  "audio/sfx/sfx_item_hit.ogg",
+  "audio/sfx/sfx_item_hit.m4a"
+ ],
+ "sfx_item_block": [
+  "audio/sfx/sfx_item_block.ogg",
+  "audio/sfx/sfx_item_block.m4a"
+ ],
+ "sfx_item_intercept": [
+  "audio/sfx/sfx_item_intercept.ogg",
+  "audio/sfx/sfx_item_intercept.m4a"
+ ],
+ "sfx_item_throw": [
+  "audio/sfx/sfx_item_throw.ogg",
+  "audio/sfx/sfx_item_throw.m4a"
+ ],
+ "sfx_item_drop": [
+  "audio/sfx/sfx_item_drop.ogg",
+  "audio/sfx/sfx_item_drop.m4a"
+ ],
+ "sfx_item_ball_roll_loop": [
+  "audio/sfx/sfx_item_ball_roll_loop.ogg",
+  "audio/sfx/sfx_item_ball_roll_loop.m4a"
+ ],
+ "sfx_item_ball_bounce": [
+  "audio/sfx/sfx_item_ball_bounce_01.ogg",
+  "audio/sfx/sfx_item_ball_bounce_01.m4a",
+  "audio/sfx/sfx_item_ball_bounce_02.ogg",
+  "audio/sfx/sfx_item_ball_bounce_02.m4a"
+ ],
+ "sfx_item_shield_up": [
+  "audio/sfx/sfx_item_shield_up.ogg",
+  "audio/sfx/sfx_item_shield_up.m4a"
+ ],
+ "sfx_item_shield_loop": [
+  "audio/sfx/sfx_item_shield_loop.ogg",
+  "audio/sfx/sfx_item_shield_loop.m4a"
+ ],
+ "sfx_item_shield_pop": [
+  "audio/sfx/sfx_item_shield_pop.ogg",
+  "audio/sfx/sfx_item_shield_pop.m4a"
+ ],
+ "sfx_item_slip_drop": [
+  "audio/sfx/sfx_item_slip_drop.ogg",
+  "audio/sfx/sfx_item_slip_drop.m4a"
+ ],
+ "sfx_item_slip_hit": [
+  "audio/sfx/sfx_item_slip_hit.ogg",
+  "audio/sfx/sfx_item_slip_hit.m4a"
+ ],
+ "sfx_item_popbox_attach": [
+  "audio/sfx/sfx_item_popbox_attach.ogg",
+  "audio/sfx/sfx_item_popbox_attach.m4a"
  ]
 }

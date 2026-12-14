@@ -27,9 +27,11 @@ export function cooldownMs(trigger) {
 
 export function createEventGate({ simDt = 1 / 60, lateMs = 100, goLateMs = 250, stopWindowMs = 400 } = {}) {
   let cancelled = new WeakSet(); // seen a cancel before (or while) the event was queued
-  let played = new WeakMap(); // event → { at, handles[] }
-  let rates = new Map(); // key → last accepted time (s)
-  let diffs = new Map(); // key → { since, fired }
+  let played = new WeakMap(); // event → { at, handles[] | null }
+  const rates = new Map(); // key → last accepted time (s)
+  // Diff detectors, as plain numbers and a set so a frame of diffs allocates nothing.
+  const since = new Map(); // key → tick the condition was first seen
+  const fired = new Set(); // keys whose edge already fired
 
   function tooLate(ev, nowTick) {
     if (!ev.late || ev.type === 'finish' || ev.tick == null || nowTick == null) return false;
@@ -62,8 +64,8 @@ export function createEventGate({ simDt = 1 / 60, lateMs = 100, goLateMs = 250, 
     remember(ev, handle, nowS) {
       if (!ev || typeof ev !== 'object') return;
       let rec = played.get(ev);
-      if (!rec) played.set(ev, (rec = { at: nowS ?? 0, handles: [] }));
-      if (handle) rec.handles.push(handle);
+      if (!rec) played.set(ev, (rec = { at: nowS ?? 0, handles: null }));
+      if (handle) (rec.handles ??= []).push(handle);
     },
 
     /**
@@ -80,12 +82,13 @@ export function createEventGate({ simDt = 1 / 60, lateMs = 100, goLateMs = 250, 
         return 0;
       }
       let stopped = 0;
-      if (nowS == null || (nowS - rec.at) * 1000 <= stopWindowMs) {
-        for (const h of rec.handles) {
-          try { h.stop?.(25); stopped++; } catch { /* a stopped voice may throw; ignore */ }
+      const handles = rec.handles;
+      rec.handles = null; // cancel stops once
+      if (handles && (nowS == null || (nowS - rec.at) * 1000 <= stopWindowMs)) {
+        for (let i = 0; i < handles.length; i++) {
+          try { handles[i].stop?.(25); stopped++; } catch { /* a stopped voice may throw; ignore */ }
         }
       }
-      rec.handles.length = 0; // cancel stops once
       return stopped;
     },
 
@@ -104,15 +107,16 @@ export function createEventGate({ simDt = 1 / 60, lateMs = 100, goLateMs = 250, 
      * `cond` must go false to re-arm.
      */
     confirmDiff(key, cond, tick, online = false) {
-      let d = diffs.get(key);
       if (!cond) {
-        if (d) diffs.delete(key);
+        since.delete(key);
+        fired.delete(key);
         return false;
       }
-      if (!d) diffs.set(key, (d = { since: tick, fired: false }));
-      if (d.fired) return false;
-      if (online && !(tick > d.since)) return false;
-      d.fired = true;
+      if (fired.has(key)) return false;
+      let first = since.get(key);
+      if (first === undefined) since.set(key, (first = tick));
+      if (online && !(tick > first)) return false;
+      fired.add(key);
       return true;
     },
 
@@ -120,13 +124,15 @@ export function createEventGate({ simDt = 1 / 60, lateMs = 100, goLateMs = 250, 
     reset() {
       cancelled = new WeakSet();
       played = new WeakMap();
-      rates = new Map();
-      diffs = new Map();
+      rates.clear();
+      since.clear();
+      fired.clear();
     },
 
     /** Forgets the diff detectors only (elapsed went backwards, the actors changed). */
     resetDiffs() {
-      diffs = new Map();
+      since.clear();
+      fired.clear();
     },
   };
 }

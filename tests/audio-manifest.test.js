@@ -47,8 +47,13 @@ describe('sound manifest', () => {
   it('records a generation for every generated sound, with no signed URLs anywhere', () => {
     const ids = new Set(generations.generations.filter((g) => g.status !== 'failed').map((g) => g.id));
     for (const s of manifest.sounds.filter((x) => x.status === 'generated')) {
-      assert.ok(ids.has(s.id), `${s.id} is marked generated but has no record`);
-      assert.ok(s.source?.generation_id, `${s.id}: source.generation_id`);
+      // A sound with variants is recorded per variant file stem (<id>_01, <id>_02, …).
+      const stems = [...new Set(s.files.map((f) => f.split('/').pop().replace(/\.[^.]+$/, '')))];
+      const recorded = ids.has(s.id) || stems.every((st) => ids.has(st));
+      assert.ok(recorded, `${s.id} is marked generated but has no record`);
+      const g = s.source?.generations;
+      const hasIds = s.source?.generation_id || (g && stems.every((st) => g[st]?.generation_id));
+      assert.ok(hasIds, `${s.id}: source.generation_id (or source.generations per variant)`);
     }
     for (const p of ['src/audio/sound_manifest.json', 'docs/audio/generations.json']) {
       const text = fs.readFileSync(path.join(root, p), 'utf8');

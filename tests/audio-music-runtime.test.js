@@ -137,7 +137,7 @@ describe('music runtime', () => {
     const sting = calls.play.find(([t]) => t === 'race.lap.final');
     assert.equal(sting[1].when, 40);
     const layer = ctx.sources.at(-1);
-    assert.ok(layer.started.t > 40.5 - 1e-9, 'layer on the first bar line ≥ .5 s later');
+    assert.ok(layer.started.t > 40.1 - 1e-9, 'layer on the first bar line ≥ .1 s later (AUDIO_SPEC §9)');
     assert.ok(Math.abs(layer.playbackRate.value - (154 / 150) * 1.03) < 1e-9);
     assert.ok(calls.duck.some(([id, levels]) => id === 'final_sting' && levels.music === -8));
 
@@ -245,19 +245,26 @@ describe('music player: final-lap layer', () => {
     const bar = 1.6;
     player.run({ cmd: 'rate', slot: 'A', rate: 1.03, at: bar });
     player.run({ cmd: 'layer', id: 'L', slot: 'A', at: bar, offset: 0, rate: 1.03, gainDb: -3, fadeS: bar / 1.03, songBar: bar, layerBar: bar });
+    const el = made.find((e) => e.src === '/s.ogg');
+    el.fire('playing'); // in place at once: the start correction is done
     assert.equal(ctx.sources.length, 1);
     assert.deepEqual(ctx.sources[0].started, { t: bar, off: 0 });
     assert.equal(ctx.sources[0].loop, true);
 
+    // The element at the lift (the rate switch re-anchors it; here 'playing' stands in for that timer).
+    ctx.currentTime = bar;
+    el.currentTime = bar;
+    el.playbackRate = 1.03;
+    el.fire('playing');
     // In step: no re-sync at the 8-bar check.
     const check = bar + (8 * bar) / 1.03;
     ctx.currentTime = check + 0.01;
+    el.currentTime = bar + (ctx.currentTime - bar) * 1.03; // the element plays on in step
     player.tick();
     assert.equal(ctx.sources.length, 1);
     assert.ok(Math.abs(player.position('A').pos - (bar + (ctx.currentTime - bar) * 1.03)) < 1e-9);
 
-    // The element reports it is 100 ms ahead: at the next check the layer restarts on the next bar line.
-    const el = made.find((e) => e.src === '/s.ogg');
+    // After a stall the element plays on 100 ms ahead: at the next check the layer restarts on the next bar line.
     ctx.currentTime = check + (8 * bar) / 1.03 + 0.02;
     const truePos = bar + (ctx.currentTime - bar) * 1.03;
     el.currentTime = truePos + 0.1;

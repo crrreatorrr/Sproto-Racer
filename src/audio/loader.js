@@ -116,7 +116,11 @@ export function createLoader({ ctx, index, codec = 'ogg', fetchImpl = null, conc
     }
   }
 
+  // A context the browser closed decodes nothing: fetching for it would only fail every file.
+  const dead = () => ctx?.state === 'closed';
+
   function pumpQueue() {
+    if (dead()) return;
     while (running < concurrency && queue.length) {
       const job = queue.shift();
       const r = records.get(job.id);
@@ -168,6 +172,7 @@ export function createLoader({ ctx, index, codec = 'ogg', fetchImpl = null, conc
         return;
       } catch (e) {
         if (ctrl?.signal?.aborted || e?.name === 'AbortError') { if (v.status === 'loading') v.status = 'idle'; return; }
+        if (dead()) { if (v.status === 'loading') v.status = 'idle'; return; }
         if (decoding && /\.ogg$/i.test(file) && !switchedCodec) {
           switchedCodec = true; sessionCodec = 'm4a';
           log('loader: .ogg failed, switching to m4a', { file });
@@ -193,7 +198,7 @@ export function createLoader({ ctx, index, codec = 'ogg', fetchImpl = null, conc
 
   /** cb(id) once the id has a ready buffer (now, if it already has). Returns an unsubscribe. */
   function onReady(id, cb) {
-    if (status(id) === 'ready') { cb(id); return () => {}; }
+    if (status(id) === 'ready') { try { cb(id); } catch { /* a waiter's own problem */ } return () => {}; }
     if (!waiters.has(id)) waiters.set(id, new Set());
     const set = waiters.get(id);
     const wrapped = (x) => { set.delete(wrapped); cb(x); };

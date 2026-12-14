@@ -936,6 +936,384 @@
         "lyrics_type": "instrumental"
       },
       "note": "stinger (text-only)"
+    },
+    {
+      "at": "2026-12-14T06:40:23.535Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_item_box_smash_01",
+      "kind": "sfx",
+      "node": "EWrd0xQV6UEbaX5IiuBL",
+      "generation": "ciKyK1AMuS21xEcDWrXh",
+      "credits": 1,
+      "seconds": 0.6,
+      "prompt": "Item box shattering, crisp plastic crate pop with a bright sparkle chime, short, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 0.6,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "items"
+    },
+    {
+      "at": "2026-12-14T06:40:23.645Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_item_box_smash_02",
+      "kind": "sfx",
+      "node": "ZzNApcy7ZvoXLOgF2us9",
+      "generation": "xMEDuer6gM84F95qJUWc",
+      "credits": 1,
+      "seconds": 0.6,
+      "prompt": "Item box bursting open, sharp hollow plastic crack with a quick glittery chime, short, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 0.6,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "items"
+    },
+    {
+      "at": "2026-12-14T06:40:23.755Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_item_box_smash_03",
+      "kind": "sfx",
+      "node": "uoi3oMXRQ5P9c0Z6fW0Z",
+      "generation": "nDFZyqdKXth4KZjKkYQn",
+      "credits": 1,
+      "seconds": 0.6,
+      "prompt": "Item crate smashed by a car, punchy plastic pop and tinkling chime, short, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 0.6,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "items"
+    },
+    {
+      "at": "2026-12-14T06:40:23.884Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_item_roulette_tick",
+      "kind": "sfx",
+      "node": "ErornI8jWrqeqPAkmqUI",
+      "generation": "BD2lDRYAjZiU4y6hDAWi",
+      "credits": 1,
+      "seconds": 0.5,
+      "prompt": "Slot machine reel tick, very short crisp click, dry, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 0.5,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "items"
+    },
+    {
+      "at": "2026-12-14T06:40:23.971Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_item_roulette_reveal",
+      "kind": "sfx",
+      "node": "fB7uqkdEslRp4sKvQJbE",
+      "generation": "hCDF3S9eMxPcQXGx15Fx",
+      "credits": 1,
+      "seconds": 0.8,
+      "prompt": "Item selected, slot machine stop clunk with a bright ding, short, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 0.8,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "items"
+    },
+    {
+      "at": "2026-12-14T06:40:24.084Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_item_incoming_loop",
+      "kind": "sfx",
+      "node": "shzQIHL7QvlNfTCKEMG2",
+      "generation": "qpOvpBzZuiVCbrT8yMDU",
+      "credits": 7,
+      "seconds": 4,
+      "prompt": "Missile lock-on warning, rapid urgent electronic beeping, constant, dry, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 4,
+        "prompt_influence": 0.4,
+        "loop": true
+      },
+      "note": "items"
+    },
+    {
+      "at": "2026-12-14T06:40:24.160Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_item_hit",
+      "kind": "sfx",
+      "node": "p3E18M7XMpWR7joCUoR3",
+      "generation": "P0ftO2hTWqQXSXR3rBoz",
+      "credits": 1,
+      "seconds": 0.8,
+      "prompt": "Kart hit by a projectile, punchy pop impact with a cartoon bonk, short, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 0.8,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "items"
+    },
+    {
+      "at": "2026-12-14T06:40:24.238Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_item_block",
+      "kind": "sfx",
+      "node": "lwYo4NAi3WEusywZK6de",
+      "generation": "Ic4hW80risWqKZWwijaz",
+      "credits": 1,
+      "seconds": 0.8,
+      "prompt": "Shield deflecting a hit, bright glassy ping with a rubbery bounce, short, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 0.8,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "items"
+    },
+    {
+      "at": "2026-12-14T06:40:24.282Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_item_intercept",
+      "kind": "sfx",
+      "node": "p1riLV1rswkvkIij5Ocx",
+      "generation": "l50ydeXQaaAJVDIlVnKS",
+      "credits": 1,
+      "seconds": 0.6,
+      "prompt": "Two small projectiles colliding in the air, sharp pop and crackle, short, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 0.6,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "items"
+    },
+    {
+      "at": "2026-12-14T06:40:24.348Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_item_throw",
+      "kind": "sfx",
+      "node": "Ys307Z3oDixhgF5VefYm",
+      "generation": "sXkwqhQBBpCe7m0pCMk7",
+      "credits": 1,
+      "seconds": 0.6,
+      "prompt": "Quick throw whoosh, short sharp air swish, close-mic, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 0.6,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "items"
+    },
+    {
+      "at": "2026-12-14T06:40:24.461Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_item_drop",
+      "kind": "sfx",
+      "node": "0t9N0qZObTvAwqYoNMiL",
+      "generation": "JXlq1CIv4bUURWbWdKfB",
+      "credits": 1,
+      "seconds": 0.5,
+      "prompt": "Small object dropped on asphalt behind a car, short soft plastic thunk, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 0.5,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "items"
+    },
+    {
+      "at": "2026-12-14T06:40:24.536Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_item_ball_roll_loop",
+      "kind": "sfx",
+      "node": "11sF8KWgBwDiH5A10dK9",
+      "generation": "5Zw9WGee8B60DlEifc3b",
+      "credits": 7,
+      "seconds": 4,
+      "prompt": "Heavy rubber ball rolling fast on asphalt, steady rumbling roll with rhythmic thumps, constant, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 4,
+        "prompt_influence": 0.4,
+        "loop": true
+      },
+      "note": "items"
+    },
+    {
+      "at": "2026-12-14T06:40:24.667Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_item_ball_bounce_01",
+      "kind": "sfx",
+      "node": "JOyTjkFiHMgxkC8ZnOh5",
+      "generation": "FhZJahuQnb1uncP2pNkc",
+      "credits": 1,
+      "seconds": 0.5,
+      "prompt": "Big rubber ball bouncing off a wall, springy hollow boing thump, short, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 0.5,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "items"
+    },
+    {
+      "at": "2026-12-14T06:40:24.720Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_item_ball_bounce_02",
+      "kind": "sfx",
+      "node": "BAlXK2Nn4vegxORU92un",
+      "generation": "1fpXxQiTNiEbbtidwlAN",
+      "credits": 1,
+      "seconds": 0.5,
+      "prompt": "Heavy rubber ball rebounding off a barrier, deep bouncy thump, short, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 0.5,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "items"
+    },
+    {
+      "at": "2026-12-14T06:40:24.797Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_item_shield_up",
+      "kind": "sfx",
+      "node": "qLW96vKTXPP8lLEPSEhY",
+      "generation": "80ct2XmI5BfAfHjHnvZd",
+      "credits": 2,
+      "seconds": 1,
+      "prompt": "Bubble shield forming, rising wobbly bubbly whoosh with a soft pop, short, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 1,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "items"
+    },
+    {
+      "at": "2026-12-14T06:40:24.854Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_item_shield_loop",
+      "kind": "sfx",
+      "node": "A6ZzHUvgloW9ka0nmPbb",
+      "generation": "fzWgTiYkQF08DBVT7R4x",
+      "credits": 8,
+      "seconds": 5,
+      "prompt": "Soft shimmering energy bubble hum, gentle wobbling airy drone, constant, quiet, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 5,
+        "prompt_influence": 0.4,
+        "loop": true
+      },
+      "note": "items"
+    },
+    {
+      "at": "2026-12-14T06:40:24.928Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_item_shield_pop",
+      "kind": "sfx",
+      "node": "Pm5eBOJvttQn7NeUW74P",
+      "generation": "PqhzIfhd7yoOd8plltcG",
+      "credits": 1,
+      "seconds": 0.6,
+      "prompt": "Big soap bubble popping, wet bright pop with a light splash, short, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 0.6,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "items"
+    },
+    {
+      "at": "2026-12-14T06:40:24.996Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_item_slip_drop",
+      "kind": "sfx",
+      "node": "RDTGnZv0NfDiYxMvzdxF",
+      "generation": "Ox7jfmKN5mAqB3kRfbz0",
+      "credits": 1,
+      "seconds": 0.6,
+      "prompt": "Sticky jelly blob splatting on the road, wet gooey splat, short, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 0.6,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "items"
+    },
+    {
+      "at": "2026-12-14T06:40:25.110Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_item_slip_hit",
+      "kind": "sfx",
+      "node": "ny7xzscwy5LVpZBmx2mY",
+      "generation": "v0M6kvy4Lxg78QfEi52y",
+      "credits": 2,
+      "seconds": 1,
+      "prompt": "Tires slipping through slimy goo, squelching slide and slurp, short, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 1,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "items"
+    },
+    {
+      "at": "2026-12-14T06:40:25.169Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_item_popbox_attach",
+      "kind": "sfx",
+      "node": "neKmNYcy7ljkAX7qfc0Y",
+      "generation": "LUahGdoMx3gaOwDlXigW",
+      "credits": 1,
+      "seconds": 0.8,
+      "prompt": "Cardboard box springing open and clamping on, boing with a papery thump, short, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 0.8,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "items"
+    },
+    {
+      "at": "2026-12-14T06:41:07.222Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_kart_bonk_light_01",
+      "kind": "sfx",
+      "node": "B32vtyFt9EUoICOx5rpY",
+      "generation": "zFuTCTbHbwSLeMN7HZnp",
+      "credits": 1,
+      "seconds": 0.5,
+      "prompt": "Two small karts bumping, light hollow plastic bonk, short, close-mic, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 0.5,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "vehicle"
     }
   ]
 }

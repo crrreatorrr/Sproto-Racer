@@ -27,8 +27,15 @@ import { createUiSounds } from './ui-sounds.js';
 const PAUSE_MODALS = new Set(['pause', 'settings', 'driving', 'tools', 'race-exit', 'restart', 'hub-exit', 'story']);
 const QUEUE_CAP = 128;
 const EARLY_TONE_MS = 300;
+const EARLY_CAP = 16;
 const FREEZE_GRACE_MS = 1500;
-const GESTURES = ['pointerdown', 'keydown', 'touchend'];
+const BOOT_TRIES = 3;          // a context the browser refuses to make is not asked for on every key press
+// AUDIO_SPEC §9: these four, never removed; each resumes whenever the state is not 'running'.
+const GESTURES = ['pointerdown', 'keydown', 'touchend', 'click'];
+const HIDE_FADE_S = 0.05;      // §9 tab hidden: 50 ms fade, then suspend
+const SHOW_FADE_S = 0.15;      // on return: resume, then fade in over 150 ms
+const AUDIOLOG_CAP = 500;
+export const UNLOCK_HINT_TEXT = 'Press any button or click to enable sound';
 
 const FACTORIES = {
   engines: createEngineSystem, wind: createWindSystem, tyres: createTyreSystem,
@@ -49,7 +56,8 @@ function viteStartMuted() {
  * @param {object} o.fx         the race-fx instance (legacy synth: fallback tones, engine/wind drones)
  * @param {Storage} [o.storage] where mute and volume choices live
  * @param {boolean} [o.lowPower]
- * Test hooks (all optional): muted, manifest, assetIndex, AudioContext, fetch, window, document, factories.
+ * Test hooks (all optional): muted, manifest, assetIndex, AudioContext, fetch, window, document, factories,
+ * navigator (getGamepads), requestFrame (the pad poll's scheduler), audiolog (force the §9 log on).
  */
 export function createAudio({ fx = null, storage = null, lowPower = false, ...hooks } = {}) {
   const win = hooks.window ?? globalThis.window ?? null;
@@ -57,8 +65,13 @@ export function createAudio({ fx = null, storage = null, lowPower = false, ...ho
   const manifest = hooks.manifest ?? manifestJson;
   const assetIndex = hooks.assetIndex ?? assetIndexJson;
   const factories = { ...FACTORIES, ...(hooks.factories ?? {}) };
-  const audiolog = audioLogOn();
+  const nav = hooks.navigator ?? globalThis.navigator ?? null;
+  const requestFrame = hooks.requestFrame
+    ?? (win?.requestAnimationFrame ? (fn) => win.requestAnimationFrame(fn) : (fn) => setTimeout(fn, 50));
+  const audiolog = hooks.audiolog ?? audioLogOn();
   const index = indexManifest(manifest, assetIndex);
+  // §9 debugging log: {t, from, to, reason}; director transitions arrive through core.audiolog().
+  const journal = audiolog && win ? (win.__audioLog ??= []) : null;
 
   let muted = hooks.muted ?? startMuted(storage, globalThis.location?.search ?? '', viteStartMuted());
   const vols = loadVolumes(storage);
@@ -69,7 +82,15 @@ export function createAudio({ fx = null, storage = null, lowPower = false, ...ho
   let setup = null;
   let disposed = false;
   let resuming = false;
-  const queue = [];
+  let bootTries = 0;
+  let outFade = null;            // after the limiter: the §9 hide / show fade
+  let hiddenNow = ov.hidden;     // the hidden state the graph is in (true only once the hide fade is done)
+  let hideTimer = null;
+  let cause = '';                // why the next context state change happens (audiolog)
+  let lastState = 'none';
+  // Two event lists swapped every frame, so update() hands the subsystems a list without allocating one.
+  let queue = [];
+  let spare = [];
   const early = [];
   const wanted = new Set();      // scopes the game is in
   const requested = new Set();   // scopes handed to the loader (only while unmuted)
@@ -77,38 +98,48 @@ export function createAudio({ fx = null, storage = null, lowPower = false, ...ho
   const logged = new Set();
 
   const log = (msg, data) => { if (audiolog) console.debug('[audio]', msg, data ?? ''); };
+  /** §9: one {t, from, to, reason} entry in window.__audioLog (only with ?audiolog=1). t: page seconds. */
+  function audiologEntry(from, to, reason = '') {
+    if (!journal) return;
+    try {
+      journal.push({ t: Math.round(nowMs()) / 1000, from: String(from ?? ''), to: String(to ?? ''), reason: String(reason ?? '') });
+      if (journal.length > AUDIOLOG_CAP) journal.splice(0, journal.length - AUDIOLOG_CAP);
+    } catch { /* a debug aid only */ }
+  }
   function report(name, err) {
     if (logged.has(name)) return;
     logged.add(name);
     if (isDev() || audiolog) console.warn('[audio] ' + name + ' failed', err);
   }
+  // Fixed arity (no rest arrays): update() and events() run every frame. No public method takes more than two.
   function guard(name, fn) {
-    return (...args) => {
+    return (a, b) => {
       if (disposed) return undefined;
-      try { return fn(...args); } catch (err) { report(name, err); return undefined; }
+      try { return fn(a, b); } catch (err) { report(name, err); return undefined; }
     };
   }
-  function callAll(method, ...args) {
-    for (const name of SYSTEM_ORDER) callOne(name, method, ...args);
+  function callAll(method, a) {
+    for (let i = 0; i < SYSTEM_ORDER.length; i++) callOne(SYSTEM_ORDER[i], method, a);
   }
-  function callOne(name, method, ...args) {
+  function callOne(name, method, a, b) {
     const sys = systems[name];
     if (!sys || typeof sys[method] !== 'function') return undefined;
-    try { return sys[method](...args); } catch (err) { report(name + '.' + method, err); return undefined; }
+    try { return sys[method](a, b); } catch (err) { report(name + '.' + method, err); return undefined; }
   }
 
   // ---- derived overlay state (§12.3) ----
+  const blocking = () => PAUSE_MODALS.has(ov.modal) || !!ov.controller;
+  const pausedNow = () => ov.screen === 'game' && !ov.online && blocking();
   function derived() {
-    const blocking = PAUSE_MODALS.has(ov.modal) || !!ov.controller;
     const game = ov.screen === 'game';
     return {
-      paused: game && !ov.online && blocking,
-      onlineMenu: game && ov.online && blocking,
+      paused: pausedNow(),
+      onlineMenu: game && ov.online && blocking(),
       panel: !game && !!ov.modal,
     };
   }
   function overlayOut() {
-    return { ...ov, ...derived(), frozen, muted };
+    return { ...ov, ...derived(), hidden: hiddenNow, frozen, muted };
   }
   function applyModifiers() {
     if (!mixer) return;
@@ -143,14 +174,131 @@ export function createAudio({ fx = null, storage = null, lowPower = false, ...ho
     }
   }
   function onState() {
-    if (ctx?.state === 'running') flushEarly();
-    log('context ' + ctx?.state);
+    const state = ctx?.state ?? 'none';
+    if (state === 'running') flushEarly();
+    log('context ' + state);
+    if (state !== lastState) audiologEntry('ctx:' + lastState, 'ctx:' + state, cause || 'browser');
+    lastState = state;
+    cause = '';
+    syncPadUnlock();
     // 'suspended' or 'interrupted' that we did not ask for resumes on the next gesture (listeners stay on).
   }
+
+  // ---- tab hidden (§9): fade 50 ms, then suspend; back: resume, fade in 150 ms ----
+  function fadeTo(value, seconds) {
+    if (!outFade || !ctx) return;
+    try {
+      const g = outFade.gain, t = ctx.currentTime;
+      g.cancelScheduledValues?.(t);
+      g.setValueAtTime(g.value, t);
+      g.linearRampToValueAtTime(value, t + seconds);
+    } catch { try { outFade.gain.value = value; } catch { /* gone */ } }
+  }
+  function applyHidden() {
+    if (ov.hidden) {
+      if (hiddenNow || hideTimer) return;
+      fadeTo(0, HIDE_FADE_S);
+      const done = () => {
+        hideTimer = null;
+        if (disposed || !ov.hidden) return;
+        hiddenNow = true;
+        cause = 'hidden';
+        mixer?.hidden(true);
+        callAll('overlay', overlayOut());
+      };
+      if (mixer && ctx?.state === 'running') hideTimer = setTimeout(done, HIDE_FADE_S * 1000 + 5);
+      else done();
+    } else {
+      const was = hiddenNow;
+      const fading = !!hideTimer;
+      clearTimeout(hideTimer);
+      hideTimer = null;
+      if (!was && !fading) return;
+      hiddenNow = false;
+      if (mixer) {
+        cause = 'visible';
+        mixer.hidden(false);
+        resume();
+        fadeTo(1, SHOW_FADE_S);   // scheduled on the context clock: it runs once the clock moves again
+      }
+      if (was) callAll('overlay', overlayOut());
+    }
+  }
+
+  // ---- gamepad-only players (§9): poll the pads while sound is still locked, with a quiet hint ----
+  let padPolling = false, padHeld = false, hintEl = null;
+  function pads() {
+    try { return nav?.getGamepads?.() ?? null; } catch { return null; }
+  }
+  function padState() {          // 0 no pad, 1 a pad, 2 a pad with a button down
+    const list = pads();
+    if (!list) return 0;
+    let out = 0;
+    for (let i = 0; i < list.length; i++) {
+      const p = list[i];
+      if (!p || p.connected === false) continue;
+      out = 1;
+      const b = p.buttons ?? [];
+      for (let j = 0; j < b.length; j++) if (b[j]?.pressed || (b[j]?.value ?? 0) > 0.5) return 2;
+    }
+    return out;
+  }
+  // Sound is wanted but the context is not running (never made, or the browser has not let it start).
+  function locked() {
+    if (disposed) return false;
+    if (!ctx) return bootTries < BOOT_TRIES && !!(hooks.AudioContext ?? globalThis.AudioContext ?? globalThis.webkitAudioContext);
+    return ctx.state !== 'running' && ctx.state !== 'closed' && !!mixer?.shouldRun;
+  }
+  function showHint(on) {
+    if (!on) { if (hintEl) { try { hintEl.remove(); } catch { /* gone */ } hintEl = null; } return; }
+    if (hintEl || !doc?.createElement || !doc.body) return;
+    try {
+      hintEl = doc.createElement('div');
+      hintEl.className = 'audio-unlock-hint';
+      hintEl.setAttribute('role', 'status');
+      hintEl.textContent = UNLOCK_HINT_TEXT;
+      hintEl.style.cssText = 'position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:50;pointer-events:none;'
+        + 'padding:4px 10px;border-radius:6px;font:12px/1.4 system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.55);opacity:.8';
+      doc.body.appendChild(hintEl);
+    } catch { hintEl = null; }
+  }
+  function pollPads() {
+    padPolling = false;
+    if (!locked()) { padHeld = false; showHint(false); return; }
+    const st = padState();
+    if (!st) { padHeld = false; showHint(false); return; }   // no pad: gamepadconnected starts the poll again
+    const down = st === 2;
+    if (down && !padHeld) { cause = 'gamepad'; api.unlock(); }
+    padHeld = down;
+    // A browser may refuse resume() outside a real activation: keep the hint, retry on the next press.
+    showHint(!muted && locked());
+    if (locked()) schedulePoll(); else showHint(false);
+  }
+  function schedulePoll() {
+    if (padPolling || disposed) return;
+    padPolling = true;
+    try { requestFrame(pollPads); } catch { padPolling = false; }
+  }
+  function syncPadUnlock() {
+    if (locked() && padState()) schedulePoll();
+    else showHint(false);
+  }
   function flushEarly() {
-    if (!ctx || ctx.state !== 'running') return;
+    if (!ctx || ctx.state !== 'running' || !early.length) return;
     const t = nowMs();
-    for (const item of early.splice(0)) if (t - item.at <= EARLY_TONE_MS) voices?.play(item.trigger, item.opts);
+    for (const item of early.splice(0)) {
+      if (t - item.at > EARLY_TONE_MS) continue;
+      try { voices?.play(item.trigger, item.opts); } catch (err) { report('early', err); }
+    }
+  }
+  // Only the last EARLY_TONE_MS matter: a context left suspended for minutes must not collect every cue.
+  function holdEarly(trigger, opts) {
+    const t = nowMs();
+    let stale = 0;
+    while (stale < early.length && t - early[stale].at > EARLY_TONE_MS) stale++;
+    if (stale) early.splice(0, stale);
+    if (early.length >= EARLY_CAP) early.shift();
+    early.push({ trigger, opts, at: t });
   }
 
   // ---- core (§3.2) ----
@@ -158,7 +306,10 @@ export function createAudio({ fx = null, storage = null, lowPower = false, ...ho
     if (!voices || muted) return null;
     if (ctx.state !== 'running') {
       // A cue fired while resume() is still pending (the first countdown beep): hold it briefly.
-      if (mixer.shouldRun && (resuming || ctx.state === 'suspended')) early.push({ trigger, opts, at: nowMs() });
+      // Callers may pass a scratch position (race-sfx does): keep a copy of it for the delayed play.
+      if (mixer.shouldRun && (resuming || ctx.state === 'suspended')) {
+        holdEarly(trigger, opts.at ? { ...opts, at: { x: opts.at.x, y: opts.at.y, z: opts.at.z } } : opts);
+      }
       return null;
     }
     return voices.play(trigger, opts);
@@ -171,13 +322,51 @@ export function createAudio({ fx = null, storage = null, lowPower = false, ...ho
   });
 
   function boot() {
+    if (bootTries >= BOOT_TRIES) return false;
     const Ctor = hooks.AudioContext ?? globalThis.AudioContext ?? globalThis.webkitAudioContext;
     if (!Ctor) return false;
+    bootTries++;
     try { ctx = new Ctor({ latencyHint: 'interactive' }); } catch {
-      try { ctx = new Ctor(); } catch { ctx = null; return false; }
+      try { ctx = new Ctor(); } catch { ctx = null; }
     }
-    mixer = createMixer(ctx, { volumes: vols, muted });
-    if (ov.hidden) mixer.hidden(true);
+    if (!ctx) { report('AudioContext', 'the browser refused to make one; sound stays off'); syncPadUnlock(); return false; }
+    try {
+      build();
+    } catch (err) {
+      // Half a graph is worse than none: drop it and stay silent for this page.
+      report('boot', err);
+      teardown();
+      bootTries = BOOT_TRIES;
+      return false;
+    }
+    return true;
+  }
+
+  function teardown() {
+    for (let i = 0; i < SYSTEM_ORDER.length; i++) callOne(SYSTEM_ORDER[i], 'dispose');
+    systems = {};
+    try { voices?.stopAll(0); } catch { /* gone */ }
+    try { loader?.dispose(); } catch { /* gone */ }
+    try { mixer?.dispose(); } catch { /* gone */ }
+    try { fxIn?.disconnect(); } catch { /* gone */ }
+    try { if (ctx) fx?.attach?.(null); } catch { /* the synth lets go of the context */ }
+    try { ctx?.removeEventListener?.('statechange', onState); } catch { /* no state events */ }
+    try { ctx?.close?.()?.catch?.(() => {}); } catch { /* closed */ }
+    try { outFade?.disconnect(); } catch { /* gone */ }
+    clearTimeout(hideTimer);
+    hideTimer = null;
+    ctx = mixer = loader = voices = spatial = core = fxIn = outFade = null;
+    early.length = 0;
+    requested.clear();
+  }
+
+  function build() {
+    outFade = ctx.createGain();
+    outFade.gain.value = ov.hidden ? 0 : 1;
+    outFade.connect(ctx.destination);
+    hiddenNow = ov.hidden;
+    mixer = createMixer(ctx, { volumes: vols, muted, destination: outFade });
+    if (hiddenNow) mixer.hidden(true);
     if (frozen) mixer.freeze(true);
     loader = createLoader({ ctx, index, codec: pickCodec(), fetchImpl: hooks.fetch ?? null, log });
     spatial = createSpatial(ctx, { lowPower });
@@ -197,6 +386,10 @@ export function createAudio({ fx = null, storage = null, lowPower = false, ...ho
       ctx, mixer, loader: gatedLoader(loader), voices, spatial, fx, manifest: index, lowPower,
       now: () => ctx.currentTime,
       play: corePlay,
+      /** §9 log: audiolog(from, to, reason) adds {t, from, to, reason} to window.__audioLog (?audiolog=1). */
+      audiolog: audiologEntry,
+      /** The injected fetch (tests), used by the music player to decode race songs; null = global fetch. */
+      fetch: hooks.fetch ?? null,
       loop: (trigger, opts) => voices.loop(trigger, opts),
       has: (trigger) => { const e = resolveTrigger(index, trigger); return !!e && isIndexed(e, index.assetFiles); },
       log,
@@ -215,13 +408,17 @@ export function createAudio({ fx = null, storage = null, lowPower = false, ...ho
     if (!setup && ov.screen !== 'game') { wantScope('menu'); callAll('menu'); }
     if (setup) startRace();
     log('unlocked', { codec: loader.codec, muted });
-    return true;
+    lastState = ctx.state;
+    audiologEntry('ctx:none', 'ctx:' + ctx.state, 'created' + (cause ? ' (' + cause + ')' : ''));
   }
 
   function unlock() {
+    if (!cause) cause = 'gesture';
     if (!ctx && !boot()) return;
+    if (!mixer || ctx.state === 'closed') return;   // the browser closed it: silence, no rebuild loop
     // Muted, frozen or hidden: keep the clock stopped (a context made in a gesture may start running).
     if (mixer.shouldRun) resume(); else mixer.syncRun();
+    syncPadUnlock();
   }
 
   function startRace() {
@@ -266,32 +463,44 @@ export function createAudio({ fx = null, storage = null, lowPower = false, ...ho
     frame.finalLap = frame.mode !== 'test' && laps > 1 && view?.lap === laps && frame.countdown === 0 && !frame.done;
     const sections = setup.track?.sections?.length ?? 0;
     frame.lastSector = frame.finalLap && sections > 0 && view?.sector === sections - 1;
-    frame.paused = derived().paused;
+    frame.paused = pausedNow();
     frame.battleSeat = -1;
     return frame;
   }
 
+  // Reads the sim and the clock; returns nothing the game could wait on.
   function update(dt, f) {
     if (!core || !setup) return;
+    if (ctx.state === 'closed') { queue.length = 0; return; }   // the browser took the context away: silence
     buildFrame(dt, f);
     try { spatial.updateListener(frame.camera); } catch (err) { report('spatial', err); }
     callOne('music', 'update', frame);
-    const list = queue.splice(0);
+    const list = queue;
+    queue = spare;
+    spare = list;
     callOne('raceSfx', 'events', list, frame);
-    for (const name of SYSTEM_ORDER) if (name !== 'raceSfx') callOne(name, 'events', list, frame);
+    for (let i = 0; i < SYSTEM_ORDER.length; i++) if (SYSTEM_ORDER[i] !== 'raceSfx') callOne(SYSTEM_ORDER[i], 'events', list, frame);
+    list.length = 0;
     callOne('raceSfx', 'update', frame);
     callOne('engines', 'update', frame);
     callOne('wind', 'update', frame);
     callOne('tyres', 'update', frame);
     callOne('ambience', 'update', frame);
     callOne('ui', 'update', frame);
-    mixer.tick(ctx.currentTime);
+    try { mixer.tick(ctx.currentTime); } catch (err) { report('mixer.tick', err); }
   }
 
+  // Full: drop the oldest of the least important events, or the new one if it matters least (a queued
+  // finish, GO or cancel is never pushed out by an item cue).
   function enqueue(ev) {
     if (queue.length >= QUEUE_CAP) {
-      const i = queue.findIndex((q) => eventPriority(q) < 90);
-      queue.splice(i >= 0 ? i : 0, 1);
+      let victim = 0, low = Infinity;
+      for (let i = 0; i < queue.length; i++) {
+        const p = eventPriority(queue[i]);
+        if (p < low) { low = p; victim = i; }
+      }
+      if (eventPriority(ev) < low) return;
+      queue.splice(victim, 1);
     }
     queue.push(ev);
   }
@@ -302,8 +511,11 @@ export function createAudio({ fx = null, storage = null, lowPower = false, ...ho
     if (!ctx || ctx.state !== 'running') api.unlock();
   };
   const onVisibility = () => api.overlay({ hidden: !!doc?.hidden });
+  const onPad = () => { if (!disposed) syncPadUnlock(); };
   for (const type of GESTURES) win?.addEventListener?.(type, onGesture, { capture: true, passive: true });
   doc?.addEventListener?.('visibilitychange', onVisibility);
+  win?.addEventListener?.('gamepadconnected', onPad);
+  win?.addEventListener?.('gamepaddisconnected', onPad);
 
   const api = {
     unlock: guard('unlock', unlock),
@@ -312,11 +524,13 @@ export function createAudio({ fx = null, storage = null, lowPower = false, ...ho
       muted = !!m;
       fx?.mute?.(muted);
       if (mixer) {
+        cause = muted ? 'mute' : 'unmute';
         mixer.setMuted(muted);
         if (!muted) { flushScopes(); resume(); }
       }
       if (muted) early.length = 0;
       callAll('overlay', overlayOut());
+      syncPadUnlock();
     }),
 
     volumes: guard('volumes', () => ({ ...vols })),
@@ -331,20 +545,20 @@ export function createAudio({ fx = null, storage = null, lowPower = false, ...ho
       if (ov.feedback) sawHeld = true;
       if (frozen && !ov.feedback && (sawHeld || nowMs() - freezeAt > FREEZE_GRACE_MS)) {
         frozen = false;
+        cause = 'unfreeze';
         mixer?.freeze(false);
         resume();
       }
-      if ('hidden' in o && mixer) {
-        mixer.hidden(ov.hidden);
-        if (!ov.hidden) resume();
-      }
+      if ('hidden' in o) applyHidden();
       applyModifiers();
       if (ctx && ov.screen !== 'game') wantScope('menu');
       callAll('overlay', overlayOut());
+      syncPadUnlock();
     }),
 
     freeze: guard('freeze', () => {
       frozen = true; freezeAt = nowMs(); sawHeld = !!ov.feedback;
+      cause = 'freeze';
       mixer?.freeze(true);
       callAll('overlay', overlayOut());
     }),
@@ -374,7 +588,12 @@ export function createAudio({ fx = null, storage = null, lowPower = false, ...ho
     tone: guard('tone', (name, scale = 1) => {
       const trigger = LEGACY_TONE_TRIGGERS[name];
       if (!trigger) return null;
-      return corePlay(trigger, { local: true, fallbackScale: scale });
+      const handle = corePlay(trigger, { local: true, fallbackScale: scale });
+      // Countdown beeps and GO dip the music (mixer DUCKS.countdown); keyed, so a second call only re-arms it.
+      if (handle && (trigger === 'race.go' || trigger.startsWith('race.countdown'))) {
+        try { core?.mixer?.duck?.('countdown'); } catch { /* no mixer */ }
+      }
+      return handle;
     }),
 
     events: guard('events', (list) => {
@@ -404,19 +623,24 @@ export function createAudio({ fx = null, storage = null, lowPower = false, ...ho
       modifiers: mixer?.modifiers ?? [],
       ducks: mixer?.ducks ?? [],
       queued: queue.length,
+      unlockHint: !!hintEl,
+      audiolog: journal ? journal.slice(-20) : null,
     })),
 
     /** Remove listeners and close the context (tests, hot reload). */
     dispose: guard('dispose', () => {
-      for (const type of GESTURES) win?.removeEventListener?.(type, onGesture, { capture: true });
-      doc?.removeEventListener?.('visibilitychange', onVisibility);
-      callAll('dispose');
-      voices?.stopAll(0);
-      loader?.dispose();
-      mixer?.dispose();
-      try { ctx?.close?.()?.catch?.(() => {}); } catch { /* closed */ }
+      // Each step on its own: one that throws must not leave listeners or a running context behind.
+      for (const type of GESTURES) { try { win?.removeEventListener?.(type, onGesture, { capture: true }); } catch { /* gone */ } }
+      try { doc?.removeEventListener?.('visibilitychange', onVisibility); } catch { /* gone */ }
+      try { win?.removeEventListener?.('gamepadconnected', onPad); win?.removeEventListener?.('gamepaddisconnected', onPad); } catch { /* gone */ }
+      showHint(false);
+      cause = 'dispose';
+      teardown();
+      queue.length = 0;
       disposed = true;
     }),
   };
+  // A pad already connected at load (no gamepadconnected event will come): start the poll now.
+  try { syncPadUnlock(); } catch { /* no pads */ }
   return api;
 }

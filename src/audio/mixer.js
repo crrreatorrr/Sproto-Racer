@@ -1,13 +1,57 @@
-// Bus graph, limiter, ducks, modifiers, sliders and run state (docs/audio/SOUND_ARCHITECTURE.md §4, §12.3, §13).
-import { composeDucks, dbToGain, duckDone, refreshDuck, sliderGain, DUCK_TARGETS } from './mixer-math.js';
+// Bus graph, limiter, ducks, modifiers, sliders and run state (docs/audio/SOUND_ARCHITECTURE.md §4, §12.3, §13;
+// shared spec AUDIO_SPEC.md §3).
+//
+// Duck table: mixer.duck(id) with no depths uses these; a caller may pass its own depths and envelope
+// (music-director.js does, for stinger-length holds). Depths in dB; the deepest duck wins per target,
+// floored at −30 dB. "song" = the music.song/music.layer path only: stingers and UI are never ducked.
+// Times in seconds; "hold" is a minimum: a caller that re-triggers the id every frame keeps it held
+// ("while on"), and duck(id, null) lets it go from the depth it has reached.
+//
+//   id            music  amb   sfx   rival  attack  hold          release  who calls it
+//   impact          −4   −3     —     —      .03    .15            .30     race-sfx: heavy hits, spin-out, stun hit (local)
+//   countdown       −3    —     —     —      .01    .15            .25     race-sfx: each countdown beep and GO        (new)
+//   lap_sting       −8    —     —     —      .05    .50            .50     race-sfx: lap chime race.lap                (new)
+//   final_sting     −8    —     —     —      .05    stinger (4)    .50     director: final-lap stinger
+//   finish_gap     −24  −10   −10     —      .02    .15            .25     director: local finish cross
+//   finish_sting     —   −6    −6     —      .10    fade+stinger   .80     director: result stinger (song faded by director)
+//   story_sting     −8    —     —     —      .05    stinger (4)    .50     director: paddock story stinger
+//   incoming        −3   −3     —     —      .05    .20 (while on) .30     race-sfx: incoming warning on the local seat
+//   position        −3    —     —     —      .03    .30            .30     race-sfx: race.position.gain / .lose        (new)
+//   voice           −6    —     —     —      .03    .50 (while on) .30     race-sfx: radio lines (frame.radio non-empty); spec §3 voice
+//
+// Rival sounds pass the rival duck AND the effects duck (sfx.rival feeds the sfx bus), so a duck that
+// dips all effects leaves `rival` out; a rival depth adds on top of the sfx depth.
+// Stinger ducks follow AUDIO_SPEC §9 (−8 dB, 50 ms attack, held for the stinger, 500 ms release).
+//
+// The envelope is evaluated in JS (tick: every race frame, and a 30 ms pump in menus) and each duck gain
+// follows it with setTargetAtTime from its current value, aimed one tick ahead so the attack starts at
+// once: continuous, no steps, no clicks. Unchanged targets write nothing.
+import { composeDucks, dbToGain, duckDone, releaseDuck, retriggerDuck, sliderGain, DUCK_TARGETS } from './mixer-math.js';
 import { DEFAULT_VOLUMES } from './volume-pref.js';
+
+export const DUCKS = Object.freeze({
+  impact:       Object.freeze({ music: -4, ambience: -3, attack: .03, hold: .15, release: .3 }),
+  countdown:    Object.freeze({ music: -3, attack: .01, hold: .15, release: .25 }),
+  lap_sting:    Object.freeze({ music: -8, attack: .05, hold: .5, release: .5 }),
+  final_sting:  Object.freeze({ music: -8, attack: .05, hold: 4, release: .5 }),
+  finish_gap:   Object.freeze({ music: -24, ambience: -10, sfx: -10, attack: .02, hold: .15, release: .25 }),
+  finish_sting: Object.freeze({ ambience: -6, sfx: -6, attack: .1, hold: 4.4, release: .8 }),
+  story_sting:  Object.freeze({ music: -8, attack: .05, hold: 4, release: .5 }),
+  incoming:     Object.freeze({ music: -3, ambience: -3, attack: .05, hold: .2, release: .3 }),
+  position:     Object.freeze({ music: -3, attack: .03, hold: .3, release: .3 }),
+  voice:        Object.freeze({ music: -6, attack: .03, hold: .5, release: .3 }),
+});
+const DUCK_DEFAULT = Object.freeze({ attack: .03, hold: .15, release: .3 });
+export const DUCK_FLOOR_DB = -30;
+const DUCK_TICK_S = .03;     // pump interval; also how far ahead each ramp aims
+const DUCK_EPS_DB = .05;     // smaller changes are not written
 
 const TRIM = { 'sfx.player': 0, 'sfx.engine': -6, 'sfx.rival': -4, 'sfx.world': -2, 'sfx.items': -2 };
 const MUSIC_TRIM = -6, AMB_TRIM = -4, UI_TRIM = -6;
 
 // §12.3. db offsets add up; lowpass cut-offs take the lowest; presence is on if any asks for it.
 const MODIFIERS = {
-  paused:     { in: .25, out: .35, musicHz: 900, music: -8, sfx: -60, amb: -12, ambHz: 1200 },
+  paused:     { in: .25, out: .35, musicHz: 900, music: -8, sfx: -60, amb: -10, ambHz: 1200 },   // AUDIO_SPEC §9
   onlineMenu: { in: .25, out: .35, musicHz: 2000, music: -4, sfx: -6 },
   panel:      { in: .3, out: .3, music: -3 },
   battle:     { in: 1, out: 2, presence: true, music: 1 },
@@ -16,12 +60,12 @@ const MODIFIERS = {
 };
 export const MODIFIER_NAMES = Object.keys(MODIFIERS);
 const OPEN_HZ = 20000;
+const MUTE_TC = .018;
 
 export function createMixer(ctx, { volumes = DEFAULT_VOLUMES, muted = false, destination = null } = {}) {
   const vol = { ...DEFAULT_VOLUMES, ...volumes };
   let isMuted = !!muted, frozen = false, hidden = false, presenceFromDirector = false;
   const active = new Set();
-  const ducks = new Map();
   const applied = { music: 0, ambience: 0, sfx: 0, rival: 0 };
   let pump = null, suspendTimer = null;
 
@@ -34,7 +78,10 @@ export function createMixer(ctx, { volumes = DEFAULT_VOLUMES, muted = false, des
   };
   const chain = (...nodes) => { for (let i = 0; i < nodes.length - 1; i++) nodes[i].connect(nodes[i + 1]); return nodes[0]; };
   const ramp = (param, value, tc) => {
-    try { param.cancelScheduledValues?.(now()); param.setTargetAtTime(value, now(), Math.max(.001, tc)); } catch { param.value = value; }
+    if (!Number.isFinite(value)) return;
+    try { param.cancelScheduledValues?.(now()); param.setTargetAtTime(value, now(), Math.max(.001, tc || 0)); } catch {
+      try { param.value = value; } catch { /* a closed context: nothing to set */ }
+    }
   };
 
   // Output: master (slider² × mute) → limiter → destination.
@@ -89,7 +136,7 @@ export function createMixer(ctx, { volumes = DEFAULT_VOLUMES, muted = false, des
     return inputs[path] ?? inputs['sfx.player'];
   }
 
-  function applyMaster(tc = .018) { ramp(master.gain, isMuted ? 0 : sliderGain(vol.master), tc); }
+  function applyMaster(tc = MUTE_TC) { ramp(master.gain, isMuted ? 0 : sliderGain(vol.master), tc); }
 
   function setVolume(bus, v) {
     if (!(bus in vol)) return;
@@ -110,7 +157,8 @@ export function createMixer(ctx, { volumes = DEFAULT_VOLUMES, muted = false, des
       if (shouldRun()) {
         if (ctx.state !== 'running' && ctx.state !== 'closed') return ctx.resume?.()?.catch?.(() => {});
       } else if (ctx.state === 'running') {
-        // Let the master fade (mute) finish before stopping the clock.
+        // Let the master fade (mute) finish before stopping the clock. Hidden and frozen stop at once: the
+        // facade (audio.js) runs the AUDIO_SPEC §9 50 ms hide fade before it calls hidden(true).
         const later = () => { if (!shouldRun() && ctx.state === 'running') ctx.suspend?.()?.catch?.(() => {}); };
         if (isMuted && !frozen && !hidden) suspendTimer = setTimeout(later, 80);
         else later();
@@ -159,40 +207,66 @@ export function createMixer(ctx, { volumes = DEFAULT_VOLUMES, muted = false, des
     applyModifiers(fadeS / 3);
   }
 
-  // Ducks (§13): the deepest wins per target; the same id refreshes.
-  function duck(id, depths, { attack = .03, hold = .15, release = .3 } = {}) {
+  // Ducks (§13): the deepest wins per target; the same id re-triggers from the depth it has reached.
+  const envs = [];                       // live envelopes {id, start, attack, hold, release, depth}
+  const level = { music: 0, ambience: 0, sfx: 0, rival: 0 };
+  const duckNodes = { music: musicDuck, ambience: ambDuck, sfx: sfxDuck, rival: rivalDuck };
+  const findEnv = (id) => { for (let i = 0; i < envs.length; i++) if (envs[i].id === id) return envs[i]; return null; };
+  const time = (v, fallback, allowInf = false) => (Number.isFinite(v) && v >= 0) || (allowInf && v === Infinity) ? v : fallback;
+
+  /**
+   * duck(id, depths?, {attack, hold, release}?). depths omitted → the DUCKS table entry for id (unknown id:
+   * nothing). depths null → release that duck now. Envelope fields left out come from the table, then defaults.
+   */
+  function duck(id, depths, opts) {
     const t = now();
-    const previous = ducks.get(id);
-    if (!depths) {
-      // Release a "while on" duck now.
-      if (previous) {
-        const elapsed = t - previous.start;
-        previous.hold = Math.max(0, elapsed - previous.attack);
-        if (elapsed < previous.attack) { previous.attack = elapsed; previous.hold = 0; }
-      }
+    let env = findEnv(id);
+    if (depths === null || depths === false) {
+      if (env) releaseDuck(env, t);
       startPump();
       return;
     }
-    const env = { start: t, attack, hold, release, depth: { ...depths } };
-    ducks.set(id, refreshDuck(previous, env, t));
+    const preset = DUCKS[id];
+    if (depths === undefined) depths = preset;
+    if (!depths || typeof depths !== 'object') return;
+    const attack = time(opts?.attack, preset?.attack ?? DUCK_DEFAULT.attack);
+    const hold = time(opts?.hold, preset?.hold ?? DUCK_DEFAULT.hold, true);
+    const release = time(opts?.release, preset?.release ?? DUCK_DEFAULT.release);
+    if (!env) {
+      env = { id, start: t, attack, hold, release, depth: { music: 0, ambience: 0, sfx: 0, rival: 0 } };
+      envs.push(env);
+    }
+    retriggerDuck(env, depths, attack, hold, release, t);
     tick(t);
     startPump();
   }
+
   function tick(t = now()) {
-    const level = composeDucks(ducks.values(), t);
-    for (const [id, env] of ducks) if (duckDone(env, t)) ducks.delete(id);
-    const nodes = { music: musicDuck, ambience: ambDuck, sfx: sfxDuck, rival: rivalDuck };
-    for (const k of DUCK_TARGETS) {
-      if (Math.abs(level[k] - applied[k]) < .05) continue;
-      applied[k] = level[k];
-      ramp(nodes[k].gain, dbToGain(level[k]), .012);
+    if (!Number.isFinite(t)) t = now();
+    // Aim one pump interval ahead: the gain starts moving now and reaches each point of the envelope on time.
+    composeDucks(envs, t + DUCK_TICK_S, DUCK_FLOOR_DB, level);
+    for (let i = envs.length - 1; i >= 0; i--) if (duckDone(envs[i], t)) envs.splice(i, 1);
+    let idle = envs.length === 0;
+    for (let i = 0; i < DUCK_TARGETS.length; i++) {
+      const k = DUCK_TARGETS[i];
+      const target = level[k];
+      // Always land exactly on 0 dB when a duck ends, however small the last step.
+      if (Math.abs(target - applied[k]) < DUCK_EPS_DB && !(target === 0 && applied[k] !== 0)) {
+        if (applied[k] !== 0) idle = false;
+        continue;
+      }
+      applied[k] = target;
+      ramp(duckNodes[k].gain, dbToGain(target), DUCK_TICK_S / 3);
+      if (target !== 0) idle = false;
     }
-    if (!ducks.size && DUCK_TARGETS.every((k) => applied[k] === 0)) stopPump();
+    if (idle) stopPump();
   }
   // Ducks also run in menus, where there is no race frame to tick them.
+  function pumpTick() { try { tick(); } catch { stopPump(); } }
   function startPump() {
     if (pump) return;
-    pump = setInterval(() => { try { tick(); } catch { stopPump(); } }, 30);
+    pump = setInterval(pumpTick, DUCK_TICK_S * 1000);
+    pump?.unref?.();   // Node (tests, tools): a pending duck never keeps the process alive
   }
   function stopPump() { clearInterval(pump); pump = null; }
 
@@ -209,8 +283,9 @@ export function createMixer(ctx, { volumes = DEFAULT_VOLUMES, muted = false, des
     get isHidden() { return hidden; },
     get shouldRun() { return shouldRun(); },
     get modifiers() { return [...active]; },
-    get ducks() { return [...ducks.keys()]; },
+    get ducks() { return envs.map((e) => e.id); },
+    get pumping() { return pump != null; },
     volumes: () => ({ ...vol }),
-    nodes: { master, limiter, musicBus, musicLP, modLP, eqLow, eqPeak, musicDuck, ambBus, sfxBus, sfxPause, uiBus },
+    nodes: { master, limiter, musicBus, musicLP, modLP, eqLow, eqPeak, musicDuck, ambDuck, ambBus, sfxBus, sfxDuck, sfxPause, rivalDuck, uiBus, voiceBus },
   };
 }

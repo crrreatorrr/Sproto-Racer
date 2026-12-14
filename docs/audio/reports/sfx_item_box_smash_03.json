@@ -1,0 +1,31 @@
+{
+  "id": "sfx_item_box_smash_03",
+  "kind": "sfx",
+  "loop": false,
+  "before": {
+    "duration": 0.6,
+    "lufs": -20.2,
+    "truePeak": -2.5,
+    "samplePeak": -2.6,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 0.591667,
+    "lufs": -21.6,
+    "truePeak": -2.4,
+    "samplePeak": -2.4,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/sfx_item_box_smash_03.ogg",
+      "bytes": 4823
+    },
+    {
+      "file": "public/audio/sfx/sfx_item_box_smash_03.m4a",
+      "bytes": 8494
+    }
+  ]
+}

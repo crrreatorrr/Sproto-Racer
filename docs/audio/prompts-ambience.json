@@ -1,0 +1,474 @@
+{
+  "group": "ambience",
+  "budget": {
+    "prompts": 29,
+    "credits": 811,
+    "seconds": 473
+  },
+  "prompts": [
+    {
+      "id": "amb_track01_bed",
+      "group": "ambience",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Sunny outdoor training campus, distant birdsong, light breeze through trees, faint distant echoing PA, no vehicles, no engines, constant, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 30,
+        "prompt_influence": 0.3,
+        "loop": true
+      },
+      "takes": 1,
+      "kind": "ambience",
+      "variants": 1,
+      "estimated_credits": 51
+    },
+    {
+      "id": "amb_track02_bed",
+      "group": "ambience",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Cold snowy mountain ridge, steady icy wind with gusts, distant wind howl over snowfields, no vehicles, no engines, constant, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 30,
+        "prompt_influence": 0.3,
+        "loop": true
+      },
+      "takes": 1,
+      "kind": "ambience",
+      "variants": 1,
+      "estimated_credits": 51
+    },
+    {
+      "id": "amb_track03_bed",
+      "group": "ambience",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "High granite mountain pass, gentle wind, pine trees rustling, distant rushing stream, occasional far bird call, no vehicles, no engines, constant, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 30,
+        "prompt_influence": 0.3,
+        "loop": true
+      },
+      "takes": 1,
+      "kind": "ambience",
+      "variants": 1,
+      "estimated_credits": 51
+    },
+    {
+      "id": "amb_track04_bed",
+      "group": "ambience",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Medieval town afternoon, distant market chatter, horse hooves on cobbles, gentle river flow, faint far-off choir, no vehicles, no engines, constant, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 30,
+        "prompt_influence": 0.3,
+        "loop": true
+      },
+      "takes": 1,
+      "kind": "ambience",
+      "variants": 1,
+      "estimated_credits": 51
+    },
+    {
+      "id": "amb_track05_bed",
+      "group": "ambience",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Lunar base exterior, low droning machinery hum, soft electronic beeps, occasional airlock hiss, quiet and sparse, no vehicles, no engines, constant, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 30,
+        "prompt_influence": 0.3,
+        "loop": true
+      },
+      "takes": 1,
+      "kind": "ambience",
+      "variants": 1,
+      "estimated_credits": 51
+    },
+    {
+      "id": "amb_track06_bed",
+      "group": "ambience",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Night city street, buzzing electric signs, distant traffic wash, humming power lines, faint far sirens, no nearby vehicles, no engines, constant, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 30,
+        "prompt_influence": 0.3,
+        "loop": true
+      },
+      "takes": 1,
+      "kind": "ambience",
+      "variants": 1,
+      "estimated_credits": 51
+    },
+    {
+      "id": "amb_track07_bed",
+      "group": "ambience",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Bright coastal harbor, gentle waves lapping on stone, distant seagulls, boat rigging clinking, light sea breeze, no vehicles, no engines, constant, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 30,
+        "prompt_influence": 0.3,
+        "loop": true
+      },
+      "takes": 1,
+      "kind": "ambience",
+      "variants": 1,
+      "estimated_credits": 51
+    },
+    {
+      "id": "amb_track08_bed",
+      "group": "ambience",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Humid rainforest, dense insect buzz, tropical bird calls, dripping leaves, distant waterfall rumble, no vehicles, no engines, constant, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 30,
+        "prompt_influence": 0.3,
+        "loop": true
+      },
+      "takes": 1,
+      "kind": "ambience",
+      "variants": 1,
+      "estimated_credits": 51
+    },
+    {
+      "id": "amb_track09_rome",
+      "group": "ambience",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Roman piazza, splashing stone fountain, swallows chirping and swooping, distant crowd chatter, no vehicles, no engines, constant, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 20,
+        "prompt_influence": 0.3,
+        "loop": true
+      },
+      "takes": 1,
+      "kind": "ambience",
+      "variants": 1,
+      "estimated_credits": 34
+    },
+    {
+      "id": "amb_track09_petra",
+      "group": "ambience",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Desert rock canyon, dry wind blowing sand, soft echoes off cliff walls, no vehicles, no engines, constant, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 20,
+        "prompt_influence": 0.3,
+        "loop": true
+      },
+      "takes": 1,
+      "kind": "ambience",
+      "variants": 1,
+      "estimated_credits": 34
+    },
+    {
+      "id": "amb_track09_agra",
+      "group": "ambience",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Palace garden at a reflecting pool, trickling water channels, songbirds, warm breeze, distant crowd murmur, no vehicles, no engines, constant, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 20,
+        "prompt_influence": 0.3,
+        "loop": true
+      },
+      "takes": 1,
+      "kind": "ambience",
+      "variants": 1,
+      "estimated_credits": 34
+    },
+    {
+      "id": "amb_track09_greatwall",
+      "group": "ambience",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Windy hilltop fortress wall, strong steady breeze, kite fabric fluttering and strings snapping, no vehicles, no engines, constant, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 20,
+        "prompt_influence": 0.3,
+        "loop": true
+      },
+      "takes": 1,
+      "kind": "ambience",
+      "variants": 1,
+      "estimated_credits": 34
+    },
+    {
+      "id": "amb_track09_machupicchu",
+      "group": "ambience",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "High Andes mountain terraces, thin cold wind, distant condor calls echoing across the valley, no vehicles, no engines, constant, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 20,
+        "prompt_influence": 0.3,
+        "loop": true
+      },
+      "takes": 1,
+      "kind": "ambience",
+      "variants": 1,
+      "estimated_credits": 34
+    },
+    {
+      "id": "amb_track09_chichenitza",
+      "group": "ambience",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Jungle pyramid clearing, loud cicadas, tropical birds, warm still air, no vehicles, no engines, constant, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 20,
+        "prompt_influence": 0.3,
+        "loop": true
+      },
+      "takes": 1,
+      "kind": "ambience",
+      "variants": 1,
+      "estimated_credits": 34
+    },
+    {
+      "id": "amb_track09_rio",
+      "group": "ambience",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Rio beach promenade, gentle surf, seagulls, distant beach crowd, light ocean wind, no vehicles, no engines, constant, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 20,
+        "prompt_influence": 0.3,
+        "loop": true
+      },
+      "takes": 1,
+      "kind": "ambience",
+      "variants": 1,
+      "estimated_credits": 34
+    },
+    {
+      "id": "amb_crowd_grandstand_loop",
+      "group": "ambience",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Grandstand crowd at a race, steady excited cheering and murmur, occasional whistles, no engines, constant, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 12,
+        "prompt_influence": 0.3,
+        "loop": true
+      },
+      "takes": 1,
+      "kind": "ambience",
+      "variants": 1,
+      "estimated_credits": 21
+    },
+    {
+      "id": "amb_crowd_cheer",
+      "group": "ambience",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Race crowd erupting in a big cheer and applause, short swell and fade, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 3,
+        "prompt_influence": 0.3,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 6
+    },
+    {
+      "id": "amb_crowd_finish_roar",
+      "group": "ambience",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Huge stadium crowd roar and applause, loud swell then slow decay, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 5,
+        "prompt_influence": 0.3,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 9
+    },
+    {
+      "id": "amb_track01_drum_loop",
+      "group": "ambience",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Giant rolling steel drum rumbling, deep heavy rolling rumble, constant, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 6,
+        "prompt_influence": 0.3,
+        "loop": true
+      },
+      "takes": 1,
+      "kind": "ambience",
+      "variants": 1,
+      "estimated_credits": 11
+    },
+    {
+      "id": "amb_track04_bells",
+      "group": "ambience",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Abbey church bells pealing, several large bronze bells ringing, distant, outdoors, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 8,
+        "prompt_influence": 0.3,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 14
+    },
+    {
+      "id": "amb_track04_watermill_loop",
+      "group": "ambience",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Wooden watermill wheel turning, creaking wood and splashing water paddles, constant, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 8,
+        "prompt_influence": 0.3,
+        "loop": true
+      },
+      "takes": 1,
+      "kind": "ambience",
+      "variants": 1,
+      "estimated_credits": 14
+    },
+    {
+      "id": "amb_track05_habitat_loop",
+      "group": "ambience",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Habitat module machinery, deep humming ventilation and life support drone, constant, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 8,
+        "prompt_influence": 0.3,
+        "loop": true
+      },
+      "takes": 1,
+      "kind": "ambience",
+      "variants": 1,
+      "estimated_credits": 14
+    },
+    {
+      "id": "amb_track06_monorail_pass",
+      "group": "ambience",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Monorail train gliding past, electric whine and rushing air doppler pass by, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 5,
+        "prompt_influence": 0.3,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 9
+    },
+    {
+      "id": "amb_track07_surf_loop",
+      "group": "ambience",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Ocean surf breaking on a breakwater, steady waves crashing and washing, constant, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 10,
+        "prompt_influence": 0.3,
+        "loop": true
+      },
+      "takes": 1,
+      "kind": "ambience",
+      "variants": 1,
+      "estimated_credits": 17
+    },
+    {
+      "id": "amb_track07_gulls_01",
+      "group": "ambience",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Seagulls calling overhead, a few sharp cries, outdoors, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 3,
+        "prompt_influence": 0.3,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 2,
+      "estimated_credits": 6
+    },
+    {
+      "id": "amb_track07_gulls_02",
+      "group": "ambience",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Two seagulls squawking and laughing nearby, short, outdoors, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 3,
+        "prompt_influence": 0.3,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 2,
+      "estimated_credits": 6
+    },
+    {
+      "id": "amb_track07_buoy_bell",
+      "group": "ambience",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Bell buoy ringing on gentle waves, single clanging bell strikes, distant, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 4,
+        "prompt_influence": 0.3,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 7
+    },
+    {
+      "id": "amb_waterfall_loop",
+      "group": "ambience",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Large waterfall, powerful roaring rushing water and spray, constant, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 10,
+        "prompt_influence": 0.3,
+        "loop": true
+      },
+      "takes": 1,
+      "kind": "ambience",
+      "variants": 1,
+      "estimated_credits": 17
+    },
+    {
+      "id": "amb_track08_tunnel_loop",
+      "group": "ambience",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Inside a wet rock tunnel behind a waterfall, muffled rushing water roar and echoing drips, constant, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 8,
+        "prompt_influence": 0.3,
+        "loop": true
+      },
+      "takes": 1,
+      "kind": "ambience",
+      "variants": 1,
+      "estimated_credits": 14
+    }
+  ]
+}

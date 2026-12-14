@@ -1,0 +1,1319 @@
+{
+  "flow_id": "pnHCtTh50rq6vxwflZwj",
+  "generations": [
+    {
+      "at": "2026-12-14T05:18:44.147Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "eng_kart_idle",
+      "kind": "sfx",
+      "node": "Go5v38kf0eHBDy1bHOvC",
+      "generation": "jxDUjToA47bFYEN0gLxe",
+      "credits": 10,
+      "seconds": 6,
+      "prompt": "Small go-kart two-stroke engine idling, steady uneven putter, constant RPM, no revving, close-mic exhaust, dry, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 6,
+        "prompt_influence": 0.5,
+        "loop": true
+      }
+    },
+    {
+      "at": "2026-12-14T05:18:44.171Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "eng_kart_low",
+      "kind": "sfx",
+      "node": "2Mprylsl9kxRK3kJEGNO",
+      "generation": "W4tCi1Poy16KUo0YYHRG",
+      "credits": 10,
+      "seconds": 6,
+      "prompt": "Small go-kart engine held at steady low RPM, buzzy two-stroke drone, constant pitch, no revving, no gear changes, close-mic exhaust, dry, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 6,
+        "prompt_influence": 0.5,
+        "loop": true
+      }
+    },
+    {
+      "at": "2026-12-14T05:18:44.196Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "eng_kart_mid",
+      "kind": "sfx",
+      "node": "jcBlv0ULOTrDypk2GLt1",
+      "generation": "SZKM53MYDvmUUWsud1tT",
+      "credits": 10,
+      "seconds": 6,
+      "prompt": "Small go-kart engine held at steady medium RPM, raspy buzzing two-stroke drone, constant pitch, no revving, no gear changes, close-mic exhaust, dry, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 6,
+        "prompt_influence": 0.5,
+        "loop": true
+      }
+    },
+    {
+      "at": "2026-12-14T05:18:44.220Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "eng_kart_high",
+      "kind": "sfx",
+      "node": "rJN56kzAumjMgSXMkTZu",
+      "generation": "ifKpAN50drv1RBCLTrct",
+      "credits": 10,
+      "seconds": 6,
+      "prompt": "Small go-kart engine screaming at steady high RPM, bright raspy two-stroke whine, constant pitch, no revving, no gear changes, close-mic exhaust, dry, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 6,
+        "prompt_influence": 0.5,
+        "loop": true
+      }
+    },
+    {
+      "at": "2026-12-14T05:18:44.244Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "eng_heavy_idle",
+      "kind": "sfx",
+      "node": "HMA06bnC0EX0kkCwPUrN",
+      "generation": "197eLSAKvmmFHW0Ljkg1",
+      "credits": 10,
+      "seconds": 6,
+      "prompt": "Big V8 truck engine idling, deep lumpy burble, constant RPM, no revving, close-mic exhaust, dry, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 6,
+        "prompt_influence": 0.5,
+        "loop": true
+      }
+    },
+    {
+      "at": "2026-12-14T05:18:44.271Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "eng_heavy_low",
+      "kind": "sfx",
+      "node": "XCgDdqN3nGdUJS9kMNrJ",
+      "generation": "9tGeWAOjguXbIb9AIa5B",
+      "credits": 10,
+      "seconds": 6,
+      "prompt": "Big V8 engine held at steady low RPM, deep throaty rumble, constant pitch, no revving, no gear changes, close-mic exhaust, dry, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 6,
+        "prompt_influence": 0.5,
+        "loop": true
+      }
+    },
+    {
+      "at": "2026-12-14T05:18:44.296Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "eng_heavy_mid",
+      "kind": "sfx",
+      "node": "0vF2ZQLg8ydei1eWlLHq",
+      "generation": "QEPYM9xVcktZj3dgEX5Z",
+      "credits": 10,
+      "seconds": 6,
+      "prompt": "Big V8 engine held at steady medium RPM, growling muscle-car roar, constant pitch, no revving, no gear changes, close-mic exhaust, dry, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 6,
+        "prompt_influence": 0.5,
+        "loop": true
+      }
+    },
+    {
+      "at": "2026-12-14T05:18:44.322Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "eng_heavy_high",
+      "kind": "sfx",
+      "node": "Ouamau5L4nHlcFRFI1UE",
+      "generation": "f7jcYXw4w4Ou402wVhJQ",
+      "credits": 10,
+      "seconds": 6,
+      "prompt": "Big V8 engine at steady high RPM, loud snarling roar, constant pitch, no revving, no gear changes, close-mic exhaust, dry, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 6,
+        "prompt_influence": 0.5,
+        "loop": true
+      }
+    },
+    {
+      "at": "2026-12-14T05:18:44.346Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "eng_electric_low",
+      "kind": "sfx",
+      "node": "Xt6I1VrmJHVb6hRFxHN2",
+      "generation": "IFCowVtb1rbIHkmGZ4Oa",
+      "credits": 10,
+      "seconds": 6,
+      "prompt": "Electric race motor humming at steady low speed, smooth futuristic whine with soft turbine hiss, constant pitch, no revving, close-mic, dry, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 6,
+        "prompt_influence": 0.5,
+        "loop": true
+      }
+    },
+    {
+      "at": "2026-12-14T05:18:44.372Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "eng_electric_mid",
+      "kind": "sfx",
+      "node": "NhWLVKVA9wmzgxMroSdt",
+      "generation": "JV1j2L0AXs872o6FeyXG",
+      "credits": 10,
+      "seconds": 6,
+      "prompt": "Electric race motor at steady medium speed, bright singing whine over a jet turbine hiss, constant pitch, no revving, close-mic, dry, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 6,
+        "prompt_influence": 0.5,
+        "loop": true
+      }
+    },
+    {
+      "at": "2026-12-14T05:18:44.396Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "eng_electric_high",
+      "kind": "sfx",
+      "node": "2fiOj9ZhOCRRNGn4sDM4",
+      "generation": "eHWZW2EI4ZYnpeaYscmS",
+      "credits": 10,
+      "seconds": 6,
+      "prompt": "Electric race motor at steady top speed, high piercing turbine whine with airy roar, constant pitch, no revving, close-mic, dry, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 6,
+        "prompt_influence": 0.5,
+        "loop": true
+      }
+    },
+    {
+      "at": "2026-12-14T05:18:44.422Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "eng_hover_cushion",
+      "kind": "sfx",
+      "node": "8yUalRvguJFVphhxH8KQ",
+      "generation": "QOqZcy9r8FMmiCSqjE0I",
+      "credits": 10,
+      "seconds": 6,
+      "prompt": "Hovercraft air cushion, steady rushing lift fan and air hiss under a small craft, constant, no pitch change, close-mic, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 6,
+        "prompt_influence": 0.5,
+        "loop": true
+      }
+    },
+    {
+      "at": "2026-12-14T05:18:44.447Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "eng_marine_low",
+      "kind": "sfx",
+      "node": "c5P4j8ZWFRMe4AyMGaLt",
+      "generation": "fjpTbrxC4R1MKZZu2DMN",
+      "credits": 10,
+      "seconds": 6,
+      "prompt": "Small outboard boat motor at steady low RPM, wet burbling putter, constant pitch, no revving, close-mic, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 6,
+        "prompt_influence": 0.5,
+        "loop": true
+      }
+    },
+    {
+      "at": "2026-12-14T05:18:44.471Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "eng_marine_high",
+      "kind": "sfx",
+      "node": "Zg3XrUGD65eKIOChRMaA",
+      "generation": "8Zsp6e4xtpDPmdDsuEIW",
+      "credits": 10,
+      "seconds": 6,
+      "prompt": "Small outboard boat motor at steady high RPM, buzzing raspy whine, constant pitch, no revving, close-mic, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 6,
+        "prompt_influence": 0.5,
+        "loop": true
+      }
+    },
+    {
+      "at": "2026-12-14T05:18:44.494Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "eng_cart_rattle",
+      "kind": "sfx",
+      "node": "9XsHMDuenqoBJEVNwiKy",
+      "generation": "gAJgHzJhXwYcnblSX7V0",
+      "credits": 10,
+      "seconds": 6,
+      "prompt": "Shopping cart rolling fast over asphalt, wire basket rattling, hard plastic caster wheels rumbling, steady and constant, close-mic, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 6,
+        "prompt_influence": 0.5,
+        "loop": true
+      }
+    },
+    {
+      "at": "2026-12-14T05:18:44.518Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "eng_steam_chuff",
+      "kind": "sfx",
+      "node": "0xTGuOVLg0xOb6apba90",
+      "generation": "KnK6j8611ewvQOp4A8xn",
+      "credits": 10,
+      "seconds": 6,
+      "prompt": "Small steam engine chuffing at a steady quick tempo, rhythmic puffs of steam and piston clank, constant, close-mic, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 6,
+        "prompt_influence": 0.5,
+        "loop": true
+      }
+    },
+    {
+      "at": "2026-12-14T05:18:44.541Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "wind_speed_loop",
+      "kind": "ambience",
+      "node": "BOU8jOd0XgHN8CJsFr3O",
+      "generation": "8PKKdmKTYhlPkLeI6r5G",
+      "credits": 13,
+      "seconds": 8,
+      "prompt": "Strong wind rushing past an open fast vehicle, steady roaring air buffeting, constant intensity, wide stereo, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 8,
+        "prompt_influence": 0.4,
+        "loop": true
+      }
+    },
+    {
+      "at": "2026-12-14T05:18:44.565Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "wind_sky_stream",
+      "kind": "ambience",
+      "node": "newbJBeu609R9lL5O3WU",
+      "generation": "IboUVpyHonBQgIiGI8RQ",
+      "credits": 13,
+      "seconds": 8,
+      "prompt": "High altitude jet stream, howling roaring wind with deep airy whoosh, flying at extreme speed, constant intensity, wide stereo, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 8,
+        "prompt_influence": 0.4,
+        "loop": true
+      }
+    },
+    {
+      "at": "2026-12-14T05:26:52.696Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_music_v2_5",
+      "id": "mus_song_neon_overdrive",
+      "kind": "music",
+      "node": "pWUdQZc99xdMJU1FGf8d",
+      "generation": "xjhAmXfKE3uJw5BW7sRe",
+      "credits": 732,
+      "seconds": 97.6,
+      "prompt": "A new instrumental racing track in the same style, instrumentation, mix and production as the reference track, written for a nocturnal neon city circuit: pulsing synth arpeggios, punchy drums, driving bass line, glassy pads, 150 BPM, bright and energetic, steady energy throughout, seamless loop, no intro fade, no ending.",
+      "settings": {
+        "duration_seconds": 97.6,
+        "instrumental": true,
+        "lyrics_type": "instrumental"
+      },
+      "reference": "public/music/low-gravity-pocket.mp3 (48 s excerpt from bar 8)",
+      "note": "audio reference: low-gravity-pocket",
+      "status": "failed",
+      "charged": false,
+      "error": "unexpected error (uploaded audio reference on the music port); logged in the shared ledger at the quoted price, not charged by ElevenLabs"
+    },
+    {
+      "at": "2026-12-14T05:26:52.724Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_music_v2_5",
+      "id": "mus_song_harbor_slipstream",
+      "kind": "music",
+      "node": "bYFDkwBSeOAgAKfaiEnv",
+      "generation": "pDcPpGUzDCKierHXJmyU",
+      "credits": 763,
+      "seconds": 101.7,
+      "prompt": "A new instrumental racing track in the same style, instrumentation, mix and production as the reference track, written for a sunny seaside harbor circuit: breezy bright lead melody, light steel-drum and marimba accents, bouncy bass, crisp drums, 144 BPM, upbeat and carefree, steady energy throughout, seamless loop, no intro fade, no ending.",
+      "settings": {
+        "duration_seconds": 101.7,
+        "instrumental": true,
+        "lyrics_type": "instrumental"
+      },
+      "reference": "public/music/black-ice-relay.mp3 (48 s excerpt from bar 8)",
+      "note": "audio reference: black-ice-relay",
+      "status": "failed",
+      "charged": false,
+      "error": "unexpected error (uploaded audio reference on the music port); logged in the shared ledger at the quoted price, not charged by ElevenLabs"
+    },
+    {
+      "at": "2026-12-14T05:26:52.752Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_music_v2_5",
+      "id": "mus_song_canopy_cascade",
+      "kind": "music",
+      "node": "ojrXqvBE4FvyIDN14g5L",
+      "generation": "TKlpPOf6G8PtnDp9XPUw",
+      "credits": 722,
+      "seconds": 96.3,
+      "prompt": "A new instrumental racing track in the same style, instrumentation, mix and production as the reference track, written for a humid rainforest circuit with waterfalls: tribal hand percussion layered on the drums, wooden marimba riffs, lush adventurous lead, rolling bass, 152 BPM, adventurous and lively, steady energy throughout, seamless loop, no intro fade, no ending.",
+      "settings": {
+        "duration_seconds": 96.3,
+        "instrumental": true,
+        "lyrics_type": "instrumental"
+      },
+      "reference": "public/music/granite-hairpin.mp3 (48 s excerpt from bar 8)",
+      "note": "audio reference: granite-hairpin",
+      "status": "failed",
+      "charged": false,
+      "error": "unexpected error (uploaded audio reference on the music port); logged in the shared ledger at the quoted price, not charged by ElevenLabs"
+    },
+    {
+      "at": "2026-12-14T05:26:52.777Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_music_v2_5",
+      "id": "mus_song_wonders_wide_open",
+      "kind": "music",
+      "node": "V7u5HlWQtZ0HMvUNAlY9",
+      "generation": "2KU0dDefEH4mJVf6NuI8",
+      "credits": 703,
+      "seconds": 93.8,
+      "prompt": "A new instrumental racing track in the same style, instrumentation, mix and production as the reference track, written for a globe-trotting world tour rally circuit: heroic brassy lead, sweeping strings, world percussion accents, driving drums and bass, 156 BPM, grand and joyful, steady energy throughout, seamless loop, no intro fade, no ending.",
+      "settings": {
+        "duration_seconds": 93.8,
+        "instrumental": true,
+        "lyrics_type": "instrumental"
+      },
+      "reference": "public/music/gargoyle-gallop.mp3 (48 s excerpt from bar 8)",
+      "note": "audio reference: gargoyle-gallop",
+      "status": "failed",
+      "charged": false,
+      "error": "unexpected error (uploaded audio reference on the music port); logged in the shared ledger at the quoted price, not charged by ElevenLabs"
+    },
+    {
+      "at": "2026-12-14T05:26:52.803Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_music_v2_5",
+      "id": "mus_final_green_light_shuffle",
+      "kind": "music",
+      "node": "3zF199MxSdFbqSXvve0U",
+      "generation": "k4yHytIYPtqGWiCNiT7p",
+      "credits": 479,
+      "seconds": 63.9,
+      "prompt": "Final-lap version of the reference track: same key, same 154 BPM tempo, same instruments and groove, but at higher intensity: driving sixteenth-note hi-hats, extra percussion fills, rising synth stabs, fuller bass, urgent and exciting, maximum energy throughout, seamless loop, no intro fade, no ending.",
+      "settings": {
+        "duration_seconds": 63.9,
+        "instrumental": true,
+        "lyrics_type": "instrumental"
+      },
+      "reference": "public/music/green-light-shuffle.mp3 (48 s excerpt from bar 8)",
+      "note": "audio reference: green-light-shuffle",
+      "status": "failed",
+      "charged": false,
+      "error": "unexpected error (uploaded audio reference on the music port); logged in the shared ledger at the quoted price, not charged by ElevenLabs"
+    },
+    {
+      "at": "2026-12-14T05:26:52.829Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_music_v2_5",
+      "id": "mus_final_black_ice_relay",
+      "kind": "music",
+      "node": "AetWJhshEBh9yUXZXIlo",
+      "generation": "kCdD0FFUDmZo1vjfxzdt",
+      "credits": 492,
+      "seconds": 65.6,
+      "prompt": "Final-lap version of the reference track: same key, same 150 BPM tempo, same instruments and groove, but at higher intensity: driving sixteenth-note hi-hats, extra percussion fills, rising synth stabs, fuller bass, urgent and exciting, maximum energy throughout, seamless loop, no intro fade, no ending.",
+      "settings": {
+        "duration_seconds": 65.6,
+        "instrumental": true,
+        "lyrics_type": "instrumental"
+      },
+      "reference": "public/music/black-ice-relay.mp3 (48 s excerpt from bar 8)",
+      "note": "audio reference: black-ice-relay",
+      "status": "failed",
+      "charged": false,
+      "error": "unexpected error (uploaded audio reference on the music port); logged in the shared ledger at the quoted price, not charged by ElevenLabs"
+    },
+    {
+      "at": "2026-12-14T05:26:52.855Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_music_v2_5",
+      "id": "mus_final_granite_hairpin",
+      "kind": "music",
+      "node": "cIJfy5JhCkmixYRzcZcv",
+      "generation": "H5igBxcCkf2LeAX8yjt2",
+      "credits": 470,
+      "seconds": 62.7,
+      "prompt": "Final-lap version of the reference track: same key, same 157 BPM tempo, same instruments and groove, but at higher intensity: driving sixteenth-note hi-hats, extra percussion fills, rising synth stabs, fuller bass, urgent and exciting, maximum energy throughout, seamless loop, no intro fade, no ending.",
+      "settings": {
+        "duration_seconds": 62.7,
+        "instrumental": true,
+        "lyrics_type": "instrumental"
+      },
+      "reference": "public/music/granite-hairpin.mp3 (48 s excerpt from bar 8)",
+      "note": "audio reference: granite-hairpin",
+      "status": "failed",
+      "charged": false,
+      "error": "unexpected error (uploaded audio reference on the music port); logged in the shared ledger at the quoted price, not charged by ElevenLabs"
+    },
+    {
+      "at": "2026-12-14T05:26:52.882Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_music_v2_5",
+      "id": "mus_final_gargoyle_gallop",
+      "kind": "music",
+      "node": "KRExskeKahojNdqeR5XY",
+      "generation": "472aFASmUDjNkzDLuFro",
+      "credits": 492,
+      "seconds": 65.6,
+      "prompt": "Final-lap version of the reference track: same key, same 150 BPM tempo, same instruments and groove, but at higher intensity: driving sixteenth-note hi-hats, extra percussion fills, rising synth stabs, fuller bass, urgent and exciting, maximum energy throughout, seamless loop, no intro fade, no ending.",
+      "settings": {
+        "duration_seconds": 65.6,
+        "instrumental": true,
+        "lyrics_type": "instrumental"
+      },
+      "reference": "public/music/gargoyle-gallop.mp3 (48 s excerpt from bar 8)",
+      "note": "audio reference: gargoyle-gallop",
+      "status": "failed",
+      "charged": false,
+      "error": "unexpected error (uploaded audio reference on the music port); logged in the shared ledger at the quoted price, not charged by ElevenLabs"
+    },
+    {
+      "at": "2026-12-14T05:26:52.911Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_music_v2_5",
+      "id": "mus_final_low_gravity_pocket",
+      "kind": "music",
+      "node": "FgcrW6bnWys85gPNbpUX",
+      "generation": "205dQYL6jcSo8VhRg4Y7",
+      "credits": 499,
+      "seconds": 66.6,
+      "prompt": "Final-lap version of the reference track: same key, same 148 BPM tempo, same instruments and groove, but at higher intensity: driving sixteenth-note hi-hats, extra percussion fills, rising synth stabs, fuller bass, urgent and exciting, maximum energy throughout, seamless loop, no intro fade, no ending.",
+      "settings": {
+        "duration_seconds": 66.6,
+        "instrumental": true,
+        "lyrics_type": "instrumental"
+      },
+      "reference": "public/music/low-gravity-pocket.mp3 (48 s excerpt from bar 8)",
+      "note": "audio reference: low-gravity-pocket",
+      "status": "failed",
+      "charged": false,
+      "error": "unexpected error (uploaded audio reference on the music port); logged in the shared ledger at the quoted price, not charged by ElevenLabs"
+    },
+    {
+      "at": "2026-12-14T05:26:52.941Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_music_v2_5",
+      "id": "mus_menu_paddock",
+      "kind": "music",
+      "node": "RETfyPsu0KF3kCZWgf3G",
+      "generation": "XDBfJg7u3fxxSBzoDiD1",
+      "credits": 578,
+      "seconds": 77.1,
+      "prompt": "Paddock and garage menu theme in the same style, instrumentation and production as the reference track, but laid-back: mid-tempo 140 BPM groove, warm bass, light drums with rimshots, playful lead motif, a feeling of anticipation before a race, relaxed and confident, steady energy throughout, seamless loop, no intro fade, no ending.",
+      "settings": {
+        "duration_seconds": 77.1,
+        "instrumental": true,
+        "lyrics_type": "instrumental"
+      },
+      "reference": "public/music/green-light-shuffle.mp3 (48 s excerpt from bar 8)",
+      "note": "take A",
+      "status": "failed",
+      "charged": false,
+      "error": "unexpected error (uploaded audio reference on the music port); logged in the shared ledger at the quoted price, not charged by ElevenLabs"
+    },
+    {
+      "at": "2026-12-14T05:26:52.968Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_music_v2_5",
+      "id": "mus_menu_paddock",
+      "kind": "music",
+      "node": "RETfyPsu0KF3kCZWgf3G",
+      "generation": "dn52YgjipPvNb8MBdMAm",
+      "credits": 578,
+      "seconds": 77.1,
+      "prompt": "Paddock and garage menu theme in the same style, instrumentation and production as the reference track, but laid-back: mid-tempo 140 BPM groove, warm bass, light drums with rimshots, playful lead motif, a feeling of anticipation before a race, relaxed and confident, steady energy throughout, seamless loop, no intro fade, no ending.",
+      "settings": {
+        "duration_seconds": 77.1,
+        "instrumental": true,
+        "lyrics_type": "instrumental"
+      },
+      "reference": "public/music/green-light-shuffle.mp3 (48 s excerpt from bar 8)",
+      "note": "take B",
+      "status": "failed",
+      "charged": false,
+      "error": "unexpected error (uploaded audio reference on the music port); logged in the shared ledger at the quoted price, not charged by ElevenLabs"
+    },
+    {
+      "at": "2026-12-14T05:27:35.005Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_music_v2_5",
+      "id": "stg_final_lap",
+      "kind": "music",
+      "node": "CgVVvnJncs9yk1pyzb0S",
+      "generation": "ujp8k27IMVqSWTZamTBF",
+      "credits": 30,
+      "seconds": 4,
+      "prompt": "Short urgent final-lap fanfare in the style and instrumentation of the reference track: rapid snare roll into three rising brass-like synth stabs and a cymbal crash, tense and exciting, 4 seconds, clear ending.",
+      "settings": {
+        "duration_seconds": 4,
+        "instrumental": true,
+        "lyrics_type": "instrumental"
+      },
+      "note": "stinger",
+      "reference": "public/music/green-light-shuffle.mp3 (48 s excerpt from bar 8)",
+      "status": "failed",
+      "charged": false,
+      "error": "unexpected error (uploaded audio reference on the music port); logged in the shared ledger at the quoted price, not charged by ElevenLabs"
+    },
+    {
+      "at": "2026-12-14T05:27:35.047Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_music_v2_5",
+      "id": "stg_finish_win",
+      "kind": "music",
+      "node": "V04rZff5gTJ2sxWaOSJX",
+      "generation": "W6eCh1qqtNotelNQSVKU",
+      "credits": 45,
+      "seconds": 6,
+      "prompt": "Triumphant victory fanfare in the style and instrumentation of the reference track: bright ascending lead melody over a big drum fill, celebratory brass-like synth chords, ends on a sustained major chord with a cymbal swell, joyful, 6 seconds, clear ending.",
+      "settings": {
+        "duration_seconds": 6,
+        "instrumental": true,
+        "lyrics_type": "instrumental"
+      },
+      "note": "stinger",
+      "reference": "public/music/green-light-shuffle.mp3 (48 s excerpt from bar 8)",
+      "status": "failed",
+      "charged": false,
+      "error": "unexpected error (uploaded audio reference on the music port); logged in the shared ledger at the quoted price, not charged by ElevenLabs"
+    },
+    {
+      "at": "2026-12-14T05:27:35.091Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_music_v2_5",
+      "id": "stg_finish_podium",
+      "kind": "music",
+      "node": "FYQIBDa1LAEDfUJmijTL",
+      "generation": "BZiPnkV7OrKvmwylhcC9",
+      "credits": 37,
+      "seconds": 5,
+      "prompt": "Upbeat podium finish jingle in the style and instrumentation of the reference track: short cheerful melodic phrase, drum fill, ends on a bright resolved chord, satisfied and positive, 5 seconds, clear ending.",
+      "settings": {
+        "duration_seconds": 5,
+        "instrumental": true,
+        "lyrics_type": "instrumental"
+      },
+      "note": "stinger",
+      "reference": "public/music/green-light-shuffle.mp3 (48 s excerpt from bar 8)",
+      "status": "failed",
+      "charged": false,
+      "error": "unexpected error (uploaded audio reference on the music port); logged in the shared ledger at the quoted price, not charged by ElevenLabs"
+    },
+    {
+      "at": "2026-12-14T05:27:35.133Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_music_v2_5",
+      "id": "stg_finish_other",
+      "kind": "music",
+      "node": "sBdazMrXaj6tEbimnjRS",
+      "generation": "SHulh0kVA6RXB7KJnist",
+      "credits": 30,
+      "seconds": 4,
+      "prompt": "Gentle race-over jingle in the style and instrumentation of the reference track: short descending playful phrase, light drums, slightly wistful but friendly, try-again feeling, ends on a soft resolved chord, 4 seconds, clear ending.",
+      "settings": {
+        "duration_seconds": 4,
+        "instrumental": true,
+        "lyrics_type": "instrumental"
+      },
+      "note": "stinger",
+      "reference": "public/music/green-light-shuffle.mp3 (48 s excerpt from bar 8)",
+      "status": "failed",
+      "charged": false,
+      "error": "unexpected error (uploaded audio reference on the music port); logged in the shared ledger at the quoted price, not charged by ElevenLabs"
+    },
+    {
+      "at": "2026-12-14T05:27:35.172Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_music_v2_5",
+      "id": "stg_new_record",
+      "kind": "music",
+      "node": "IyePSiHd8UmC4Cc6DwYY",
+      "generation": "rlphYm8iyX3BAFiMnVkI",
+      "credits": 37,
+      "seconds": 5,
+      "prompt": "New record celebration sting in the style and instrumentation of the reference track: sparkling rising arpeggio, punchy drum hit, bright triumphant chord with shimmering bells, 5 seconds, clear ending.",
+      "settings": {
+        "duration_seconds": 5,
+        "instrumental": true,
+        "lyrics_type": "instrumental"
+      },
+      "note": "stinger",
+      "reference": "public/music/green-light-shuffle.mp3 (48 s excerpt from bar 8)",
+      "status": "failed",
+      "charged": false,
+      "error": "unexpected error (uploaded audio reference on the music port); logged in the shared ledger at the quoted price, not charged by ElevenLabs"
+    },
+    {
+      "at": "2026-12-14T05:27:35.211Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_music_v2_5",
+      "id": "stg_clock_part",
+      "kind": "music",
+      "node": "CqFvVqGIt4qz3a4AaCok",
+      "generation": "nNfnoKQWF7tgcsrGOmEU",
+      "credits": 30,
+      "seconds": 4,
+      "prompt": "Mysterious discovery sting in the style and instrumentation of the reference track: ticking clockwork percussion, a curious rising synth motif, ends on a suspended shimmering chord, intriguing and rewarding, 4 seconds, clear ending.",
+      "settings": {
+        "duration_seconds": 4,
+        "instrumental": true,
+        "lyrics_type": "instrumental"
+      },
+      "note": "stinger",
+      "reference": "public/music/green-light-shuffle.mp3 (48 s excerpt from bar 8)",
+      "status": "failed",
+      "charged": false,
+      "error": "unexpected error (uploaded audio reference on the music port); logged in the shared ledger at the quoted price, not charged by ElevenLabs"
+    },
+    {
+      "at": "2026-12-14T05:27:35.252Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_music_v2_5",
+      "id": "stg_spacetime_car",
+      "kind": "music",
+      "node": "R5FHAw51ZfdZGO2SF6dB",
+      "generation": "IAb7FGWfCUzSIJSCjsXA",
+      "credits": 52,
+      "seconds": 7,
+      "prompt": "Grand unlock fanfare in the style and instrumentation of the reference track: ticking clockwork builds into a swelling riser, then a huge triumphant chord with choir-like pads and a time-warp shimmer, awe-inspiring, 7 seconds, clear ending.",
+      "settings": {
+        "duration_seconds": 7,
+        "instrumental": true,
+        "lyrics_type": "instrumental"
+      },
+      "note": "stinger",
+      "reference": "public/music/green-light-shuffle.mp3 (48 s excerpt from bar 8)",
+      "status": "failed",
+      "charged": false,
+      "error": "unexpected error (uploaded audio reference on the music port); logged in the shared ledger at the quoted price, not charged by ElevenLabs"
+    },
+    {
+      "at": "2026-12-14T05:32:40.344Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_music_v2_5",
+      "id": "mus_song_neon_overdrive",
+      "kind": "music",
+      "node": "DLVjgTM6jNqvjfzBK3R7",
+      "generation": "r1Dd7mrYXnr6K6IXTM9T",
+      "credits": 612,
+      "seconds": 81.6,
+      "prompt": "Upbeat arcade kart racing music for a nocturnal neon city circuit: clean bright synthwave-funk, pulsing synth arpeggios, glassy electric piano chords, slap-style synth bass, punchy tight drums, catchy lead melody, 150 BPM, energetic and fun, steady energy throughout, seamless loop, no intro fade, no ending.",
+      "settings": {
+        "duration_seconds": 81.6,
+        "instrumental": true,
+        "lyrics_type": "instrumental"
+      },
+      "note": "circuit song (text-only)"
+    },
+    {
+      "at": "2026-12-14T05:32:40.518Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_music_v2_5",
+      "id": "mus_song_harbor_slipstream",
+      "kind": "music",
+      "node": "OwXQNNfmBPpQSj3Pt7To",
+      "generation": "v1WKJs3tllHMWXWWbBSf",
+      "credits": 613,
+      "seconds": 81.7,
+      "prompt": "Upbeat arcade kart racing music for a sunny seaside harbor circuit: breezy bright lead melody on clean synth and whistle-like lead, steel drum and marimba accents, bouncy funky bass, crisp live drums, 144 BPM, carefree and sunny, steady energy throughout, seamless loop, no intro fade, no ending.",
+      "settings": {
+        "duration_seconds": 81.7,
+        "instrumental": true,
+        "lyrics_type": "instrumental"
+      },
+      "note": "circuit song (text-only)"
+    },
+    {
+      "at": "2026-12-14T05:32:40.670Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_music_v2_5",
+      "id": "mus_song_canopy_cascade",
+      "kind": "music",
+      "node": "jjPwmizOznbNzOOQ5TUb",
+      "generation": "WIbvLeGYe9xB4BpIdMSf",
+      "credits": 604,
+      "seconds": 80.5,
+      "prompt": "Upbeat arcade kart racing music for a humid rainforest circuit with waterfalls: tribal hand percussion over punchy drums, wooden marimba riffs, bright flute-like synth lead, rolling funky bass, 152 BPM, adventurous and lively, steady energy throughout, seamless loop, no intro fade, no ending.",
+      "settings": {
+        "duration_seconds": 80.5,
+        "instrumental": true,
+        "lyrics_type": "instrumental"
+      },
+      "note": "circuit song (text-only)"
+    },
+    {
+      "at": "2026-12-14T05:32:41.103Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_music_v2_5",
+      "id": "mus_song_wonders_wide_open",
+      "kind": "music",
+      "node": "cO2cvZ5RwD8m6hZ2sfpc",
+      "generation": "2aeU92EDAWH9Ykw2PAYz",
+      "credits": 611,
+      "seconds": 81.5,
+      "prompt": "Upbeat arcade kart racing music for a globe-trotting world tour rally: heroic brassy synth lead, bright string stabs, world percussion accents, funky driving bass, punchy drums, 156 BPM, grand and joyful, steady energy throughout, seamless loop, no intro fade, no ending.",
+      "settings": {
+        "duration_seconds": 81.5,
+        "instrumental": true,
+        "lyrics_type": "instrumental"
+      },
+      "note": "circuit song (text-only)"
+    },
+    {
+      "at": "2026-12-14T05:32:41.391Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_music_v2_5",
+      "id": "mus_layer_final_lap_perc",
+      "kind": "music",
+      "node": "QdWGChcdGy3pzZXUZX3f",
+      "generation": "SOm391L5ccHRi2nP0OOO",
+      "credits": 396,
+      "seconds": 52.8,
+      "prompt": "Percussion-only drum loop with no melody, no bass and no chords: driving sixteenth-note hi-hats, sharp snare backbeat with snare rolls, rolling tom fills, claps and shaker, light kick on every beat, 150 BPM, urgent and exciting, constant intensity throughout, seamless loop, no intro fade, no ending.",
+      "settings": {
+        "duration_seconds": 52.8,
+        "instrumental": true,
+        "lyrics_type": "instrumental"
+      },
+      "note": "final-lap layer"
+    },
+    {
+      "at": "2026-12-14T05:32:41.478Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_music_v2_5",
+      "id": "mus_menu_paddock",
+      "kind": "music",
+      "node": "JadusAbrBpEnEHSk9Xc4",
+      "generation": "5WUoBHAzc6mVUr2WrWHN",
+      "credits": 578,
+      "seconds": 77.1,
+      "prompt": "Laid-back paddock and garage menu music for an arcade kart racing game: mid-tempo funky groove, warm electric piano chords, round bass, light drums with rimshots and brushed hats, playful bright synth motif, a feeling of anticipation before a race, relaxed and confident, 140 BPM, steady energy throughout, seamless loop, no intro fade, no ending.",
+      "settings": {
+        "duration_seconds": 77.1,
+        "instrumental": true,
+        "lyrics_type": "instrumental"
+      },
+      "note": "menu theme"
+    },
+    {
+      "at": "2026-12-14T05:32:41.652Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_music_v2_5",
+      "id": "stg_final_lap",
+      "kind": "music",
+      "node": "mhm6hYAtE2BzDIlrR8NM",
+      "generation": "k24tBD9XsJjr7Q0aPLLS",
+      "credits": 30,
+      "seconds": 4,
+      "prompt": "Short urgent final-lap fanfare for an arcade kart racing game: rapid snare roll into three rising bright brass-synth stabs and a cymbal crash, tense and exciting, 4 seconds, clear ending.",
+      "settings": {
+        "duration_seconds": 4,
+        "instrumental": true,
+        "lyrics_type": "instrumental"
+      },
+      "note": "stinger (text-only)"
+    },
+    {
+      "at": "2026-12-14T05:32:41.953Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_music_v2_5",
+      "id": "stg_finish_win",
+      "kind": "music",
+      "node": "Sm3aCAQAtuLD0sXtNupH",
+      "generation": "MFxWyUSa3pDj4kbvwXjY",
+      "credits": 45,
+      "seconds": 6,
+      "prompt": "Triumphant first-place victory fanfare for an arcade kart racing game: bright ascending synth-brass melody over a big drum fill, funky bass run, ends on a sustained major chord with a cymbal swell, joyful, 6 seconds, clear ending.",
+      "settings": {
+        "duration_seconds": 6,
+        "instrumental": true,
+        "lyrics_type": "instrumental"
+      },
+      "note": "stinger (text-only)"
+    },
+    {
+      "at": "2026-12-14T05:32:42.093Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_music_v2_5",
+      "id": "stg_finish_podium",
+      "kind": "music",
+      "node": "BYOsFlZUR89ONOB8CvI8",
+      "generation": "GQ8fFOCiS908uNhDPLiZ",
+      "credits": 37,
+      "seconds": 5,
+      "prompt": "Upbeat podium finish jingle for an arcade kart racing game: short cheerful electric piano and synth phrase, quick drum fill, ends on a bright resolved chord, satisfied and positive, 5 seconds, clear ending.",
+      "settings": {
+        "duration_seconds": 5,
+        "instrumental": true,
+        "lyrics_type": "instrumental"
+      },
+      "note": "stinger (text-only)"
+    },
+    {
+      "at": "2026-12-14T05:32:42.158Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_music_v2_5",
+      "id": "stg_finish_other",
+      "kind": "music",
+      "node": "LBoEC3AG6kRQDrhbneKt",
+      "generation": "tPpoQgGTGALLLLwTPZgK",
+      "credits": 30,
+      "seconds": 4,
+      "prompt": "Gentle race-over jingle for an arcade kart racing game: short descending playful synth phrase, light drums, slightly wistful but friendly try-again feeling, ends on a soft resolved chord, 4 seconds, clear ending.",
+      "settings": {
+        "duration_seconds": 4,
+        "instrumental": true,
+        "lyrics_type": "instrumental"
+      },
+      "note": "stinger (text-only)"
+    },
+    {
+      "at": "2026-12-14T05:32:42.369Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_music_v2_5",
+      "id": "stg_new_record",
+      "kind": "music",
+      "node": "bq8rv2Gaofg29TegQ27T",
+      "generation": "31gthfzZoUNuBBMHtIrg",
+      "credits": 37,
+      "seconds": 5,
+      "prompt": "New record celebration sting for an arcade kart racing game: sparkling rising synth arpeggio, punchy drum hit, bright triumphant chord with shimmering bells, 5 seconds, clear ending.",
+      "settings": {
+        "duration_seconds": 5,
+        "instrumental": true,
+        "lyrics_type": "instrumental"
+      },
+      "note": "stinger (text-only)"
+    },
+    {
+      "at": "2026-12-14T05:32:42.505Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_music_v2_5",
+      "id": "stg_clock_part",
+      "kind": "music",
+      "node": "t4mYZ3rChUHGtXq5XtYl",
+      "generation": "qZwmxCMzuX5VlNkMmTab",
+      "credits": 30,
+      "seconds": 4,
+      "prompt": "Mysterious discovery sting for an arcade kart racing game: ticking clockwork percussion, a curious rising music-box and synth motif, ends on a suspended shimmering chord, intriguing and rewarding, 4 seconds, clear ending.",
+      "settings": {
+        "duration_seconds": 4,
+        "instrumental": true,
+        "lyrics_type": "instrumental"
+      },
+      "note": "stinger (text-only)"
+    },
+    {
+      "at": "2026-12-14T05:32:42.571Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_music_v2_5",
+      "id": "stg_spacetime_car",
+      "kind": "music",
+      "node": "nslFOm3QlEC2ycAX3LEM",
+      "generation": "mcqpwERKB6vg8zP73aWO",
+      "credits": 52,
+      "seconds": 7,
+      "prompt": "Grand unlock fanfare for an arcade kart racing game: ticking clockwork builds into a swelling synth riser, then a huge triumphant chord with choir-like pads and a warping time shimmer, awe-inspiring, 7 seconds, clear ending.",
+      "settings": {
+        "duration_seconds": 7,
+        "instrumental": true,
+        "lyrics_type": "instrumental"
+      },
+      "note": "stinger (text-only)"
+    },
+    {
+      "at": "2026-12-14T06:40:23.535Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_item_box_smash_01",
+      "kind": "sfx",
+      "node": "EWrd0xQV6UEbaX5IiuBL",
+      "generation": "ciKyK1AMuS21xEcDWrXh",
+      "credits": 1,
+      "seconds": 0.6,
+      "prompt": "Item box shattering, crisp plastic crate pop with a bright sparkle chime, short, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 0.6,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "items"
+    },
+    {
+      "at": "2026-12-14T06:40:23.645Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_item_box_smash_02",
+      "kind": "sfx",
+      "node": "ZzNApcy7ZvoXLOgF2us9",
+      "generation": "xMEDuer6gM84F95qJUWc",
+      "credits": 1,
+      "seconds": 0.6,
+      "prompt": "Item box bursting open, sharp hollow plastic crack with a quick glittery chime, short, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 0.6,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "items"
+    },
+    {
+      "at": "2026-12-14T06:40:23.755Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_item_box_smash_03",
+      "kind": "sfx",
+      "node": "uoi3oMXRQ5P9c0Z6fW0Z",
+      "generation": "nDFZyqdKXth4KZjKkYQn",
+      "credits": 1,
+      "seconds": 0.6,
+      "prompt": "Item crate smashed by a car, punchy plastic pop and tinkling chime, short, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 0.6,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "items"
+    },
+    {
+      "at": "2026-12-14T06:40:23.884Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_item_roulette_tick",
+      "kind": "sfx",
+      "node": "ErornI8jWrqeqPAkmqUI",
+      "generation": "BD2lDRYAjZiU4y6hDAWi",
+      "credits": 1,
+      "seconds": 0.5,
+      "prompt": "Slot machine reel tick, very short crisp click, dry, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 0.5,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "items"
+    },
+    {
+      "at": "2026-12-14T06:40:23.971Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_item_roulette_reveal",
+      "kind": "sfx",
+      "node": "fB7uqkdEslRp4sKvQJbE",
+      "generation": "hCDF3S9eMxPcQXGx15Fx",
+      "credits": 1,
+      "seconds": 0.8,
+      "prompt": "Item selected, slot machine stop clunk with a bright ding, short, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 0.8,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "items"
+    },
+    {
+      "at": "2026-12-14T06:40:24.084Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_item_incoming_loop",
+      "kind": "sfx",
+      "node": "shzQIHL7QvlNfTCKEMG2",
+      "generation": "qpOvpBzZuiVCbrT8yMDU",
+      "credits": 7,
+      "seconds": 4,
+      "prompt": "Missile lock-on warning, rapid urgent electronic beeping, constant, dry, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 4,
+        "prompt_influence": 0.4,
+        "loop": true
+      },
+      "note": "items"
+    },
+    {
+      "at": "2026-12-14T06:40:24.160Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_item_hit",
+      "kind": "sfx",
+      "node": "p3E18M7XMpWR7joCUoR3",
+      "generation": "P0ftO2hTWqQXSXR3rBoz",
+      "credits": 1,
+      "seconds": 0.8,
+      "prompt": "Kart hit by a projectile, punchy pop impact with a cartoon bonk, short, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 0.8,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "items"
+    },
+    {
+      "at": "2026-12-14T06:40:24.238Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_item_block",
+      "kind": "sfx",
+      "node": "lwYo4NAi3WEusywZK6de",
+      "generation": "Ic4hW80risWqKZWwijaz",
+      "credits": 1,
+      "seconds": 0.8,
+      "prompt": "Shield deflecting a hit, bright glassy ping with a rubbery bounce, short, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 0.8,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "items"
+    },
+    {
+      "at": "2026-12-14T06:40:24.282Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_item_intercept",
+      "kind": "sfx",
+      "node": "p1riLV1rswkvkIij5Ocx",
+      "generation": "l50ydeXQaaAJVDIlVnKS",
+      "credits": 1,
+      "seconds": 0.6,
+      "prompt": "Two small projectiles colliding in the air, sharp pop and crackle, short, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 0.6,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "items"
+    },
+    {
+      "at": "2026-12-14T06:40:24.348Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_item_throw",
+      "kind": "sfx",
+      "node": "Ys307Z3oDixhgF5VefYm",
+      "generation": "sXkwqhQBBpCe7m0pCMk7",
+      "credits": 1,
+      "seconds": 0.6,
+      "prompt": "Quick throw whoosh, short sharp air swish, close-mic, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 0.6,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "items"
+    },
+    {
+      "at": "2026-12-14T06:40:24.461Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_item_drop",
+      "kind": "sfx",
+      "node": "0t9N0qZObTvAwqYoNMiL",
+      "generation": "JXlq1CIv4bUURWbWdKfB",
+      "credits": 1,
+      "seconds": 0.5,
+      "prompt": "Small object dropped on asphalt behind a car, short soft plastic thunk, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 0.5,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "items"
+    },
+    {
+      "at": "2026-12-14T06:40:24.536Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_item_ball_roll_loop",
+      "kind": "sfx",
+      "node": "11sF8KWgBwDiH5A10dK9",
+      "generation": "5Zw9WGee8B60DlEifc3b",
+      "credits": 7,
+      "seconds": 4,
+      "prompt": "Heavy rubber ball rolling fast on asphalt, steady rumbling roll with rhythmic thumps, constant, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 4,
+        "prompt_influence": 0.4,
+        "loop": true
+      },
+      "note": "items"
+    },
+    {
+      "at": "2026-12-14T06:40:24.667Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_item_ball_bounce_01",
+      "kind": "sfx",
+      "node": "JOyTjkFiHMgxkC8ZnOh5",
+      "generation": "FhZJahuQnb1uncP2pNkc",
+      "credits": 1,
+      "seconds": 0.5,
+      "prompt": "Big rubber ball bouncing off a wall, springy hollow boing thump, short, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 0.5,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "items"
+    },
+    {
+      "at": "2026-12-14T06:40:24.720Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_item_ball_bounce_02",
+      "kind": "sfx",
+      "node": "BAlXK2Nn4vegxORU92un",
+      "generation": "1fpXxQiTNiEbbtidwlAN",
+      "credits": 1,
+      "seconds": 0.5,
+      "prompt": "Heavy rubber ball rebounding off a barrier, deep bouncy thump, short, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 0.5,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "items"
+    },
+    {
+      "at": "2026-12-14T06:40:24.797Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_item_shield_up",
+      "kind": "sfx",
+      "node": "qLW96vKTXPP8lLEPSEhY",
+      "generation": "80ct2XmI5BfAfHjHnvZd",
+      "credits": 2,
+      "seconds": 1,
+      "prompt": "Bubble shield forming, rising wobbly bubbly whoosh with a soft pop, short, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 1,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "items"
+    },
+    {
+      "at": "2026-12-14T06:40:24.854Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_item_shield_loop",
+      "kind": "sfx",
+      "node": "A6ZzHUvgloW9ka0nmPbb",
+      "generation": "fzWgTiYkQF08DBVT7R4x",
+      "credits": 8,
+      "seconds": 5,
+      "prompt": "Soft shimmering energy bubble hum, gentle wobbling airy drone, constant, quiet, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 5,
+        "prompt_influence": 0.4,
+        "loop": true
+      },
+      "note": "items"
+    },
+    {
+      "at": "2026-12-14T06:40:24.928Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_item_shield_pop",
+      "kind": "sfx",
+      "node": "Pm5eBOJvttQn7NeUW74P",
+      "generation": "PqhzIfhd7yoOd8plltcG",
+      "credits": 1,
+      "seconds": 0.6,
+      "prompt": "Big soap bubble popping, wet bright pop with a light splash, short, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 0.6,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "items"
+    },
+    {
+      "at": "2026-12-14T06:40:24.996Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_item_slip_drop",
+      "kind": "sfx",
+      "node": "RDTGnZv0NfDiYxMvzdxF",
+      "generation": "Ox7jfmKN5mAqB3kRfbz0",
+      "credits": 1,
+      "seconds": 0.6,
+      "prompt": "Sticky jelly blob splatting on the road, wet gooey splat, short, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 0.6,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "items"
+    },
+    {
+      "at": "2026-12-14T06:40:25.110Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_item_slip_hit",
+      "kind": "sfx",
+      "node": "ny7xzscwy5LVpZBmx2mY",
+      "generation": "v0M6kvy4Lxg78QfEi52y",
+      "credits": 2,
+      "seconds": 1,
+      "prompt": "Tires slipping through slimy goo, squelching slide and slurp, short, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 1,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "items"
+    },
+    {
+      "at": "2026-12-14T06:40:25.169Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_item_popbox_attach",
+      "kind": "sfx",
+      "node": "neKmNYcy7ljkAX7qfc0Y",
+      "generation": "LUahGdoMx3gaOwDlXigW",
+      "credits": 1,
+      "seconds": 0.8,
+      "prompt": "Cardboard box springing open and clamping on, boing with a papery thump, short, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 0.8,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "items"
+    },
+    {
+      "at": "2026-12-14T06:41:07.222Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_kart_bonk_light_01",
+      "kind": "sfx",
+      "node": "B32vtyFt9EUoICOx5rpY",
+      "generation": "zFuTCTbHbwSLeMN7HZnp",
+      "credits": 1,
+      "seconds": 0.5,
+      "prompt": "Two small karts bumping, light hollow plastic bonk, short, close-mic, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 0.5,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "vehicle"
+    }
+  ]
+}

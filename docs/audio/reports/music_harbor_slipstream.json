@@ -1,0 +1,40 @@
+{
+  "id": "harbor_slipstream",
+  "kind": "music",
+  "loop": true,
+  "tempo": {
+    "bpm": 144,
+    "beats_per_bar": 4,
+    "bars": 48.004,
+    "whole_bars": true
+  },
+  "before": {
+    "duration": 81.666667,
+    "lufs": -12.4,
+    "truePeak": -0.1,
+    "samplePeak": -0.1,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 80.0065,
+    "lufs": -16,
+    "truePeak": -3.4,
+    "samplePeak": -3.4,
+    "leadingSilence": 0,
+    "seamJumpDb": 11.16,
+    "ok": false,
+    "problems": [
+      "loop seam level jump 11.16 dB"
+    ]
+  },
+  "files": [
+    {
+      "file": "/private/tmp/claude-501/s/858597008887/scratchpad/mout/harbor_slipstream.ogg",
+      "bytes": 1031337
+    },
+    {
+      "file": "/private/tmp/claude-501/s/858597008887/scratchpad/mout/harbor_slipstream.mp3",
+      "bytes": 1921580
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "id": "sfx_item_intercept",
+  "kind": "sfx",
+  "loop": false,
+  "before": {
+    "duration": 0.6,
+    "lufs": -36.4,
+    "truePeak": -20.1,
+    "samplePeak": -20.1,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 0.503313,
+    "lufs": -18.3,
+    "truePeak": -2.3,
+    "samplePeak": -2.3,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/sfx_item_intercept.ogg",
+      "bytes": 4099
+    },
+    {
+      "file": "public/audio/sfx/sfx_item_intercept.m4a",
+      "bytes": 7479
+    }
+  ]
+}

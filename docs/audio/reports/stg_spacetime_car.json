@@ -1,0 +1,31 @@
+{
+  "id": "stg_spacetime_car",
+  "kind": "stinger",
+  "loop": false,
+  "before": {
+    "duration": 7,
+    "lufs": -17.5,
+    "truePeak": -2.9,
+    "samplePeak": -2.9,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 6.801063,
+    "lufs": -17.1,
+    "truePeak": -2.6,
+    "samplePeak": -2.6,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/music/stg_spacetime_car.ogg",
+      "bytes": 85980
+    },
+    {
+      "file": "public/audio/music/stg_spacetime_car.m4a",
+      "bytes": 111003
+    }
+  ]
+}

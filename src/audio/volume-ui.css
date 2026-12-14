@@ -1,0 +1,21 @@
+/* Settings volume sliders (src/audio/volume-ui.js). The row reuses .timing-rows .setting-row. */
+.timing-rows .volume-row input[type="range"] {
+  flex: 0 1 45%;
+  min-width: 120px;
+  margin-left: auto;
+  accent-color: var(--lime, #c8ff3d);
+  cursor: pointer;
+  background: transparent;
+}
+.timing-rows .volume-row .volume-value {
+  min-width: 3.2em;
+  text-align: right;
+  font: inherit;
+  font-size: .72em;
+}
+.timing-rows .volume-row:focus-within input[type="range"] {
+  accent-color: #10191c;
+}
+@media (max-height: 560px) {
+  .timing-rows .volume-row input[type="range"] { min-width: 90px; }
+}

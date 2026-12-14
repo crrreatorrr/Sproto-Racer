@@ -1,0 +1,34 @@
+{
+  "id": "green_light_shuffle",
+  "kind": "music",
+  "loop": true,
+  "tempo": {
+    "bpm": 154,
+    "beats_per_bar": 4,
+    "bars": 83.004,
+    "whole_bars": true
+  },
+  "before": {
+    "duration": 130.909093,
+    "lufs": -15.9,
+    "truePeak": -1.5,
+    "samplePeak": -1.6,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 129.357208,
+    "lufs": -16,
+    "truePeak": -1.3,
+    "samplePeak": -1.3,
+    "leadingSilence": 0,
+    "seamJumpDb": 0.57,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "/private/tmp/claude-501/s/858597008887/scratchpad/loops/green_light_shuffle.ogg",
+      "bytes": 1776684
+    }
+  ]
+}

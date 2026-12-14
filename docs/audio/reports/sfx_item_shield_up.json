@@ -1,0 +1,31 @@
+{
+  "id": "sfx_item_shield_up",
+  "kind": "sfx",
+  "loop": false,
+  "before": {
+    "duration": 1,
+    "lufs": -17.7,
+    "truePeak": -2.9,
+    "samplePeak": -2.9,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 1.004958,
+    "lufs": -19.6,
+    "truePeak": -2.3,
+    "samplePeak": -2.4,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/sfx_item_shield_up.ogg",
+      "bytes": 8118
+    },
+    {
+      "file": "public/audio/sfx/sfx_item_shield_up.m4a",
+      "bytes": 13323
+    }
+  ]
+}

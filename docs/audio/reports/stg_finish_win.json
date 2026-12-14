@@ -1,0 +1,31 @@
+{
+  "id": "stg_finish_win",
+  "kind": "stinger",
+  "loop": false,
+  "before": {
+    "duration": 7.2,
+    "lufs": -12,
+    "truePeak": -0.8,
+    "samplePeak": -0.8,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 7.08425,
+    "lufs": -13.7,
+    "truePeak": -1.6,
+    "samplePeak": -1.6,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/music/stg_finish_win.ogg",
+      "bytes": 88081
+    },
+    {
+      "file": "public/audio/music/stg_finish_win.m4a",
+      "bytes": 115568
+    }
+  ]
+}

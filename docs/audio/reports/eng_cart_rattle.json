@@ -1,0 +1,32 @@
+{
+  "id": "eng_cart_rattle",
+  "kind": "sfx",
+  "loop": true,
+  "before": {
+    "duration": 6,
+    "lufs": -25.4,
+    "truePeak": -9.3,
+    "samplePeak": -9.3,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 5.9565,
+    "lufs": -21.4,
+    "truePeak": -2.2,
+    "samplePeak": -2.4,
+    "leadingSilence": 0,
+    "seamJumpDb": 2.64,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/eng_cart_rattle.ogg",
+      "bytes": 44839
+    },
+    {
+      "file": "public/audio/sfx/eng_cart_rattle.m4a",
+      "bytes": 73989
+    }
+  ]
+}

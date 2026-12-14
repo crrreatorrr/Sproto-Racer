@@ -38,7 +38,8 @@ import {paintRelics} from './hub/relics.js';
 import {controlRole,hubConfirmCopy,lobbyPadAction,menuKeyAction,modalPadAction,padEdges} from './hub/portal.js';
 import {pageStory} from './story.js';
 import {lapReadout,leaveScript} from './dialogue.js';
-import {songFor} from './race-music.js';
+import {createAudio} from './audio/audio.js';
+import {volumeRowsHtml,bindVolumeRows} from './audio/volume-ui.js';
 import {restartKeyAction} from './restart-key.js';
 
 mountUI();
@@ -102,10 +103,17 @@ const itemFx=createItemFx(world,track,{reduced:motion.matches,onSignal:paintItem
 // Item effects the simulation reports as it runs. Single player shows them at once. An
 // online race re-runs old ticks when it corrects itself, so there they go through the
 // runner, which shows each one once and says when one has to be taken back.
-function coreCue(cue){if(online)runner.noteEvent(cueEvent(cue));else itemFx.cue(cue);}
+function coreCue(cue){if(online)runner.noteEvent(cueEvent(cue));else{itemFx.cue(cue);audio.cue(cue);}}
 const play=createGameplay(world,track,{onVisualCue:coreCue,replaying:()=>keepItemMeshes&&runner.resimulating}),fx=createRaceFX(world,track);
+// Sound (src/audio/): files from the manifest, with the race-fx synth as the fallback. It owns the
+// beeps the session and the online cue player used to make, so they get a silent stand-in.
+const audio=createAudio({fx,storage,lowPower:gfx.id==='low'});
+const cueTones={reset(){fx.reset();},tone(){return null;}};
+const audioEvents=list=>audio.events(list);
+const audioFrame={view:null,controls:null,radio:''};
+if(import.meta.env.DEV&&new URLSearchParams(location.search).get('perf')==='1')window.__sprotoAudio=audio;
 const hub=bootHub();
-let session=createSession(track,play,fx,undefined,itemFx.cue),state=session.state;
+let session=createSession(track,play,cueTones,undefined,itemFx.cue,audioEvents),state=session.state;
 // The race on screen, driven through the RaceRunner interface (src/race-runner.js): single
 // player's runner, or an online one. `player` is the kart this player drives and `view`
 // its lap, sector and place; neither is tied to seat 0.
@@ -163,26 +171,9 @@ forceKartDetail(new URLSearchParams(location.search).get('kartlod'));
 let screen='lobby',selected='race',modal='',controllerOpen=false,config={...DEFAULT_TEST};
 // ?mute=1 starts this visit muted; a test server (npm run dev:muted) always starts muted.
 let muted=startMuted(storage,location.search,import.meta.env.VITE_START_MUTED==='1');
-fx.mute(muted);
-const music = new Audio();
-music.loop = true;
-music.volume = 0.35;
-let raceSong = '';
-function syncMusic() {
-  if (!raceSong || muted || modal || controllerOpen || document.hidden || feedbackHold.held()) {
-    music.pause();
-  } else if (music.paused) {
-    music.play().catch(() => {}); // Browsers can require another user gesture.
-  }
-}
-function selectRaceSong(id) {
-  music.pause();
-  raceSong = songFor(id);
-  if (raceSong) music.src = import.meta.env.BASE_URL + 'music/' + raceSong + '.mp3';
-  syncMusic();
-}
-document.addEventListener('pointerdown', syncMusic);
-document.addEventListener('keydown', syncMusic);
+audio.setMuted(muted);
+// Tells the sound which screen and panel are up, so music and effects pause, duck or carry on.
+function syncMusic(){audio.overlay({screen,modal,controller:controllerOpen,hidden:document.hidden,feedback:feedbackHold.held(),online:!!online});}
 let previous=performance.now(),animation=0,w=0,h=0,lastHUD=0;
 let followKart=createChaseCamera(camera,track);
 let wideView=false,lookingBack=false;
@@ -201,9 +192,9 @@ function selectMode(id){
   $('launch').dataset.action=MODES[idx].action.toUpperCase();
   $('launch').innerHTML='CHOOSE DRIVER '+icon('arrow');
 }
-document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{selectMode(b.dataset.mode);fx.tone('click')});
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{selectMode(b.dataset.mode);});
 function soundToggle(){muted=!muted;saveMuted(storage,muted);
-  fx.unlock();fx.mute(muted);syncMusic();updateSound();if(!muted)fx.tone('click');}
+  audio.unlock();audio.setMuted(muted);syncMusic();updateSound();}
 // The paddock's speaker button and the pause panel's Sound button show the same choice.
 function updateSound(){
   const audio=$('audio');
@@ -241,7 +232,7 @@ function backFromPanel(){
   else closePanel();
 }
 function availableControls(root){
-  return [...root.querySelectorAll('button:not(:disabled),select:not(:disabled)')].filter(el=>el.getClientRects().length);
+  return [...root.querySelectorAll('button:not(:disabled),select:not(:disabled),input[type=range]:not(:disabled)')].filter(el=>el.getClientRects().length);
 }
 function showPanel(name,html,back=null){
   const overlay=$('overlay');
@@ -268,7 +259,7 @@ function closePanel(){
 }
 function home(){
   leaveOnline();
-  selectRaceSong(null);garage.close();closePanel();screen='lobby';fx.pause();$('lobby').hidden=false;$('game').hidden=true;
+  audio.menu();garage.close();closePanel();screen='lobby';fx.pause();$('lobby').hidden=false;$('game').hidden=true;
   setLobbyView('main');$('hero-canvas').append(renderer.domElement);w=0;h=0;
   selectMode(selected);
   presentPaddock();
@@ -300,7 +291,7 @@ function noteCrumbs(){
   }
   w.live=true;w.lap=lap;w.done=done;w.offTrack=offTrack;w.stunned=stunned;
 }
-const feedbackHold=createFeedbackHold(input,{pauseAudio:()=>{fx.pause();music.pause();}});
+const feedbackHold=createFeedbackHold(input,{pauseAudio:()=>{fx.pause();audio.freeze();}});
 function renderFeedbackFrame(){
   if(screen==='lobby'){if(garage.active)paddock.render(renderer,animation,w||1,h||1);}
   else{ensureTrackVisuals();track.drawVisuals(player?.kart?.s,camera);sceneLight.focus(track,player?.kart,animation,true);renderer.render(world,camera);}
@@ -329,7 +320,7 @@ function begin(mode=selected,options=config){
   session.setLaps(pageStory.lapsFor(mode,choice.car));
   session.start(mode,{...options,...choice});
   if(mode==='trial'&&session.best)ghostModel=syncModel(ghostModel,0,session.ghostSetup,{ghost:true});
-  if(session.state.countdown>0)fx.tone('count');
+  if(session.state.countdown>0)audio.tone('count');
   raceReady(MODES.find(m=>m.id===mode).title);
   pageStory.beginRace({
     mode,trackId:track.id,carId:choice.car,driverId:choice.driver,countdown:session.state.countdown,
@@ -339,14 +330,13 @@ function begin(mode=selected,options=config){
 }
 // Switches the page from the paddock to the race view. The race itself is started next.
 function showRaceScreen(){
-  closePanel();fx.unlock();fx.mute(muted);crumbWatch.live=false;
+  closePanel();audio.unlock();crumbWatch.live=false;
   pendingEdges={};pendingSlot=null;itemHold=-1;hudItemDown=false;screen='game';$('lobby').hidden=true;$('game').hidden=false;
   $('race-canvas').append(renderer.domElement);w=0;h=0;previous=performance.now();
   itemFx.reset();impactUntil=0;impactToken=-1;shownItemToken='';shownReserveToken='';shownSlotOrder='';$('item-impact').hidden=true;
 }
 // Builds what is drawn for the race `runner` has just set up: single player or online.
 function raceReady(title){
-  selectRaceSong(track.id);
   state=runner.world.state;player=runner.localActor;view=runner.hud();
   const mode=state.mode,seat=runner.localSeat;
   for(const actor of state.actors){
@@ -364,6 +354,7 @@ function raceReady(title){
   // Compile every shader the race can need now, so none of them stalls a frame mid-race.
   const karts=state.actors.map(a=>models[a.id]);
   warmRaceShaders(renderer,world,camera,{built:[track,ghostModel,...karts],rivals:karts.filter((_,i)=>i!==seat),play,itemFx});
+  audio.race({runner,track,models,camera,mode:state.mode,online:!!online});
 }
 function loadSelectedCourse(){
   if(chosenCourse.id===track.id){ensureTrackVisuals();return;}
@@ -373,7 +364,7 @@ function loadSelectedCourse(){
   sceneLight.prepareTrack(next.trackGroup);
   setCircuitAtmosphere(chosenCourse);
   play.setTrack(track);fx.setTrack(track);itemFx.setTrack(track);
-  session=createSession(track,play,fx,undefined,itemFx.cue);state=session.state;
+  session=createSession(track,play,cueTones,undefined,itemFx.cue,audioEvents);state=session.state;
   runner=session.runner;player=null;view=null;
   followKart=createChaseCamera(camera,track);
   rebuildMap();config={...DEFAULT_TEST};
@@ -408,7 +399,7 @@ function leaveForHubNow(){
   hub.leaveForHub();
 }
 $('return-hub').onclick=()=>returnToHub();
-$('radio-skip').onclick=()=>{pageStory.skip();fx.tone('click');};
+$('radio-skip').onclick=()=>{pageStory.skip();};
 $('paddock-note').onclick=()=>{$('paddock-note').hidden=true;};
 const options=(arr,value)=>arr.map(([v,t])=>`<option value="${v}" ${String(v)===String(value)?'selected':''}>${t}</option>`).join('');
 function testTools(first=false,fromPause=false){
@@ -442,7 +433,7 @@ function settingsPanel(){
     <label class="setting-row" for="graphics-choice">Graphics quality<select id="graphics-choice">${options(TIER_IDS.map(id=>[id,TIERS[id].label]),gfx.id)}</select></label>
     <p id="graphics-help" class="setting-note" hidden></p>
     ${inRace?'':'<button id="graphics-reload" hidden>Reload to apply</button>'}
-    <button id="audio">Sound<strong></strong></button><button id="motion-setting">Reduce speed lines<strong></strong></button>
+    <button id="audio">Sound<strong></strong></button>${volumeRowsHtml(audio.volumes())}<button id="motion-setting">Reduce speed lines<strong></strong></button>
     <button id="edit-pad">Controller setup<strong aria-hidden="true">›</strong></button>
     <button class="section-break" id="graphics-done">${inRace?(online?'Back to race menu':'Back to pause'):'Back to main menu'}</button>
   </div>`,back);
@@ -456,7 +447,7 @@ function settingsPanel(){
   if($('graphics-reload'))$('graphics-reload').onclick=()=>{
     const url=new URL(location.href);url.searchParams.delete('quality');location.replace(url);
   };
-  $('audio').onclick=soundToggle;updateSound();
+  $('audio').onclick=soundToggle;updateSound();bindVolumeRows($('overlay'),audio);
   $('motion-setting').onclick=()=>{input.settings.reduceSpeedLines=!input.settings.reduceSpeedLines;input.save();paintMotion();};
   paintMotion();paintQuality();
   $('edit-pad').onclick=controller;$('graphics-done').onclick=back;
@@ -515,7 +506,7 @@ function finish(){
   // A record or story flag this browser could not keep is said once (RACE-003).
   const saveNote=hub.records.takeStorageNotice?.();
   const saveLine=saveNote?`<p class="save-warning" role="status">${escapeHtml(saveNote.text)}</p>`:'';
-  fx.tone('go');showPanel('finish',`<h2 id="panel-title">${state.mode==='trial'?'Time trial complete':'Race complete'}</h2><p class="result-time">${timeText(state.elapsed)}</p><p>${state.mode==='trial'?'Personal best · '+timeText(session.best):'Finished '+view.position+' / '+view.racers+' · '+lapsTold}</p>${saveLine}${storyMarkup(told.lines,told.flashes)}<div class="panel-actions"><button class="primary" id="again">RACE AGAIN ${icon('arrow')}</button><button id="back-home">Return to paddock</button><button id="finish-hub" type="button">Return to hub</button></div>`);
+  audio.result({place:view.position,racers:view.racers,mode:state.mode,record:state.mode==='trial'&&(raceBest==null||state.elapsed<raceBest),flashes:told.flashes});showPanel('finish',`<h2 id="panel-title">${state.mode==='trial'?'Time trial complete':'Race complete'}</h2><p class="result-time">${timeText(state.elapsed)}</p><p>${state.mode==='trial'?'Personal best · '+timeText(session.best):'Finished '+view.position+' / '+view.racers+' · '+lapsTold}</p>${saveLine}${storyMarkup(told.lines,told.flashes)}<div class="panel-actions"><button class="primary" id="again">RACE AGAIN ${icon('arrow')}</button><button id="back-home">Return to paddock</button><button id="finish-hub" type="button">Return to hub</button></div>`);
   $('again').onclick=()=>begin(state.mode);$('back-home').onclick=home;$('finish-hub').onclick=()=>returnToHub();
   stampAccount();
 }
@@ -554,6 +545,7 @@ function presentPaddock(){
     if(plan.nobu)note.textContent='Nobu: '+plan.nobu;
   }
   if(!plan.cutscene)return;
+  audio.story(plan.cutscene);
   openStory(plan.title,plan.lines,()=>{
     pageStory.commit(plan.cutscene);
     if(plan.cutscene==='c9'){
@@ -593,6 +585,7 @@ function storySnapshot(dt=0){
   };
 }
 function paintRadio(spoken){
+  audioFrame.radio=spoken&&screen==='game'&&!modal?spoken.speaker+':'+spoken.text:'';
   const el=$('radio');
   if(!el)return;
   if(!spoken||screen!=='game'||modal){el.hidden=true;return;}
@@ -620,7 +613,7 @@ async function openOnline(){
   });
   runner=online.runner;
   showPanel('online-lobby',`<h2 id="panel-title">Online test race</h2><p>${track.name} · ${onlineDev.seats} karts · ${lapsText(onlineDev.laps)}</p><p class="subtle">${onlineNote()}</p><ul class="online-list" id="online-players" aria-live="polite"></ul><div class="panel-actions"><button class="primary" id="online-ready" disabled>READY ${icon('arrow')}</button><button id="online-leave">Back to paddock</button></div>`);
-  $('online-ready').onclick=()=>{runner.setReady(true);online.saidReady=true;$('online-ready').disabled=true;fx.tone('click');};
+  $('online-ready').onclick=()=>{runner.setReady(true);online.saidReady=true;$('online-ready').disabled=true;};
   $('online-leave').onclick=()=>closePanel();
 }
 // Runs every frame the online lobby is up: keeps the connection alive and shows who is in.
@@ -649,7 +642,7 @@ function onlineLobbyFrame(dt){
 function onlineResults(){
   const results=runner.results(),report=online.report();
   const mine=results.standings.find(row=>row.seat===runner.localSeat);
-  fx.tone('go');
+  audio.result({place:mine?.place??results.standings.length,racers:results.standings.length,mode:'race',record:false});
   showPanel('finish',`<h2 id="panel-title">Race complete</h2><p class="result-time">${mine?.finishUs!=null?timeText(mine.finishUs/1e6):'Did not finish'}</p><p>Finished ${mine?.place??'-'} / ${results.standings.length} · ${lapsText(state.laps)}</p><ol class="online-list">${results.standings.map(row=>`<li${row.seat===runner.localSeat?' class="mine"':''}><b>${row.place}. ${escapeHtml(row.name)}</b><span>${escapeHtml(carById(row.car).name)}</span><em>${row.finishUs!=null?timeText(row.finishUs/1e6):'—'}</em></li>`).join('')}</ol><p class="subtle">Compared with the server ${report.hashChecks} times: ${report.hashDifferences===0?'always the same race':report.hashDifferences+' differences'}. Corrections re-ran ${report.replayedTicksPerFrame.mean.toFixed(1)} ticks a frame on average and cost ${report.clientMs.mean.toFixed(2)} ms a frame.</p><div class="panel-actions"><button class="primary" id="again">RACE AGAIN ${icon('arrow')}</button><button id="back-home">Return to paddock</button></div>`);
   $('again').onclick=()=>{home();openOnline();};$('back-home').onclick=home;
 }
@@ -787,8 +780,13 @@ function menuPad(){
     if(['close','home','back-to-pause'].includes(action.type))backFromPanel();
     else if(action.type==='focus')list[action.index]?.focus();
     else if(action.type==='select'){
-      current.selectedIndex=(current.selectedIndex+action.direction+current.length)%current.length;
-      current.dispatchEvent(new Event('change'));
+      if(current.tagName==='INPUT'){
+        if(action.direction>0)current.stepUp();else current.stepDown();
+        current.dispatchEvent(new Event('input',{bubbles:true}));current.dispatchEvent(new Event('change',{bubbles:true}));
+      }else{
+        current.selectedIndex=(current.selectedIndex+action.direction+current.length)%current.length;
+        current.dispatchEvent(new Event('change'));
+      }
     }else if(action.type==='click')current.click();
     return;
   }
@@ -817,7 +815,7 @@ window.addEventListener('keydown',e=>{
       const first=buttons[0],last=buttons.at(-1);
       if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}
       else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}
-    }else if(arrows.includes(e.key)&&document.activeElement?.tagName!=='SELECT'){
+    }else if(arrows.includes(e.key)&&document.activeElement?.tagName!=='SELECT'&&!(document.activeElement?.type==='range'&&(e.key==='ArrowLeft'||e.key==='ArrowRight'))){
       e.preventDefault();moveFocus(buttons,arrows.indexOf(e.key)<2?-1:1);
     }
     return;
@@ -963,12 +961,8 @@ function raceCues(){
    finalLapAt=-1;flightStartedAt=-1;
  }
  lastCue.at=state.elapsed;
- if(k.flying&&!lastCue.flying){flightStartedAt=state.elapsed;fx.tone('launch');}
- if(k.flying&&b.skyCells>lastCue.cells)fx.tone(b.feedback.startsWith('MEGA')?'mega':'cell',1+Math.min(10,b.skyChain)*.06);
- if(k.flying&&b.skyTier>lastCue.tier)fx.tone('tier',1+b.skyTier*.18);
- const fresh=a.noticeTime>1.2&&a.notice!==lastCue.notice;
- if(fresh&&(a.notice==='CRASH'||a.notice==='RAMMED'))fx.tone('crash');
- if(view.lap===view.laps&&lastCue.lap<view.laps&&state.mode!=='test'){finalLapAt=state.elapsed;fx.tone('final');
+ if(k.flying&&!lastCue.flying)flightStartedAt=state.elapsed;
+ if(view.lap===view.laps&&lastCue.lap<view.laps&&state.mode!=='test'){finalLapAt=state.elapsed;
    const plate=document.querySelector('.clockplate');plate.classList.remove('pulse');void plate.offsetWidth;plate.classList.add('pulse');}
  if(state.mode==='race'&&state.countdown===0){
    const place=view.position;
@@ -1109,7 +1103,7 @@ function sampleControls(){
 }
 // Sounds and effects for an online race's events. Single player's are played by its
 // session as each tick runs (src/session.js), so its runner has none left to hand over.
-const onlineCues=createCuePlayer({fx,cue:itemFx.cue,cancelCue:cancelItemCue,localSeat:()=>runner.localSeat,track:()=>track});
+const onlineCues=createCuePlayer({fx:cueTones,cue:itemFx.cue,cancelCue:cancelItemCue,localSeat:()=>runner.localSeat,track:()=>track});
 // One frame of a race in progress. `c` is the polled controls, or null when the player is
 // not driving: an online race keeps running behind a menu.
 function raceFrame(now,dt,rawDt,c){
@@ -1130,16 +1124,17 @@ function raceFrame(now,dt,rawDt,c){
  if(online){
    // Item meshes a correction removed and did not bring back go now; the rest are drawn once.
    play.settle();
-   onlineCues.playAll(runner.drainEvents());
+   {const evs=runner.drainEvents();onlineCues.playAll(evs);audio.events(evs);}
    online.noteFrame(performance.now()-advanceStart);
    // The first countdown beep, on the frame the race's first tick runs.
-   if(!online.counting&&runner.phase!=='waiting'){online.counting=true;fx.tone('count');}
+   if(!online.counting&&runner.phase!=='waiting'){online.counting=true;audio.tone('count');}
  }
  view=runner.hud();
  if(!online&&player)paintRadio(pageStory.frame(storySnapshot(dt)));
  // The Sky Lane layout drawn is the one the simulation flies this kart through (lapOf).
  if(online)track.setViewLap?.(lapOf(player.kart.s,track.length));
  fx.update(dt,state.actors,true,state.countdown>0,player);syncWorld(dt);
+ audioFrame.view=view;audioFrame.controls=c;audio.update(dt,audioFrame);
  itemFx.update(dt,camera);timingHUD();raceCues();skyHUD();
  if(now-lastHUD>45){hud();lastHUD=now;}
  track.drawVisuals(player?.kart?.s,camera);

@@ -1,0 +1,32 @@
+{
+  "id": "eng_kart_low",
+  "kind": "sfx",
+  "loop": true,
+  "before": {
+    "duration": 6,
+    "lufs": -21.4,
+    "truePeak": -6.2,
+    "samplePeak": -6.2,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 5.9565,
+    "lufs": -20.4,
+    "truePeak": -2.4,
+    "samplePeak": -2.5,
+    "leadingSilence": 0,
+    "seamJumpDb": 3.16,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/eng_kart_low.ogg",
+      "bytes": 43388
+    },
+    {
+      "file": "public/audio/sfx/eng_kart_low.m4a",
+      "bytes": 73873
+    }
+  ]
+}

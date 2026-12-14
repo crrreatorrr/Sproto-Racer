@@ -1,0 +1,31 @@
+{
+  "id": "sfx_kart_bonk_light_01",
+  "kind": "sfx",
+  "loop": false,
+  "before": {
+    "duration": 0.48,
+    "lufs": -23.4,
+    "truePeak": -2,
+    "samplePeak": -2,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 0.486563,
+    "lufs": -26.8,
+    "truePeak": -2.4,
+    "samplePeak": -2.4,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/sfx_kart_bonk_light_01.ogg",
+      "bytes": 3938
+    },
+    {
+      "file": "public/audio/sfx/sfx_kart_bonk_light_01.m4a",
+      "bytes": 7185
+    }
+  ]
+}

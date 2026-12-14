@@ -1,0 +1,32 @@
+{
+  "id": "eng_electric_high",
+  "kind": "sfx",
+  "loop": true,
+  "before": {
+    "duration": 6,
+    "lufs": -29.1,
+    "truePeak": -18.9,
+    "samplePeak": -18.9,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 5.9565,
+    "lufs": -15.6,
+    "truePeak": -3.3,
+    "samplePeak": -3.3,
+    "leadingSilence": 0,
+    "seamJumpDb": 2.76,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/eng_electric_high.ogg",
+      "bytes": 46066
+    },
+    {
+      "file": "public/audio/sfx/eng_electric_high.m4a",
+      "bytes": 73796
+    }
+  ]
+}

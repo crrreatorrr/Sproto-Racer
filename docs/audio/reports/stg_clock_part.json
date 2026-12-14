@@ -1,0 +1,31 @@
+{
+  "id": "stg_clock_part",
+  "kind": "stinger",
+  "loop": false,
+  "before": {
+    "duration": 4,
+    "lufs": -15.1,
+    "truePeak": -0.8,
+    "samplePeak": -0.8,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 3.469125,
+    "lufs": -16.5,
+    "truePeak": -2.4,
+    "samplePeak": -2.4,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/music/stg_clock_part.ogg",
+      "bytes": 58099
+    },
+    {
+      "file": "public/audio/music/stg_clock_part.m4a",
+      "bytes": 57121
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "id": "canopy_cascade",
+  "kind": "music",
+  "loop": true,
+  "tempo": {
+    "bpm": 152,
+    "beats_per_bar": 4,
+    "bars": 48.004,
+    "whole_bars": true
+  },
+  "before": {
+    "duration": 77.368417,
+    "lufs": -11.6,
+    "truePeak": -0.5,
+    "samplePeak": -0.6,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 75.796,
+    "lufs": -16,
+    "truePeak": -4.5,
+    "samplePeak": -4.5,
+    "leadingSilence": 0,
+    "seamJumpDb": 8,
+    "ok": false,
+    "problems": [
+      "loop seam level jump 8 dB"
+    ]
+  },
+  "files": [
+    {
+      "file": "/private/tmp/claude-501/s/858597008887/scratchpad/mout/canopy_cascade.ogg",
+      "bytes": 997558
+    },
+    {
+      "file": "/private/tmp/claude-501/s/858597008887/scratchpad/mout/canopy_cascade.mp3",
+      "bytes": 1820204
+    }
+  ]
+}

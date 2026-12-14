@@ -37,7 +37,11 @@ export const splitText = (split) => 'S' + String(split.sector + 1).padStart(2, '
 /** How long a split stays on the HUD, in race seconds. */
 export const SPLIT_SHOWN = 2.2;
 
-export function createSession(track, play, fx, records = pageRecords, onVisualCue) {
+/**
+ * onEvents (optional) receives each tick's drained engine events after the cue player, for the audio layer.
+ * It is read-only and wrapped so audio can never break a tick.
+ */
+export function createSession(track, play, fx, records = pageRecords, onVisualCue, onEvents) {
   const world = createSimWorld({ track, play, finishRule: 'primary', deferReset: true });
   const runner = createLocalRaceRunner({ world, onBeforeTick, onAfterTick });
   // The engine's own state object, so the HUD, the camera and tools read the race directly.
@@ -135,7 +139,9 @@ export function createSession(track, play, fx, records = pageRecords, onVisualCu
   }
 
   function onAfterTick() {
-    cues.playAll(runner.drainEvents());
+    const events = runner.drainEvents();
+    cues.playAll(events);
+    if (onEvents) { try { onEvents(events); } catch { /* audio never breaks a tick */ } }
     if (counting) return;
     track.setViewLap?.(skyLap());
     recordGhost();

@@ -1,0 +1,40 @@
+{
+  "id": "mus_menu_paddock",
+  "kind": "music",
+  "loop": true,
+  "tempo": {
+    "bpm": 140,
+    "beats_per_bar": 4,
+    "bars": 40.004,
+    "whole_bars": true
+  },
+  "before": {
+    "duration": 70.285708,
+    "lufs": -12.2,
+    "truePeak": 0.1,
+    "samplePeak": 0,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 68.577917,
+    "lufs": -15.9,
+    "truePeak": -3.2,
+    "samplePeak": -3.3,
+    "leadingSilence": 0,
+    "seamJumpDb": 7.44,
+    "ok": false,
+    "problems": [
+      "loop seam level jump 7.44 dB"
+    ]
+  },
+  "files": [
+    {
+      "file": "public/audio/music/mus_menu_paddock.ogg",
+      "bytes": 933395
+    },
+    {
+      "file": "public/audio/music/mus_menu_paddock.m4a",
+      "bytes": 1139633
+    }
+  ]
+}

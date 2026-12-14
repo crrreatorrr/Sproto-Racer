@@ -1,0 +1,794 @@
+{
+  "group": "vehicle",
+  "budget": {
+    "prompts": 49,
+    "credits": 203,
+    "seconds": 101.9
+  },
+  "prompts": [
+    {
+      "id": "sfx_surface_asphalt_loop",
+      "group": "vehicle",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Small kart tires rolling fast on smooth asphalt, steady low road roar and tire hum, no engine, constant, close-mic, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 6,
+        "prompt_influence": 0.4,
+        "loop": true
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 11
+    },
+    {
+      "id": "sfx_surface_cobble_loop",
+      "group": "vehicle",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Small hard tires rolling fast over cobblestone setts, rapid rhythmic bumpy rumble and rattle, no engine, constant, close-mic, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 6,
+        "prompt_influence": 0.4,
+        "loop": true
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 11
+    },
+    {
+      "id": "sfx_surface_metal_loop",
+      "group": "vehicle",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Small tires rolling fast over metal deck plates, hollow resonant drumming rumble with light clanks, no engine, constant, close-mic, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 6,
+        "prompt_influence": 0.4,
+        "loop": true
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 11
+    },
+    {
+      "id": "sfx_surface_wood_loop",
+      "group": "vehicle",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Small tires rolling fast over wooden bridge planks, rapid hollow knocking clatter of boards, no engine, constant, close-mic, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 6,
+        "prompt_influence": 0.4,
+        "loop": true
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 11
+    },
+    {
+      "id": "sfx_surface_gravel_loop",
+      "group": "vehicle",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Small tires rolling fast through loose gravel and dirt, crunching grinding scatter of stones, no engine, constant, close-mic, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 6,
+        "prompt_influence": 0.4,
+        "loop": true
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 11
+    },
+    {
+      "id": "sfx_surface_ice_loop",
+      "group": "vehicle",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Small tires sliding fast over hard ice, thin crisp hiss and scraping glide, no engine, constant, close-mic, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 6,
+        "prompt_influence": 0.4,
+        "loop": true
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 11
+    },
+    {
+      "id": "sfx_surface_water_loop",
+      "group": "vehicle",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Small tires driving fast through shallow puddles, continuous splashing spray and hiss of water, no engine, constant, close-mic, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 6,
+        "prompt_influence": 0.4,
+        "loop": true
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 11
+    },
+    {
+      "id": "sfx_surface_splash",
+      "group": "vehicle",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Small kart hitting a puddle at speed, sharp wet splash burst with spray, short, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 0.8,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 2
+    },
+    {
+      "id": "sfx_drift_start_01",
+      "group": "vehicle",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Small kart tires breaking traction, sharp short rubber chirp on asphalt, close-mic, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 0.6,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 2,
+      "estimated_credits": 2
+    },
+    {
+      "id": "sfx_drift_start_02",
+      "group": "vehicle",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Quick tire bark as a small kart flicks into a slide, short rubber squeak, close-mic, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 0.6,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 2,
+      "estimated_credits": 2
+    },
+    {
+      "id": "sfx_drift_squeal_loop",
+      "group": "vehicle",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Small kart drifting on asphalt, sustained steady tire squeal with rubber scrub, constant pitch, close-mic, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 6,
+        "prompt_influence": 0.4,
+        "loop": true
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 11
+    },
+    {
+      "id": "sfx_drift_sparks_loop",
+      "group": "vehicle",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Continuous crackling electric sparks, fizzing sizzle and spits, steady, close-mic, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 5,
+        "prompt_influence": 0.4,
+        "loop": true
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 9
+    },
+    {
+      "id": "sfx_drift_charge_good",
+      "group": "vehicle",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Power-up charge tick, bright short rising synth ping, single, clean, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 0.6,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 2
+    },
+    {
+      "id": "sfx_drift_charge_perfect",
+      "group": "vehicle",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Higher power-up charge tick, sparkling bright double ping with shimmer, short, clean, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 0.8,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 2
+    },
+    {
+      "id": "sfx_drift_release_good",
+      "group": "vehicle",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Mini turbo boost, quick flame burst and whoosh from a small exhaust, punchy, short, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 1.2,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 3
+    },
+    {
+      "id": "sfx_drift_release_perfect",
+      "group": "vehicle",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Strong mini turbo boost, loud flame blast with crackling exhaust pops and rushing whoosh, punchy, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 1.5,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 3
+    },
+    {
+      "id": "sfx_drift_fail",
+      "group": "vehicle",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Failed boost, sputtering fizzle and weak puff of air, deflating, short, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 0.8,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 2
+    },
+    {
+      "id": "sfx_boost_pad",
+      "group": "vehicle",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Speed boost pad, sharp electric zap into a rising rushing whoosh, punchy, short, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 1.2,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 3
+    },
+    {
+      "id": "sfx_boost_soda_01",
+      "group": "vehicle",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Carbonated fizz burst blasting out like a jet, sharp pressurised hiss into a rushing whoosh, short, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 1.5,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 2,
+      "estimated_credits": 3
+    },
+    {
+      "id": "sfx_boost_soda_02",
+      "group": "vehicle",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Explosive soda spray burst, fizzing pressurised hiss with a quick forward whoosh, short, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 1.5,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 2,
+      "estimated_credits": 3
+    },
+    {
+      "id": "sfx_boost_super",
+      "group": "vehicle",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Super turbo ignition, deep roaring jet afterburner blast with a rising shimmering whoosh, powerful, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 2.0,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 4
+    },
+    {
+      "id": "sfx_boost_flame_loop",
+      "group": "vehicle",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Turbo exhaust flame roaring steadily, rushing jet blast with crackle, constant, close-mic, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 5,
+        "prompt_influence": 0.4,
+        "loop": true
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 9
+    },
+    {
+      "id": "sfx_boost_draft_loop",
+      "group": "vehicle",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Driving in another car's slipstream, steady hollow buffeting air pocket hum, constant, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 5,
+        "prompt_influence": 0.4,
+        "loop": true
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 9
+    },
+    {
+      "id": "sfx_boost_slipstream_release",
+      "group": "vehicle",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Slingshot out of a slipstream, quick doppler air whoosh with a punchy boost thump, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 1.2,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 3
+    },
+    {
+      "id": "sfx_boost_launch_perfect",
+      "group": "vehicle",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Rocket start boost, loud punchy turbo flame blast with a rushing forward whoosh, short, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 1.5,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 3
+    },
+    {
+      "id": "sfx_boost_launch_overrev",
+      "group": "vehicle",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Over-revved small engine, coughing sputter and backfire pop, stalling bog, close-mic, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 1.2,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 3
+    },
+    {
+      "id": "sfx_engine_backfire",
+      "group": "vehicle",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Small racing engine backfire, two quick sharp exhaust pops with crackle, close-mic, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 0.6,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 2
+    },
+    {
+      "id": "sfx_air_launch",
+      "group": "vehicle",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Fast rising air whoosh of a small car leaving a ramp, short, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 1.0,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 2
+    },
+    {
+      "id": "sfx_air_hop",
+      "group": "vehicle",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Small kart hop, short springy suspension boing with a light thump, close-mic, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 0.5,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 1
+    },
+    {
+      "id": "sfx_air_trick",
+      "group": "vehicle",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Quick spinning stunt whoosh, fast circular air swish, short, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 1.0,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 2
+    },
+    {
+      "id": "sfx_air_land_light_01",
+      "group": "vehicle",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Small kart landing lightly, short suspension thump with a tire squeak, close-mic, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 0.6,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 3,
+      "estimated_credits": 2
+    },
+    {
+      "id": "sfx_air_land_light_02",
+      "group": "vehicle",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Small kart touching down, soft rubbery bump and short chassis rattle, close-mic, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 0.6,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 3,
+      "estimated_credits": 2
+    },
+    {
+      "id": "sfx_air_land_light_03",
+      "group": "vehicle",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Light landing of a small car, quick dull thud with a springy suspension creak, close-mic, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 0.6,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 3,
+      "estimated_credits": 2
+    },
+    {
+      "id": "sfx_air_land_heavy",
+      "group": "vehicle",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Small kart landing hard from a big jump, heavy suspension slam and chassis rattle, close-mic, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 1.0,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 2
+    },
+    {
+      "id": "sfx_air_sloppy",
+      "group": "vehicle",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Clumsy landing, small kart bouncing and scraping, wobbly clatter of chassis and tires, short, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 0.9,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 2
+    },
+    {
+      "id": "sfx_kart_bonk_light_01",
+      "group": "vehicle",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Two small karts bumping, light hollow plastic bonk, short, close-mic, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 0.5,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 3,
+      "estimated_credits": 1
+    },
+    {
+      "id": "sfx_kart_bonk_light_02",
+      "group": "vehicle",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Two bumper cars tapping, rubbery bumper thump, short, close-mic, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 0.5,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 3,
+      "estimated_credits": 1
+    },
+    {
+      "id": "sfx_kart_bonk_light_03",
+      "group": "vehicle",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Small kart nudging another, quick plastic knock with a soft rattle, short, close-mic, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 0.5,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 3,
+      "estimated_credits": 1
+    },
+    {
+      "id": "sfx_kart_bonk_heavy",
+      "group": "vehicle",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Two karts slamming together, heavy metal and plastic crunch thud, short, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 0.8,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 2
+    },
+    {
+      "id": "sfx_wall_thud_light_01",
+      "group": "vehicle",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Kart grazing a padded barrier, light dull thud, short, close-mic, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 0.5,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 3,
+      "estimated_credits": 1
+    },
+    {
+      "id": "sfx_wall_thud_light_02",
+      "group": "vehicle",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Small car tapping a tire wall, soft rubbery thump, short, close-mic, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 0.5,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 3,
+      "estimated_credits": 1
+    },
+    {
+      "id": "sfx_wall_thud_light_03",
+      "group": "vehicle",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Kart brushing a concrete wall, quick dull knock with a plastic scuff, short, close-mic, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 0.5,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 3,
+      "estimated_credits": 1
+    },
+    {
+      "id": "sfx_wall_thud_heavy",
+      "group": "vehicle",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Kart smashing into a concrete wall, heavy deep impact thud with plastic crunch, short, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 0.9,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 2
+    },
+    {
+      "id": "sfx_wall_scrape_loop",
+      "group": "vehicle",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Kart scraping along a metal guard rail, continuous grinding screech with sparks, constant, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 4,
+        "prompt_influence": 0.4,
+        "loop": true
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 7
+    },
+    {
+      "id": "sfx_fixture_hit",
+      "group": "vehicle",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Kart hitting a heavy metal obstacle, loud hollow clang and thud, short, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 1.0,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 2
+    },
+    {
+      "id": "sfx_kart_spinout",
+      "group": "vehicle",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Small kart spinning out, circling tire squeal winding down, close-mic, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 1.5,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 3
+    },
+    {
+      "id": "sfx_kart_stun",
+      "group": "vehicle",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Cartoon dizzy stun, quick tweeting chirps and wobbly whistle, short, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 1.2,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 3
+    },
+    {
+      "id": "sfx_kart_fall",
+      "group": "vehicle",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Falling down a deep drop, long descending air whoosh fading away, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 1.5,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 3
+    },
+    {
+      "id": "sfx_kart_respawn",
+      "group": "vehicle",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Respawn, soft rising teleport shimmer with a gentle landing pop, clean, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 1.2,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 3
+    }
+  ]
+}

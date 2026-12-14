@@ -1,0 +1,32 @@
+{
+  "id": "eng_heavy_high",
+  "kind": "sfx",
+  "loop": true,
+  "before": {
+    "duration": 6,
+    "lufs": -15.8,
+    "truePeak": -5.1,
+    "samplePeak": -5.1,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 5.9565,
+    "lufs": -16,
+    "truePeak": -3,
+    "samplePeak": -3,
+    "leadingSilence": 0,
+    "seamJumpDb": 2.96,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/eng_heavy_high.ogg",
+      "bytes": 45179
+    },
+    {
+      "file": "public/audio/sfx/eng_heavy_high.m4a",
+      "bytes": 73883
+    }
+  ]
+}

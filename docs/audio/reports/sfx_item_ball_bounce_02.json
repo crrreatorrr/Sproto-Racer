@@ -1,0 +1,31 @@
+{
+  "id": "sfx_item_ball_bounce_02",
+  "kind": "sfx",
+  "loop": false,
+  "before": {
+    "duration": 0.48,
+    "lufs": -32.1,
+    "truePeak": -16.4,
+    "samplePeak": -16.4,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 0.486563,
+    "lufs": -20.9,
+    "truePeak": -2.6,
+    "samplePeak": -2.6,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/sfx_item_ball_bounce_02.ogg",
+      "bytes": 3668
+    },
+    {
+      "file": "public/audio/sfx/sfx_item_ball_bounce_02.m4a",
+      "bytes": 7174
+    }
+  ]
+}

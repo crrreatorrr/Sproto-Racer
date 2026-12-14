@@ -1,0 +1,298 @@
+{
+  "group": "sky",
+  "budget": {
+    "prompts": 18,
+    "credits": 74,
+    "seconds": 38.7
+  },
+  "prompts": [
+    {
+      "id": "sfx_sky_catapult",
+      "group": "sky",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Giant catapult launch, heavy hydraulic slam into a huge rising air whoosh, powerful, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 2.0,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 4
+    },
+    {
+      "id": "sfx_sky_cell",
+      "group": "sky",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Collect ping, short bright crystal chime, single note, clean, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 0.5,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 1
+    },
+    {
+      "id": "sfx_sky_mega",
+      "group": "sky",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Big bonus collect, sparkling ascending chime arpeggio with a bright shimmer, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 1.2,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 3
+    },
+    {
+      "id": "sfx_sky_tier_up",
+      "group": "sky",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Power level up, rising synth sweep ending in a bright punchy hit, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 1.0,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 2
+    },
+    {
+      "id": "sfx_sky_tier_down",
+      "group": "sky",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Power level down, falling synth sweep with a deflating wobble, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 1.0,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 2
+    },
+    {
+      "id": "sfx_sky_carve_loop",
+      "group": "sky",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Wing slicing through air in a hard turn, steady airy whoosh and flutter, constant, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 4,
+        "prompt_influence": 0.4,
+        "loop": true
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 7
+    },
+    {
+      "id": "sfx_sky_roll",
+      "group": "sky",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Fast barrel roll, swirling doppler air whoosh, short, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 1.2,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 3
+    },
+    {
+      "id": "sfx_sky_scrape",
+      "group": "sky",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Wingtip scraping a metal pylon, short screeching metal grind with sparks, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 0.8,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 2
+    },
+    {
+      "id": "sfx_sky_crash",
+      "group": "sky",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Small aircraft crashing into an obstacle, heavy crunching metal impact and tumbling rattle, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 1.5,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 3
+    },
+    {
+      "id": "sfx_sky_ram",
+      "group": "sky",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Two small flying vehicles ramming, punchy metal bump thud, short, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 0.8,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 2
+    },
+    {
+      "id": "sfx_sky_touchdown",
+      "group": "sky",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Small car touching down from flight, firm suspension thump with a quick tire chirp, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 1.2,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 3
+    },
+    {
+      "id": "sfx_sky_crossing_warn",
+      "group": "sky",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Air traffic warning horn, two short low klaxon blasts, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 1.0,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 2
+    },
+    {
+      "id": "sfx_sky_flyby_plane",
+      "group": "sky",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Propeller airplane flying past close overhead, loud doppler engine roar passing by, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 4.0,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 7
+    },
+    {
+      "id": "sfx_sky_flyby_flock",
+      "group": "sky",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Large flock of birds flying past, rushing wing flaps and chirping calls passing by, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 3.0,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 6
+    },
+    {
+      "id": "sfx_sky_flyby_satellite",
+      "group": "sky",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Satellite passing by close, deep electronic hum with radio beeps and doppler sweep, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 3.5,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 6
+    },
+    {
+      "id": "sfx_sky_fan_loop",
+      "group": "sky",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Giant industrial fan spinning, heavy whooshing blade thrum, constant, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 4,
+        "prompt_influence": 0.4,
+        "loop": true
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 7
+    },
+    {
+      "id": "sfx_sky_sweeper_loop",
+      "group": "sky",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Large rotating mechanical arm sweeping, rhythmic heavy swoosh and motor groan, constant, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 4,
+        "prompt_influence": 0.4,
+        "loop": true
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 7
+    },
+    {
+      "id": "sfx_sky_shutter_loop",
+      "group": "sky",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Big metal shutters opening and closing, rhythmic mechanical clanking slides, constant, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 4,
+        "prompt_influence": 0.4,
+        "loop": true
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 7
+    }
+  ]
+}

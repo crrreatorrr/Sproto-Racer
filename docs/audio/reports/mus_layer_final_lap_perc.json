@@ -1,0 +1,38 @@
+{
+  "id": "mus_layer_final_lap_perc",
+  "kind": "music",
+  "loop": true,
+  "tempo": {
+    "bpm": 150,
+    "beats_per_bar": 4,
+    "bars": 32.004,
+    "whole_bars": true
+  },
+  "before": {
+    "duration": 52.8,
+    "lufs": -18.5,
+    "truePeak": -5.5,
+    "samplePeak": -6,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 51.2065,
+    "lufs": -16,
+    "truePeak": -2.1,
+    "samplePeak": -2.1,
+    "leadingSilence": 0,
+    "seamJumpDb": 0.52,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/music/mus_layer_final_lap_perc.ogg",
+      "bytes": 632504
+    },
+    {
+      "file": "public/audio/music/mus_layer_final_lap_perc.m4a",
+      "bytes": 854451
+    }
+  ]
+}

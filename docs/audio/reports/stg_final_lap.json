@@ -1,0 +1,31 @@
+{
+  "id": "stg_final_lap",
+  "kind": "stinger",
+  "loop": false,
+  "before": {
+    "duration": 6,
+    "lufs": -13.6,
+    "truePeak": -0.8,
+    "samplePeak": -1.1,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 5.525521,
+    "lufs": -14.9,
+    "truePeak": -2.1,
+    "samplePeak": -2.4,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/music/stg_final_lap.ogg",
+      "bytes": 59851
+    },
+    {
+      "file": "public/audio/music/stg_final_lap.m4a",
+      "bytes": 90281
+    }
+  ]
+}

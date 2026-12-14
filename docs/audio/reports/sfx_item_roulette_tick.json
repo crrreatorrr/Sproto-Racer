@@ -1,0 +1,31 @@
+{
+  "id": "sfx_item_roulette_tick",
+  "kind": "sfx",
+  "loop": false,
+  "before": {
+    "duration": 0.48,
+    "lufs": -30.8,
+    "truePeak": -9.5,
+    "samplePeak": -10.1,
+    "leadingSilence": 0.073
+  },
+  "after": {
+    "duration": 0.396063,
+    "lufs": -70,
+    "truePeak": -1.9,
+    "samplePeak": -1.9,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/sfx_item_roulette_tick.ogg",
+      "bytes": 2920
+    },
+    {
+      "file": "public/audio/sfx/sfx_item_roulette_tick.m4a",
+      "bytes": 6081
+    }
+  ]
+}

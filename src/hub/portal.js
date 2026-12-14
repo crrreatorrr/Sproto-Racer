@@ -61,7 +61,7 @@ export function modalPadAction({ modal, edges, index, count, tagName }) {
     const direction = up ? -1 : 1;
     return { type: 'focus', index: (index + direction + count) % count };
   }
-  if (tagName === 'SELECT' && (left || right)) return { type: 'select', direction: left ? -1 : 1 };
+  if ((tagName === 'SELECT' || tagName === 'INPUT') && (left || right)) return { type: 'select', direction: left ? -1 : 1 };
   if (confirm && tagName === 'BUTTON') return { type: 'click' };
   return { type: 'none' };
 }

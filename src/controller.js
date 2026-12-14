@@ -3,6 +3,11 @@ import './controller.css';
 
 let openPanel = null;
 
+// Asks src/audio/ui-sounds.js for a menu sound (it listens on document); silent without it.
+function uiSound(trigger) {
+  try { document.dispatchEvent(new CustomEvent('sproto:ui-sound', { detail: { trigger } })); } catch { /* no DOM events */ }
+}
+
 /** True while Controller setup is on screen, including while it waits for a button. */
 export function controllerIsOpen() {
   return !!openPanel;
@@ -94,6 +99,7 @@ export function openController(input, onClose = () => {}) {
     const other = code !== 'none' && ACTIONS.find(([other]) => other !== name && input.settings.bindings[other] === code);
     if (other && oldCode !== code) input.setBinding(other[0], oldCode);
     input.setBinding(name, code);
+    uiSound(other ? 'ui.bind.swapped' : 'ui.bind.saved');
     endCapture(other ? 'Bindings swapped. ' + other[1] + ' now uses ' + bindingName(oldCode) + '.' : 'Binding saved.');
   }
   for (const [name, label] of ACTIONS) {
@@ -111,6 +117,7 @@ export function openController(input, onClose = () => {}) {
     bind.addEventListener('click', () => {
       if (capture === name) { endCapture(); return; }
       capture = name; captureSince = performance.now(); captureReady = false;
+      uiSound('ui.bind.capture');
       status.textContent = 'Release controls, then press a button or move a stick for ' + label + '.';
       render();
     });
@@ -195,8 +202,10 @@ export function openController(input, onClose = () => {}) {
       rows[key].classList.toggle('is-live', strength > 0.2);
     }
     if (capture) {
-      if (performance.now() - captureSince > 15000) endCapture('Binding timed out. Choose an input manually or select Bind to try again.');
-      else if (pad) {
+      if (performance.now() - captureSince > 15000) {
+        uiSound('ui.bind.timeout');
+        endCapture('Binding timed out. Choose an input manually or select Bind to try again.');
+      } else if (pad) {
         const button = buttons.findIndex(Boolean);
         const axis = Array.from(pad.axes).findIndex(value => Math.abs(value) > 0.65);
         if (button < 0 && axis < 0) captureReady = true;

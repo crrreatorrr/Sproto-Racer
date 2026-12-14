@@ -20,6 +20,7 @@ import {attachHexshift,hexshiftDriver,styleHexshiftShadow,makeLunarWake,animateL
 import {attachBarrage} from './barrage.js';
 import {barrageDriver,barrageAxles,barrageHalfTrack,barrageTail} from './barrage-layout.js';
 import {attachGeep,geepDriver} from './geep.js';
+import {attachSpacetime,animateSpacetime,spacetimeDriver,spacetimeTail} from './spacetime-car.js';
 import {geepAxles,geepScale,geepHalfTrack} from './geep-layout.js';
 import {releaseKartFade,kartIsFaded} from './kart-visibility.js';
 import {createKartWings,updateKartWings,setKartWingsDeployed,disposeKartWings} from './kart-wings.js';
@@ -308,13 +309,15 @@ function assembleKart(id,car,person,ghost,flightWings,player) {
   const manta=car.id==='manta',crestline=car.id==='crestline';
   const cart=car.id==='shopping-cart';
   const skipper=car.id==='skipper',saucer=car.id==='saucer';
+  // The Space-Time Car keeps the stock wheels, seat mount and steering; only its body is its own.
+  const spacetime=car.id==='spacetime';
   const concept=conceptFor(car.id);
   const ironhide=car.id==='ironhide',customShell=concept||cart||skipper||saucer||manta||crestline||geep||hexshift||barrage||ironhide;
   if(hexshift)styleHexshiftShadow(shadow);
   if(concept)styleConceptShadow(shadow);
   if(geep)body.scale.setScalar(geepScale);
   const wheels=[];
-  const tailZ=concept?(concept.tail?.[1]??concept.bounds[2]):cart?1.28:skipper?1.69:saucer?1.70:manta?mantaTail:crestline?1.93:ironhide?ironhideTail:geep?1.93:barrage?barrageTail:1.65;
+  const tailZ=concept?(concept.tail?.[1]??concept.bounds[2]):cart?1.28:skipper?1.69:saucer?1.70:manta?mantaTail:crestline?1.93:ironhide?ironhideTail:geep?1.93:barrage?barrageTail:spacetime?spacetimeTail:1.65;
   for(const side of (saucer||concept)?[]:[-1,1]){
     const stockRadius=car.id==='pogo'?.50:car.id==='gecko'?.40:.45;
     for(const [z,radius] of (cart?cartAxles:skipper?skipperAxles:manta?mantaAxles:crestline?crestlineAxles:ironhide?ironhideAxles:geep?geepAxles:barrage?barrageAxles:[[-1.10,stockRadius],[1.03,stockRadius]])){
@@ -333,7 +336,7 @@ function assembleKart(id,car,person,ghost,flightWings,player) {
       if(side<0)wheel.rotation.y=Math.PI;
     }
   }
-  const mount=concept?concept.mount:cart?cartDriver:skipper?skipperDriver:saucer?saucerDriver:manta?mantaDriver:crestline?crestlineDriver:ironhide?ironhideDriver:geep?geepDriver:barrage?barrageDriver:hexshift?hexshiftDriver:{x:0,y:.80,z:.12,scale:1};
+  const mount=concept?concept.mount:cart?cartDriver:skipper?skipperDriver:saucer?saucerDriver:manta?mantaDriver:crestline?crestlineDriver:ironhide?ironhideDriver:geep?geepDriver:barrage?barrageDriver:hexshift?hexshiftDriver:spacetime?spacetimeDriver:{x:0,y:.80,z:.12,scale:1};
   const driver=new THREE.Group();
   driver.position.set(mount.x,mount.y,mount.z);driver.scale.setScalar(mount.scale);
   body.add(driver);
@@ -354,7 +357,7 @@ function assembleKart(id,car,person,ghost,flightWings,player) {
   }
   // The stock shell, seat, steering column and plate backing fold into one mesh per car.
   batchParts(body,'body:'+car.id,()=>{
-    if(!customShell){
+    if(!customShell&&!spacetime){
       buildShell(body,car);
       cube(body,ink,0,.61,.14,.98,.22,.95);
       const back=cube(body,ink,0,.875,.67,.96,.52,.15);back.rotation.x=.12;
@@ -378,13 +381,14 @@ function assembleKart(id,car,person,ghost,flightWings,player) {
   if(geep)attachGeep(body,wheels);
   if(barrage)attachBarrage(body,wheels,shadow);
   const gem=hexshift?attachHexshift(body,wheels):null;
+  const spacetimeParts=spacetime?attachSpacetime(body,car):null;
   const flames=mountExhausts(body,car.id);
   const solidMeshes=[...body.children.filter(m=>m.isMesh),...driver.children,...wheels.flatMap(w=>(w.userData.conceptParts??w.children).concat(w.userData.fork?.children??[]))];
   const moons=hexshift?makeLunarWake(body):null;
   // Race-only attachment: paddock geometry, contact probes and bounds stay stock.
   const wings=flightWings?createKartWings(car.id):null;
   if(wings)body.add(wings);
-  g.userData={body,wheels,wings,gem,moons,driver,driverHeight:mount.y,flames,shadow,timingLamp,solidMeshes,car:car.id,concept,character:person.id,player:!!player};return g;
+  g.userData={body,wheels,wings,gem,moons,spacetime:spacetimeParts,driver,driverHeight:mount.y,flames,shadow,timingLamp,solidMeshes,car:car.id,concept,character:person.id,player:!!player};return g;
 }
 
 // ---- Distant rivals -------------------------------------------------------------
@@ -534,6 +538,7 @@ export function animateKart(g,k,b,time,renderDt,reduceMotion=false) {
     a.gem.rotation.y=time*1.4;
     a.gem.position.y=.47+.018*Math.sin(time*3);
   }
+  if(a.spacetime)animateSpacetime(a.spacetime,time);
   a.driver.rotation.x=driverMotion*(flash*.13-hop*.10);
   animateExhausts(a.flames,b,time,skyTier);
   if(reduceMotion)setKartWingsDeployed(a.wings,!!k.flying);

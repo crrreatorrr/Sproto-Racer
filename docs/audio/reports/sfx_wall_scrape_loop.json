@@ -1,0 +1,34 @@
+{
+  "id": "sfx_wall_scrape_loop",
+  "kind": "sfx",
+  "loop": true,
+  "before": {
+    "duration": 4,
+    "lufs": -16.7,
+    "truePeak": -7.4,
+    "samplePeak": -7.6,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 3.9565,
+    "lufs": -14.6,
+    "truePeak": -2.7,
+    "samplePeak": -2.7,
+    "leadingSilence": 0,
+    "seamJumpDb": 2.7,
+    "seamClick": false,
+    "seamStep": 0.0427,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/sfx_wall_scrape_loop.ogg",
+      "bytes": 31310
+    },
+    {
+      "file": "public/audio/sfx/sfx_wall_scrape_loop.m4a",
+      "bytes": 49491
+    }
+  ]
+}

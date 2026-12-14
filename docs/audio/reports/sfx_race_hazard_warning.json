@@ -1,0 +1,31 @@
+{
+  "id": "sfx_race_hazard_warning",
+  "kind": "ui",
+  "loop": false,
+  "before": {
+    "duration": 0.6,
+    "lufs": -5.5,
+    "truePeak": -1.2,
+    "samplePeak": -1.3,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 0.373542,
+    "lufs": -70,
+    "truePeak": -4.6,
+    "samplePeak": -4.6,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/sfx_race_hazard_warning.ogg",
+      "bytes": 4129
+    },
+    {
+      "file": "public/audio/sfx/sfx_race_hazard_warning.m4a",
+      "bytes": 5661
+    }
+  ]
+}

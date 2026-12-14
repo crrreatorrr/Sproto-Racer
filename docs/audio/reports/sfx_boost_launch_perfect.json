@@ -1,0 +1,31 @@
+{
+  "id": "sfx_boost_launch_perfect",
+  "kind": "sfx",
+  "loop": false,
+  "before": {
+    "duration": 1.48,
+    "lufs": -13.4,
+    "truePeak": -3,
+    "samplePeak": -3,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 1.486563,
+    "lufs": -15.6,
+    "truePeak": -2.1,
+    "samplePeak": -2.1,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/sfx_boost_launch_perfect.ogg",
+      "bytes": 10579
+    },
+    {
+      "file": "public/audio/sfx/sfx_boost_launch_perfect.m4a",
+      "bytes": 19451
+    }
+  ]
+}

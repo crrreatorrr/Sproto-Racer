@@ -1,0 +1,31 @@
+{
+  "id": "sfx_fixture_hit",
+  "kind": "sfx",
+  "loop": false,
+  "before": {
+    "duration": 1,
+    "lufs": -19.4,
+    "truePeak": -3.7,
+    "samplePeak": -3.9,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 1.006563,
+    "lufs": -20.3,
+    "truePeak": -2.6,
+    "samplePeak": -2.6,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/sfx_fixture_hit.ogg",
+      "bytes": 8264
+    },
+    {
+      "file": "public/audio/sfx/sfx_fixture_hit.m4a",
+      "bytes": 13436
+    }
+  ]
+}

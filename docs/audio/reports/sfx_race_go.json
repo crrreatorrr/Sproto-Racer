@@ -1,0 +1,31 @@
+{
+  "id": "sfx_race_go",
+  "kind": "sfx",
+  "loop": false,
+  "before": {
+    "duration": 1,
+    "lufs": -32.6,
+    "truePeak": -19.9,
+    "samplePeak": -19.9,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 0.969271,
+    "lufs": -17,
+    "truePeak": -2.5,
+    "samplePeak": -2.6,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/sfx_race_go.ogg",
+      "bytes": 7892
+    },
+    {
+      "file": "public/audio/sfx/sfx_race_go.m4a",
+      "bytes": 13069
+    }
+  ]
+}

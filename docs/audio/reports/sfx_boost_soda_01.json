@@ -1,0 +1,31 @@
+{
+  "id": "sfx_boost_soda_01",
+  "kind": "sfx",
+  "loop": false,
+  "before": {
+    "duration": 1.48,
+    "lufs": -13.8,
+    "truePeak": -2.9,
+    "samplePeak": -2.8,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 1.486563,
+    "lufs": -15.9,
+    "truePeak": -1.7,
+    "samplePeak": -1.7,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/sfx_boost_soda_01.ogg",
+      "bytes": 10822
+    },
+    {
+      "file": "public/audio/sfx/sfx_boost_soda_01.m4a",
+      "bytes": 19408
+    }
+  ]
+}

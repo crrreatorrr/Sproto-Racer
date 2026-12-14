@@ -1,0 +1,31 @@
+{
+  "id": "sfx_drift_charge_good",
+  "kind": "sfx",
+  "loop": false,
+  "before": {
+    "duration": 0.6,
+    "lufs": -23,
+    "truePeak": -10.7,
+    "samplePeak": -11,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 0.600229,
+    "lufs": -15.8,
+    "truePeak": -2.5,
+    "samplePeak": -2.5,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/sfx_drift_charge_good.ogg",
+      "bytes": 5188
+    },
+    {
+      "file": "public/audio/sfx/sfx_drift_charge_good.m4a",
+      "bytes": 8473
+    }
+  ]
+}

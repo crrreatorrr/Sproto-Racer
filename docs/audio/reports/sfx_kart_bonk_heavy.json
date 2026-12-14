@@ -1,0 +1,31 @@
+{
+  "id": "sfx_kart_bonk_heavy",
+  "kind": "sfx",
+  "loop": false,
+  "before": {
+    "duration": 0.8,
+    "lufs": -24.1,
+    "truePeak": -4.1,
+    "samplePeak": -4.1,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 0.744688,
+    "lufs": -23.2,
+    "truePeak": -2,
+    "samplePeak": -2,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/sfx_kart_bonk_heavy.ogg",
+      "bytes": 6066
+    },
+    {
+      "file": "public/audio/sfx/sfx_kart_bonk_heavy.m4a",
+      "bytes": 10307
+    }
+  ]
+}

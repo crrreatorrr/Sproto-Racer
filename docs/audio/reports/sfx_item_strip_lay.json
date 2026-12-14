@@ -1,0 +1,31 @@
+{
+  "id": "sfx_item_strip_lay",
+  "kind": "sfx",
+  "loop": false,
+  "before": {
+    "duration": 1,
+    "lufs": -23.3,
+    "truePeak": -2.4,
+    "samplePeak": -2.4,
+    "leadingSilence": 0.111
+  },
+  "after": {
+    "duration": 0.616875,
+    "lufs": -26.2,
+    "truePeak": -2.4,
+    "samplePeak": -2.4,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/sfx_item_strip_lay.ogg",
+      "bytes": 4144
+    },
+    {
+      "file": "public/audio/sfx/sfx_item_strip_lay.m4a",
+      "bytes": 8762
+    }
+  ]
+}

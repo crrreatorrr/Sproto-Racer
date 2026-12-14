@@ -1,0 +1,31 @@
+{
+  "id": "sfx_kart_fall",
+  "kind": "sfx",
+  "loop": false,
+  "before": {
+    "duration": 1.48,
+    "lufs": -20,
+    "truePeak": -5.5,
+    "samplePeak": -5.6,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 1.486563,
+    "lufs": -19.9,
+    "truePeak": -2.9,
+    "samplePeak": -3,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/sfx_kart_fall.ogg",
+      "bytes": 10594
+    },
+    {
+      "file": "public/audio/sfx/sfx_kart_fall.m4a",
+      "bytes": 19430
+    }
+  ]
+}

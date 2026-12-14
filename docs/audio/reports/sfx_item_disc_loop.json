@@ -1,0 +1,36 @@
+{
+  "id": "sfx_item_disc_loop",
+  "kind": "sfx",
+  "loop": true,
+  "before": {
+    "duration": 4,
+    "lufs": -35.9,
+    "truePeak": -25.4,
+    "samplePeak": -25.4,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 3.9565,
+    "lufs": -15.6,
+    "truePeak": -2.3,
+    "samplePeak": -2.3,
+    "leadingSilence": 0,
+    "seamJumpDb": 0.18,
+    "seamClick": true,
+    "seamStep": 0.3214,
+    "ok": false,
+    "problems": [
+      "loop seam click (step 0.3214)"
+    ]
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/sfx_item_disc_loop.ogg",
+      "bytes": 30740
+    },
+    {
+      "file": "public/audio/sfx/sfx_item_disc_loop.m4a",
+      "bytes": 49481
+    }
+  ]
+}

@@ -160,8 +160,10 @@ describe('audio boot', () => {
     for (const url of fetches) expect(indexedUrls.has(url), `fetched unindexed ${url}`).toBe(true);
     expect(errors).toEqual([]);
     const tones = fx.calls.filter((c) => c[0] === 'tone').map((c) => c[1]);
+    // Names whose sounds still have no file (ui_focus, sfx_sky_mega). The countdown beep has a file
+    // since the 2026-12-14 generation turn, so 'count' no longer falls back.
     expect(tones).toContain('click');
-    expect(tones).toContain('count');
+    expect(tones).toContain('mega');
     expect(fx.calls.find((c) => c[0] === 'tone' && c[1] === 'cell')?.[2]).toBe(1.1);
     expect(fx.calls.some((c) => c[0] === 'attach')).toBe(true);
   }, 60_000);

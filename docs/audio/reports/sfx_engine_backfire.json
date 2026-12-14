@@ -1,0 +1,31 @@
+{
+  "id": "sfx_engine_backfire",
+  "kind": "sfx",
+  "loop": false,
+  "before": {
+    "duration": 0.6,
+    "lufs": -30,
+    "truePeak": -17.9,
+    "samplePeak": -17.9,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 0.606563,
+    "lufs": -17.3,
+    "truePeak": -2.7,
+    "samplePeak": -2.7,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/sfx_engine_backfire.ogg",
+      "bytes": 4961
+    },
+    {
+      "file": "public/audio/sfx/sfx_engine_backfire.m4a",
+      "bytes": 8646
+    }
+  ]
+}

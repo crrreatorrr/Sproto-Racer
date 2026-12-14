@@ -1,0 +1,34 @@
+{
+  "id": "amb_waterfall_loop",
+  "kind": "ambience",
+  "loop": true,
+  "before": {
+    "duration": 10,
+    "lufs": -10.6,
+    "truePeak": -1.3,
+    "samplePeak": -1.4,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 8.5065,
+    "lufs": -24,
+    "truePeak": -14.5,
+    "samplePeak": -14.5,
+    "leadingSilence": 0,
+    "seamJumpDb": 0.24,
+    "seamClick": false,
+    "seamStep": 0.0303,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/ambience/amb_waterfall_loop.ogg",
+      "bytes": 68131
+    },
+    {
+      "file": "public/audio/ambience/amb_waterfall_loop.m4a",
+      "bytes": 105068
+    }
+  ]
+}

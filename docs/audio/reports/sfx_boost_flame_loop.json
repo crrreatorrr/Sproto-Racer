@@ -1,0 +1,34 @@
+{
+  "id": "sfx_boost_flame_loop",
+  "kind": "sfx",
+  "loop": true,
+  "before": {
+    "duration": 5,
+    "lufs": -14.3,
+    "truePeak": -4.7,
+    "samplePeak": -4.7,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 4.9565,
+    "lufs": -15,
+    "truePeak": -2.4,
+    "samplePeak": -2.5,
+    "leadingSilence": 0,
+    "seamJumpDb": 3.17,
+    "seamClick": false,
+    "seamStep": 0.012,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/sfx_boost_flame_loop.ogg",
+      "bytes": 37702
+    },
+    {
+      "file": "public/audio/sfx/sfx_boost_flame_loop.m4a",
+      "bytes": 61557
+    }
+  ]
+}

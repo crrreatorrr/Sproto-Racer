@@ -1,0 +1,31 @@
+{
+  "id": "sfx_boost_pad",
+  "kind": "sfx",
+  "loop": false,
+  "before": {
+    "duration": 1.2,
+    "lufs": -17.4,
+    "truePeak": -4.9,
+    "samplePeak": -5.1,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 1.206563,
+    "lufs": -18,
+    "truePeak": -3,
+    "samplePeak": -3.1,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/sfx_boost_pad.ogg",
+      "bytes": 9283
+    },
+    {
+      "file": "public/audio/sfx/sfx_boost_pad.m4a",
+      "bytes": 15989
+    }
+  ]
+}

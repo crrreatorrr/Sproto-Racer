@@ -1,0 +1,36 @@
+{
+  "id": "sfx_drift_squeal_loop",
+  "kind": "sfx",
+  "loop": true,
+  "before": {
+    "duration": 6,
+    "lufs": -33.8,
+    "truePeak": -18.6,
+    "samplePeak": -18.6,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 5.9565,
+    "lufs": -20.7,
+    "truePeak": -3.2,
+    "samplePeak": -3.2,
+    "leadingSilence": 0,
+    "seamJumpDb": 1.67,
+    "seamClick": true,
+    "seamStep": 0.1151,
+    "ok": false,
+    "problems": [
+      "loop seam click (step 0.1151)"
+    ]
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/sfx_drift_squeal_loop.ogg",
+      "bytes": 44068
+    },
+    {
+      "file": "public/audio/sfx/sfx_drift_squeal_loop.m4a",
+      "bytes": 73815
+    }
+  ]
+}

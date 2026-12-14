@@ -1,0 +1,31 @@
+{
+  "id": "sfx_item_disc_throw",
+  "kind": "sfx",
+  "loop": false,
+  "before": {
+    "duration": 0.6,
+    "lufs": -27.9,
+    "truePeak": -16.4,
+    "samplePeak": -16.4,
+    "leadingSilence": 0.017
+  },
+  "after": {
+    "duration": 0.571063,
+    "lufs": -15.7,
+    "truePeak": -2.3,
+    "samplePeak": -2.5,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/sfx_item_disc_throw.ogg",
+      "bytes": 4879
+    },
+    {
+      "file": "public/audio/sfx/sfx_item_disc_throw.m4a",
+      "bytes": 8234
+    }
+  ]
+}

@@ -1,41 +1,36 @@
-# Immersive sound: Web Audio mixer, engines, music director, event sounds
+# Audio: 54 more generated sounds (race cues, collisions, drift, boost, first items)
 
 ## What changed
-- **Audio engine** (`src/audio/`): a facade over one AudioContext, a bus graph (music / ambience / sfx / ui / voice) with a master limiter and keyed ducks, voice limits with priority and stealing, round-robin variants with pitch and gain jitter, and pooled nodes. Values follow AUDIO_SPEC §9.
-- **Engines:** loops crossfaded by RPM and load per car family. The 4 nearest rivals are placed in 3D with Doppler, and HRTF is used for the battle-focus and nearest rival. Drift, boost, surface and wind sounds are included.
-- **Music director:**
-  - menu → countdown → race → final lap → finish → results;
-  - GO lands on a downbeat;
-  - the final lap adds a stinger, a percussion layer synced to the bar, and a 3 % tempo lift;
-  - close battles lift the mix;
-  - results play a win, podium or other stinger.
-  - Race songs are decoded so the song and the layer share one clock.
-- **Four new circuit songs** for circuits 06–09. The existing 5 songs are kept.
-- **Event sounds** for items, collisions, the sky course and the UI. Online events go through a rollback gate (cancel, late, dedupe).
-- **Settings:** Master, Music and Effects sliders. The Sound mute row is unchanged.
-- **Robustness:**
-  - Nothing is fetched or created while muted.
-  - First-gesture unlock, plus a gamepad unlock with a quiet hint.
-  - Tab hide and show fades; iOS `interrupted` state handled.
-  - Missing files fall back to the old synth tones or to silence.
-  - Audio never writes to the sim (`check:server-sim` green).
-- **Docs:** `docs/audio/SOUND_ARCHITECTURE.md` is the design as built, including deviations from AUDIO_SPEC §9 and what is not built yet.
+- **54 new ElevenLabs sounds** (`public/audio/sfx/`, `public/audio/ambience/`), each as `.ogg` and `.m4a`, generated in priority order on SPROTO RACING's generation turn:
+  - **Race flow, all 9 cues:** countdown, GO, lap, split ahead and behind, position gained and lost, finish line, hazard warning.
+  - **Collisions:** the two missing light kart bonks, a heavy bonk, 3 light wall thuds, a heavy thud, the wall-scrape loop and the fixture hit.
+  - **Drift:** 2 start chirps, the squeal and sparks loops, good and perfect charge ticks, good and perfect releases, and fail.
+  - **Boost:** pad, 2 soda bursts, super, flame and draft loops, slipstream release, perfect and over-revved launch, and backfire.
+  - **Kart states:** air launch, spin-out, stun, fall and respawn.
+  - **Items:** cursor launch and loop, spring and rocket launch, zap hit, speaker pulse, cable fire and reel loop, strip lay, disc throw and loop.
+  - **Ambience:** the waterfall loop.
+- **No code change.** These sounds already had triggers and fallbacks. Once their files are in the asset index, they play instead of the old synth tones.
+- **Manifest:** 49 entries are now `generated`, each with its source: prompt, settings, generation id, node id and credits. The 4 multi-variant entries are complete: light kart bonk, light wall thud, drift start and soda boost.
+- **Asset index:** 102 of 191 sounds now have files, up from 54.
+- **Processing:**
+  - Every loop's `.ogg` is re-encoded from a 48 kHz source, so no loop clicks at the seam.
+  - The 6 race-flow cues on the UI bus are normalised to the UI peak target, −3 dBFS.
+  - `sfx_item_speaker_pulse` also uses −3 dBFS. At −1, the AAC encode of its sub-bass drop overshot to +2.5 dBTP. The manifest notes this.
+- **Test:** `qa/audio-boot.test.js` case (d) checks the fallback with `mega` (sky mega cell) instead of `count`, because the countdown beep now has a file.
+- **Docs:** `PENDING_GENERATION.md` and `pending-generation.json` now show what is left.
+
+## Spend
+54 generations for 147 credits, logged in `docs/audio/generations.json` and the shared ledger. The ledger stands at 10,819 of 13,542. Generation stopped at the first `429 daily_generation_limit_reached`, on `sfx_item_disc_ricochet_01`. That run was not charged and was not retried.
 
 ## Still pending
-- **150 sounds are not generated yet,** mostly race one-shots, UI, sky, the remaining items and ambience. ElevenLabs hit its daily limit before they could be made. Until they are, those sounds fall back to the old tones or stay silent. The queue is in `docs/audio/pending-generation.json`, and the steps to finish are in `docs/audio/PENDING_GENERATION.md`.
-- **Six ambience emitters have no position source yet:** watermill, habitat, monorail, surf, buoy and waterfall.
-- **No Ambience volume slider.**
-- **Not tested on iOS hardware.**
+- **96 sounds are not generated yet:** 28 ambience, 21 UI, 18 sky, 15 vehicle and 14 items. The estimate is about 1,040 credits, and 62 of them already have nodes.
+- **The waterfall loop has a file, but nothing places it yet.** The waterfall is one of the six ambience emitters that still have no position source. It will play once one is added.
+- **Not listened to by a person yet.** The files pass the automatic loudness, peak, silence and loop-seam checks.
 
 ## Checks
-- `npm test` passes:
-  - `check:server-sim` up to date;
-  - vitest 426/426;
-  - node 704/704.
-- `npm run test:qa` and `npm run build` pass.
-- Muted browser playtest:
-  - Settings shows Sound "Off" / "Enable sound", and nothing was fetched while muted;
-  - a race ran through pause, resume and leave;
-  - the console was clean.
+- `node scripts/audio/check-assets.mjs`: 222 of 222 files pass.
+- `node scripts/audio/build-asset-index.mjs --check`: up to date.
+- `npm test`: vitest 426/426, node 704/704, `check:server-sim` green.
+- `npm run test:qa` and `npm run build`: pass.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)

@@ -1,0 +1,31 @@
+{
+  "id": "sfx_race_finish_line",
+  "kind": "sfx",
+  "loop": false,
+  "before": {
+    "duration": 1.48,
+    "lufs": -14.3,
+    "truePeak": -5,
+    "samplePeak": -5.2,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 1.476854,
+    "lufs": -13.3,
+    "truePeak": -2.3,
+    "samplePeak": -2.3,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/sfx_race_finish_line.ogg",
+      "bytes": 12814
+    },
+    {
+      "file": "public/audio/sfx/sfx_race_finish_line.m4a",
+      "bytes": 19146
+    }
+  ]
+}

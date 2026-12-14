@@ -143,9 +143,165 @@
   "audio/ambience/wind_sky_stream.ogg",
   "audio/ambience/wind_sky_stream.m4a"
  ],
+ "sfx_race_count": [
+  "audio/sfx/sfx_race_count.ogg",
+  "audio/sfx/sfx_race_count.m4a"
+ ],
+ "sfx_race_go": [
+  "audio/sfx/sfx_race_go.ogg",
+  "audio/sfx/sfx_race_go.m4a"
+ ],
+ "sfx_race_lap": [
+  "audio/sfx/sfx_race_lap.ogg",
+  "audio/sfx/sfx_race_lap.m4a"
+ ],
+ "sfx_race_split_ahead": [
+  "audio/sfx/sfx_race_split_ahead.ogg",
+  "audio/sfx/sfx_race_split_ahead.m4a"
+ ],
+ "sfx_race_split_behind": [
+  "audio/sfx/sfx_race_split_behind.ogg",
+  "audio/sfx/sfx_race_split_behind.m4a"
+ ],
+ "sfx_race_position_gain": [
+  "audio/sfx/sfx_race_position_gain.ogg",
+  "audio/sfx/sfx_race_position_gain.m4a"
+ ],
+ "sfx_race_position_lose": [
+  "audio/sfx/sfx_race_position_lose.ogg",
+  "audio/sfx/sfx_race_position_lose.m4a"
+ ],
+ "sfx_race_finish_line": [
+  "audio/sfx/sfx_race_finish_line.ogg",
+  "audio/sfx/sfx_race_finish_line.m4a"
+ ],
+ "sfx_race_hazard_warning": [
+  "audio/sfx/sfx_race_hazard_warning.ogg",
+  "audio/sfx/sfx_race_hazard_warning.m4a"
+ ],
+ "sfx_drift_start": [
+  "audio/sfx/sfx_drift_start_01.ogg",
+  "audio/sfx/sfx_drift_start_01.m4a",
+  "audio/sfx/sfx_drift_start_02.ogg",
+  "audio/sfx/sfx_drift_start_02.m4a"
+ ],
+ "sfx_drift_squeal_loop": [
+  "audio/sfx/sfx_drift_squeal_loop.ogg",
+  "audio/sfx/sfx_drift_squeal_loop.m4a"
+ ],
+ "sfx_drift_sparks_loop": [
+  "audio/sfx/sfx_drift_sparks_loop.ogg",
+  "audio/sfx/sfx_drift_sparks_loop.m4a"
+ ],
+ "sfx_drift_charge_good": [
+  "audio/sfx/sfx_drift_charge_good.ogg",
+  "audio/sfx/sfx_drift_charge_good.m4a"
+ ],
+ "sfx_drift_charge_perfect": [
+  "audio/sfx/sfx_drift_charge_perfect.ogg",
+  "audio/sfx/sfx_drift_charge_perfect.m4a"
+ ],
+ "sfx_drift_release_good": [
+  "audio/sfx/sfx_drift_release_good.ogg",
+  "audio/sfx/sfx_drift_release_good.m4a"
+ ],
+ "sfx_drift_release_perfect": [
+  "audio/sfx/sfx_drift_release_perfect.ogg",
+  "audio/sfx/sfx_drift_release_perfect.m4a"
+ ],
+ "sfx_drift_fail": [
+  "audio/sfx/sfx_drift_fail.ogg",
+  "audio/sfx/sfx_drift_fail.m4a"
+ ],
+ "sfx_boost_pad": [
+  "audio/sfx/sfx_boost_pad.ogg",
+  "audio/sfx/sfx_boost_pad.m4a"
+ ],
+ "sfx_boost_soda": [
+  "audio/sfx/sfx_boost_soda_01.ogg",
+  "audio/sfx/sfx_boost_soda_01.m4a",
+  "audio/sfx/sfx_boost_soda_02.ogg",
+  "audio/sfx/sfx_boost_soda_02.m4a"
+ ],
+ "sfx_boost_super": [
+  "audio/sfx/sfx_boost_super.ogg",
+  "audio/sfx/sfx_boost_super.m4a"
+ ],
+ "sfx_boost_flame_loop": [
+  "audio/sfx/sfx_boost_flame_loop.ogg",
+  "audio/sfx/sfx_boost_flame_loop.m4a"
+ ],
+ "sfx_boost_draft_loop": [
+  "audio/sfx/sfx_boost_draft_loop.ogg",
+  "audio/sfx/sfx_boost_draft_loop.m4a"
+ ],
+ "sfx_boost_slipstream_release": [
+  "audio/sfx/sfx_boost_slipstream_release.ogg",
+  "audio/sfx/sfx_boost_slipstream_release.m4a"
+ ],
+ "sfx_boost_launch_perfect": [
+  "audio/sfx/sfx_boost_launch_perfect.ogg",
+  "audio/sfx/sfx_boost_launch_perfect.m4a"
+ ],
+ "sfx_boost_launch_overrev": [
+  "audio/sfx/sfx_boost_launch_overrev.ogg",
+  "audio/sfx/sfx_boost_launch_overrev.m4a"
+ ],
+ "sfx_engine_backfire": [
+  "audio/sfx/sfx_engine_backfire.ogg",
+  "audio/sfx/sfx_engine_backfire.m4a"
+ ],
+ "sfx_air_launch": [
+  "audio/sfx/sfx_air_launch.ogg",
+  "audio/sfx/sfx_air_launch.m4a"
+ ],
  "sfx_kart_bonk_light": [
   "audio/sfx/sfx_kart_bonk_light_01.ogg",
-  "audio/sfx/sfx_kart_bonk_light_01.m4a"
+  "audio/sfx/sfx_kart_bonk_light_01.m4a",
+  "audio/sfx/sfx_kart_bonk_light_02.ogg",
+  "audio/sfx/sfx_kart_bonk_light_02.m4a",
+  "audio/sfx/sfx_kart_bonk_light_03.ogg",
+  "audio/sfx/sfx_kart_bonk_light_03.m4a"
+ ],
+ "sfx_kart_bonk_heavy": [
+  "audio/sfx/sfx_kart_bonk_heavy.ogg",
+  "audio/sfx/sfx_kart_bonk_heavy.m4a"
+ ],
+ "sfx_wall_thud_light": [
+  "audio/sfx/sfx_wall_thud_light_01.ogg",
+  "audio/sfx/sfx_wall_thud_light_01.m4a",
+  "audio/sfx/sfx_wall_thud_light_02.ogg",
+  "audio/sfx/sfx_wall_thud_light_02.m4a",
+  "audio/sfx/sfx_wall_thud_light_03.ogg",
+  "audio/sfx/sfx_wall_thud_light_03.m4a"
+ ],
+ "sfx_wall_thud_heavy": [
+  "audio/sfx/sfx_wall_thud_heavy.ogg",
+  "audio/sfx/sfx_wall_thud_heavy.m4a"
+ ],
+ "sfx_wall_scrape_loop": [
+  "audio/sfx/sfx_wall_scrape_loop.ogg",
+  "audio/sfx/sfx_wall_scrape_loop.m4a"
+ ],
+ "sfx_fixture_hit": [
+  "audio/sfx/sfx_fixture_hit.ogg",
+  "audio/sfx/sfx_fixture_hit.m4a"
+ ],
+ "sfx_kart_spinout": [
+  "audio/sfx/sfx_kart_spinout.ogg",
+  "audio/sfx/sfx_kart_spinout.m4a"
+ ],
+ "sfx_kart_stun": [
+  "audio/sfx/sfx_kart_stun.ogg",
+  "audio/sfx/sfx_kart_stun.m4a"
+ ],
+ "sfx_kart_fall": [
+  "audio/sfx/sfx_kart_fall.ogg",
+  "audio/sfx/sfx_kart_fall.m4a"
+ ],
+ "sfx_kart_respawn": [
+  "audio/sfx/sfx_kart_respawn.ogg",
+  "audio/sfx/sfx_kart_respawn.m4a"
  ],
  "sfx_item_box_smash": [
   "audio/sfx/sfx_item_box_smash_01.ogg",
@@ -220,5 +376,53 @@
  "sfx_item_popbox_attach": [
   "audio/sfx/sfx_item_popbox_attach.ogg",
   "audio/sfx/sfx_item_popbox_attach.m4a"
+ ],
+ "sfx_item_cursor_launch": [
+  "audio/sfx/sfx_item_cursor_launch.ogg",
+  "audio/sfx/sfx_item_cursor_launch.m4a"
+ ],
+ "sfx_item_cursor_loop": [
+  "audio/sfx/sfx_item_cursor_loop.ogg",
+  "audio/sfx/sfx_item_cursor_loop.m4a"
+ ],
+ "sfx_item_zap_hit": [
+  "audio/sfx/sfx_item_zap_hit.ogg",
+  "audio/sfx/sfx_item_zap_hit.m4a"
+ ],
+ "sfx_item_speaker_pulse": [
+  "audio/sfx/sfx_item_speaker_pulse.ogg",
+  "audio/sfx/sfx_item_speaker_pulse.m4a"
+ ],
+ "sfx_item_cable_fire": [
+  "audio/sfx/sfx_item_cable_fire.ogg",
+  "audio/sfx/sfx_item_cable_fire.m4a"
+ ],
+ "sfx_item_cable_reel_loop": [
+  "audio/sfx/sfx_item_cable_reel_loop.ogg",
+  "audio/sfx/sfx_item_cable_reel_loop.m4a"
+ ],
+ "sfx_item_strip_lay": [
+  "audio/sfx/sfx_item_strip_lay.ogg",
+  "audio/sfx/sfx_item_strip_lay.m4a"
+ ],
+ "sfx_item_disc_throw": [
+  "audio/sfx/sfx_item_disc_throw.ogg",
+  "audio/sfx/sfx_item_disc_throw.m4a"
+ ],
+ "sfx_item_disc_loop": [
+  "audio/sfx/sfx_item_disc_loop.ogg",
+  "audio/sfx/sfx_item_disc_loop.m4a"
+ ],
+ "sfx_item_spring_launch": [
+  "audio/sfx/sfx_item_spring_launch.ogg",
+  "audio/sfx/sfx_item_spring_launch.m4a"
+ ],
+ "sfx_item_rocket_launch": [
+  "audio/sfx/sfx_item_rocket_launch.ogg",
+  "audio/sfx/sfx_item_rocket_launch.m4a"
+ ],
+ "amb_waterfall_loop": [
+  "audio/ambience/amb_waterfall_loop.ogg",
+  "audio/ambience/amb_waterfall_loop.m4a"
  ]
 }

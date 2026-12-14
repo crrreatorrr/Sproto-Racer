@@ -1,0 +1,31 @@
+{
+  "id": "sfx_boost_launch_overrev",
+  "kind": "sfx",
+  "loop": false,
+  "before": {
+    "duration": 1.2,
+    "lufs": -17,
+    "truePeak": -5.3,
+    "samplePeak": -5.3,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 1.206563,
+    "lufs": -17.3,
+    "truePeak": -2.6,
+    "samplePeak": -2.6,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/sfx_boost_launch_overrev.ogg",
+      "bytes": 9784
+    },
+    {
+      "file": "public/audio/sfx/sfx_boost_launch_overrev.m4a",
+      "bytes": 15982
+    }
+  ]
+}

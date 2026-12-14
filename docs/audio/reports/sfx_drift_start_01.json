@@ -1,0 +1,31 @@
+{
+  "id": "sfx_drift_start_01",
+  "kind": "sfx",
+  "loop": false,
+  "before": {
+    "duration": 0.6,
+    "lufs": -31.8,
+    "truePeak": -9.6,
+    "samplePeak": -9.6,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 0.606563,
+    "lufs": -27.3,
+    "truePeak": -2.6,
+    "samplePeak": -2.6,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/sfx_drift_start_01.ogg",
+      "bytes": 4803
+    },
+    {
+      "file": "public/audio/sfx/sfx_drift_start_01.m4a",
+      "bytes": 8667
+    }
+  ]
+}

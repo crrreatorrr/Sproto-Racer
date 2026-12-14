@@ -1,0 +1,31 @@
+{
+  "id": "sfx_air_launch",
+  "kind": "sfx",
+  "loop": false,
+  "before": {
+    "duration": 1,
+    "lufs": -25.9,
+    "truePeak": -14.7,
+    "samplePeak": -14.7,
+    "leadingSilence": 0.013
+  },
+  "after": {
+    "duration": 0.974292,
+    "lufs": -14.9,
+    "truePeak": -2,
+    "samplePeak": -2,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/sfx_air_launch.ogg",
+      "bytes": 8007
+    },
+    {
+      "file": "public/audio/sfx/sfx_air_launch.m4a",
+      "bytes": 13220
+    }
+  ]
+}

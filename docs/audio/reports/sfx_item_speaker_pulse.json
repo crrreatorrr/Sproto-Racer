@@ -1,0 +1,31 @@
+{
+  "id": "sfx_item_speaker_pulse",
+  "kind": "sfx",
+  "loop": false,
+  "before": {
+    "duration": 1.48,
+    "lufs": -16.5,
+    "truePeak": -7.3,
+    "samplePeak": -7.3,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 1.486563,
+    "lufs": -16.3,
+    "truePeak": -4.4,
+    "samplePeak": -4.5,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/sfx_item_speaker_pulse.ogg",
+      "bytes": 11061
+    },
+    {
+      "file": "public/audio/sfx/sfx_item_speaker_pulse.m4a",
+      "bytes": 19360
+    }
+  ]
+}

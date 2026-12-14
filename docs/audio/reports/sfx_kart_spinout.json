@@ -1,0 +1,31 @@
+{
+  "id": "sfx_kart_spinout",
+  "kind": "sfx",
+  "loop": false,
+  "before": {
+    "duration": 1.48,
+    "lufs": -20.2,
+    "truePeak": -6.6,
+    "samplePeak": -6.6,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 1.486563,
+    "lufs": -19,
+    "truePeak": -2.6,
+    "samplePeak": -2.6,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/sfx_kart_spinout.ogg",
+      "bytes": 11903
+    },
+    {
+      "file": "public/audio/sfx/sfx_kart_spinout.m4a",
+      "bytes": 19240
+    }
+  ]
+}

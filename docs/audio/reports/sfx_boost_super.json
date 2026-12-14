@@ -1,0 +1,31 @@
+{
+  "id": "sfx_boost_super",
+  "kind": "sfx",
+  "loop": false,
+  "before": {
+    "duration": 2,
+    "lufs": -14.3,
+    "truePeak": -3.8,
+    "samplePeak": -3.8,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 2.006563,
+    "lufs": -16,
+    "truePeak": -2,
+    "samplePeak": -2,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/sfx_boost_super.ogg",
+      "bytes": 14043
+    },
+    {
+      "file": "public/audio/sfx/sfx_boost_super.m4a",
+      "bytes": 25679
+    }
+  ]
+}

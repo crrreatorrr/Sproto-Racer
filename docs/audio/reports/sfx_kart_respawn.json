@@ -1,0 +1,31 @@
+{
+  "id": "sfx_kart_respawn",
+  "kind": "sfx",
+  "loop": false,
+  "before": {
+    "duration": 1.2,
+    "lufs": -23.4,
+    "truePeak": -11,
+    "samplePeak": -11.1,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 1.206563,
+    "lufs": -17.7,
+    "truePeak": -1.8,
+    "samplePeak": -1.9,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/sfx_kart_respawn.ogg",
+      "bytes": 8669
+    },
+    {
+      "file": "public/audio/sfx/sfx_kart_respawn.m4a",
+      "bytes": 15998
+    }
+  ]
+}

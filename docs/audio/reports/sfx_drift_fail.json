@@ -1,0 +1,31 @@
+{
+  "id": "sfx_drift_fail",
+  "kind": "sfx",
+  "loop": false,
+  "before": {
+    "duration": 0.8,
+    "lufs": -19,
+    "truePeak": -5.2,
+    "samplePeak": -5.5,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 0.806563,
+    "lufs": -19,
+    "truePeak": -2.8,
+    "samplePeak": -2.8,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/sfx_drift_fail.ogg",
+      "bytes": 6047
+    },
+    {
+      "file": "public/audio/sfx/sfx_drift_fail.m4a",
+      "bytes": 11060
+    }
+  ]
+}

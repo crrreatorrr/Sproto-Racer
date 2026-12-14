@@ -1,0 +1,31 @@
+{
+  "id": "sfx_race_lap",
+  "kind": "ui",
+  "loop": false,
+  "before": {
+    "duration": 1,
+    "lufs": -19.6,
+    "truePeak": -2.7,
+    "samplePeak": -2.7,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 0.856646,
+    "lufs": -22.7,
+    "truePeak": -3.9,
+    "samplePeak": -4.2,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/sfx_race_lap.ogg",
+      "bytes": 8002
+    },
+    {
+      "file": "public/audio/sfx/sfx_race_lap.m4a",
+      "bytes": 11649
+    }
+  ]
+}

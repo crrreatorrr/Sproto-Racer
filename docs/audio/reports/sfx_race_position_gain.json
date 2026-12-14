@@ -1,0 +1,31 @@
+{
+  "id": "sfx_race_position_gain",
+  "kind": "ui",
+  "loop": false,
+  "before": {
+    "duration": 0.680249,
+    "lufs": -12.2,
+    "truePeak": -0.4,
+    "samplePeak": -0.4,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 0.686813,
+    "lufs": -19,
+    "truePeak": -4.2,
+    "samplePeak": -4.4,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/sfx_race_position_gain.ogg",
+      "bytes": 5585
+    },
+    {
+      "file": "public/audio/sfx/sfx_race_position_gain.m4a",
+      "bytes": 9566
+    }
+  ]
+}

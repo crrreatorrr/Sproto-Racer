@@ -1,0 +1,31 @@
+{
+  "id": "sfx_boost_slipstream_release",
+  "kind": "sfx",
+  "loop": false,
+  "before": {
+    "duration": 1.2,
+    "lufs": -21.5,
+    "truePeak": -6.7,
+    "samplePeak": -6.8,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 1.117646,
+    "lufs": -20.1,
+    "truePeak": -1.8,
+    "samplePeak": -2.1,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/sfx_boost_slipstream_release.ogg",
+      "bytes": 7794
+    },
+    {
+      "file": "public/audio/sfx/sfx_boost_slipstream_release.m4a",
+      "bytes": 14750
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "id": "eng_kart_idle",
+  "kind": "sfx",
+  "loop": true,
+  "before": {
+    "duration": 6,
+    "lufs": -14.7,
+    "truePeak": -1.3,
+    "samplePeak": -1.4,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 5.9565,
+    "lufs": -18.6,
+    "truePeak": -2.1,
+    "samplePeak": -2.3,
+    "leadingSilence": 0,
+    "seamJumpDb": 2.72,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/eng_kart_idle.ogg",
+      "bytes": 47399
+    },
+    {
+      "file": "public/audio/sfx/eng_kart_idle.m4a",
+      "bytes": 73864
+    }
+  ]
+}

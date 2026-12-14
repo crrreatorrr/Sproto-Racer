@@ -1,0 +1,31 @@
+{
+  "id": "stg_finish_podium",
+  "kind": "stinger",
+  "loop": false,
+  "before": {
+    "duration": 6,
+    "lufs": -15.2,
+    "truePeak": -1.1,
+    "samplePeak": -1.1,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 5.459583,
+    "lufs": -16.6,
+    "truePeak": -2.8,
+    "samplePeak": -2.8,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/music/stg_finish_podium.ogg",
+      "bytes": 65195
+    },
+    {
+      "file": "public/audio/music/stg_finish_podium.m4a",
+      "bytes": 89305
+    }
+  ]
+}

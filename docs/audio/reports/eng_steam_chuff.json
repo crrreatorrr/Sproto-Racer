@@ -1,0 +1,32 @@
+{
+  "id": "eng_steam_chuff",
+  "kind": "sfx",
+  "loop": true,
+  "before": {
+    "duration": 6,
+    "lufs": -35.8,
+    "truePeak": -21.3,
+    "samplePeak": -21.3,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 5.9565,
+    "lufs": -18.3,
+    "truePeak": -2.5,
+    "samplePeak": -2.6,
+    "leadingSilence": 0,
+    "seamJumpDb": 1.19,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/eng_steam_chuff.ogg",
+      "bytes": 47433
+    },
+    {
+      "file": "public/audio/sfx/eng_steam_chuff.m4a",
+      "bytes": 73829
+    }
+  ]
+}

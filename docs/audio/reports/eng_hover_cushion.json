@@ -1,0 +1,32 @@
+{
+  "id": "eng_hover_cushion",
+  "kind": "sfx",
+  "loop": true,
+  "before": {
+    "duration": 6,
+    "lufs": -35.5,
+    "truePeak": -26,
+    "samplePeak": -26,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 5.9565,
+    "lufs": -15.3,
+    "truePeak": -2.2,
+    "samplePeak": -2.3,
+    "leadingSilence": 0,
+    "seamJumpDb": 1.58,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/eng_hover_cushion.ogg",
+      "bytes": 45116
+    },
+    {
+      "file": "public/audio/sfx/eng_hover_cushion.m4a",
+      "bytes": 73818
+    }
+  ]
+}

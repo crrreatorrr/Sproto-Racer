@@ -1,0 +1,40 @@
+{
+  "id": "wonders_wide_open",
+  "kind": "music",
+  "loop": true,
+  "tempo": {
+    "bpm": 156,
+    "beats_per_bar": 4,
+    "bars": 48.004,
+    "whole_bars": true
+  },
+  "before": {
+    "duration": 75.384625,
+    "lufs": -12.4,
+    "truePeak": 0,
+    "samplePeak": 0,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 73.852708,
+    "lufs": -16,
+    "truePeak": -2.9,
+    "samplePeak": -2.9,
+    "leadingSilence": 0,
+    "seamJumpDb": 7.52,
+    "ok": false,
+    "problems": [
+      "loop seam level jump 7.52 dB"
+    ]
+  },
+  "files": [
+    {
+      "file": "/private/tmp/claude-501/s/858597008887/scratchpad/mout/wonders_wide_open.ogg",
+      "bytes": 904795
+    },
+    {
+      "file": "/private/tmp/claude-501/s/858597008887/scratchpad/mout/wonders_wide_open.mp3",
+      "bytes": 1773548
+    }
+  ]
+}

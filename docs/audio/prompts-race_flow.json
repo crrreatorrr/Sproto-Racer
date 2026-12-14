@@ -1,0 +1,154 @@
+{
+  "group": "race_flow",
+  "budget": {
+    "prompts": 9,
+    "credits": 17,
+    "seconds": 7.1
+  },
+  "prompts": [
+    {
+      "id": "sfx_race_count",
+      "group": "race_flow",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Racing start light countdown beep, single clear mid-pitched electronic tone, short and clean, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 0.6,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 2
+    },
+    {
+      "id": "sfx_race_go",
+      "group": "race_flow",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Racing start GO signal, high bright electronic horn tone with a punchy attack, short decay, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 1.0,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 2
+    },
+    {
+      "id": "sfx_race_lap",
+      "group": "race_flow",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Lap complete chime, bright two-note bell ding, clean, short ringing tail, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 1.0,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 2
+    },
+    {
+      "id": "sfx_race_split_ahead",
+      "group": "race_flow",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Short positive timing blip, quick rising two-tone electronic beep, clean, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 0.5,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 1
+    },
+    {
+      "id": "sfx_race_split_behind",
+      "group": "race_flow",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Short timing blip, quick falling two-tone electronic beep, muted, clean, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 0.5,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 1
+    },
+    {
+      "id": "sfx_race_position_gain",
+      "group": "race_flow",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Overtake sound, quick bright rising synth swish with a short ping, punchy, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 0.7,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 2
+    },
+    {
+      "id": "sfx_race_position_lose",
+      "group": "race_flow",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Overtaken sound, quick dull falling synth swish with a low blip, short, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 0.7,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 2
+    },
+    {
+      "id": "sfx_race_finish_line",
+      "group": "race_flow",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Race finish line, loud stadium air horn blast, short and bright, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 1.5,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 3
+    },
+    {
+      "id": "sfx_race_hazard_warning",
+      "group": "race_flow",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Short warning chirp, two quick high electronic beeps, alert, clean, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 0.6,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "sfx",
+      "variants": 1,
+      "estimated_credits": 2
+    }
+  ]
+}

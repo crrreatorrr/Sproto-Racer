@@ -1,0 +1,346 @@
+{
+  "group": "ui",
+  "budget": {
+    "prompts": 21,
+    "credits": 35,
+    "seconds": 13.7
+  },
+  "prompts": [
+    {
+      "id": "ui_focus_01",
+      "group": "ui",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Soft short menu cursor tick, light plastic click with a tiny bright blip, very short, dry, close-mic, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 0.5,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "ui",
+      "variants": 3,
+      "estimated_credits": 1
+    },
+    {
+      "id": "ui_focus_02",
+      "group": "ui",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Soft short menu cursor tick, muted click with a small high blip, very short, dry, close-mic, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 0.5,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "ui",
+      "variants": 3,
+      "estimated_credits": 1
+    },
+    {
+      "id": "ui_focus_03",
+      "group": "ui",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Light short menu cursor tick, crisp tiny click with a gentle upward chirp, very short, dry, close-mic, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 0.5,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "ui",
+      "variants": 3,
+      "estimated_credits": 1
+    },
+    {
+      "id": "ui_confirm",
+      "group": "ui",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Bright positive menu confirm, two-note rising synth chime with a crisp click attack, short and clean, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 0.6,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "ui",
+      "variants": 1,
+      "estimated_credits": 2
+    },
+    {
+      "id": "ui_back",
+      "group": "ui",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Menu back sound, soft two-note falling synth blip with a light click, short, dry, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 0.5,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "ui",
+      "variants": 1,
+      "estimated_credits": 1
+    },
+    {
+      "id": "ui_panel_open",
+      "group": "ui",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Menu panel sliding open, quick airy swoosh ending in a soft click, short, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 0.6,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "ui",
+      "variants": 1,
+      "estimated_credits": 2
+    },
+    {
+      "id": "ui_toggle",
+      "group": "ui",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Toggle switch flipped, crisp mechanical click with a small rising blip, short, dry, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 0.5,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "ui",
+      "variants": 1,
+      "estimated_credits": 1
+    },
+    {
+      "id": "ui_circuit_select",
+      "group": "ui",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Race track selected, punchy synth stab with a short whoosh and a bright chime tail, short, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 0.8,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "ui",
+      "variants": 1,
+      "estimated_credits": 2
+    },
+    {
+      "id": "ui_garage_swap_01",
+      "group": "ui",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Car swapped on a garage turntable, quick mechanical whirr and a solid metal clunk, short, close-mic, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 0.7,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "ui",
+      "variants": 2,
+      "estimated_credits": 2
+    },
+    {
+      "id": "ui_garage_swap_02",
+      "group": "ui",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Car swapped on a garage turntable, short hydraulic hiss and a firm metal clunk, short, close-mic, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 0.7,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "ui",
+      "variants": 2,
+      "estimated_credits": 2
+    },
+    {
+      "id": "ui_driver_select",
+      "group": "ui",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Driver chosen, friendly bright synth stab with a short sparkle chime, short, punchy, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 0.8,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "ui",
+      "variants": 1,
+      "estimated_credits": 2
+    },
+    {
+      "id": "ui_locked",
+      "group": "ui",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Locked option denied, short low double buzz with a dull click, short, dry, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 0.5,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "ui",
+      "variants": 1,
+      "estimated_credits": 1
+    },
+    {
+      "id": "ui_start_race",
+      "group": "ui",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Bold race start confirm, punchy rising synth sweep ending in a bright hit, short, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 1.0,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "ui",
+      "variants": 1,
+      "estimated_credits": 2
+    },
+    {
+      "id": "ui_pause",
+      "group": "ui",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Game paused, soft descending tape-stop style synth blip, short, muffled, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 0.6,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "ui",
+      "variants": 1,
+      "estimated_credits": 2
+    },
+    {
+      "id": "ui_resume",
+      "group": "ui",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Game resumed, soft ascending synth blip with a quick swell, short, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 0.6,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "ui",
+      "variants": 1,
+      "estimated_credits": 2
+    },
+    {
+      "id": "ui_bind_saved",
+      "group": "ui",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Controller button saved, crisp double click with a short bright confirm ding, short, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 0.6,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "ui",
+      "variants": 1,
+      "estimated_credits": 2
+    },
+    {
+      "id": "ui_notice",
+      "group": "ui",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Notification toast pop, soft bubbly pop with a light chime, short, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 0.6,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "ui",
+      "variants": 1,
+      "estimated_credits": 2
+    },
+    {
+      "id": "ui_radio_open",
+      "group": "ui",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Radio transmission start, short walkie-talkie squelch burst with crackle, close-mic, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 0.6,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "ui",
+      "variants": 1,
+      "estimated_credits": 2
+    },
+    {
+      "id": "ui_radio_close",
+      "group": "ui",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Radio transmission end, short walkie-talkie click and static squelch tail, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 0.5,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "ui",
+      "variants": 1,
+      "estimated_credits": 1
+    },
+    {
+      "id": "ui_story_advance",
+      "group": "ui",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Story text advance, soft quick paper-like swipe with a tiny click, short, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 0.5,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "ui",
+      "variants": 1,
+      "estimated_credits": 1
+    },
+    {
+      "id": "ui_story_unlock",
+      "group": "ui",
+      "node_type": "sfx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Unlock reward, sparkling rising chime cascade with a soft magical shimmer, bright, clean, arcade kart racing game sound",
+      "model_parameters": {
+        "duration_seconds": 1.5,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "takes": 1,
+      "kind": "ui",
+      "variants": 1,
+      "estimated_credits": 3
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "id": "wind_speed_loop",
+  "kind": "ambience",
+  "loop": true,
+  "before": {
+    "duration": 8,
+    "lufs": -17.3,
+    "truePeak": -4.6,
+    "samplePeak": -4.6,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 6.5065,
+    "lufs": -24,
+    "truePeak": -12.1,
+    "samplePeak": -12.1,
+    "leadingSilence": 0,
+    "seamJumpDb": 1.53,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/ambience/wind_speed_loop.ogg",
+      "bytes": 46132
+    },
+    {
+      "file": "public/audio/ambience/wind_speed_loop.m4a",
+      "bytes": 80470
+    }
+  ]
+}

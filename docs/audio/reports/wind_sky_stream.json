@@ -1,0 +1,32 @@
+{
+  "id": "wind_sky_stream",
+  "kind": "ambience",
+  "loop": true,
+  "before": {
+    "duration": 8,
+    "lufs": -11.6,
+    "truePeak": -2,
+    "samplePeak": -2.1,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 6.5065,
+    "lufs": -24.1,
+    "truePeak": -13.9,
+    "samplePeak": -14,
+    "leadingSilence": 0,
+    "seamJumpDb": 0.81,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/ambience/wind_sky_stream.ogg",
+      "bytes": 55320
+    },
+    {
+      "file": "public/audio/ambience/wind_sky_stream.m4a",
+      "bytes": 80477
+    }
+  ]
+}

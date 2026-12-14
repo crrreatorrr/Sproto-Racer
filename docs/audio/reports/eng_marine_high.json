@@ -1,0 +1,32 @@
+{
+  "id": "eng_marine_high",
+  "kind": "sfx",
+  "loop": true,
+  "before": {
+    "duration": 6,
+    "lufs": -16.8,
+    "truePeak": -7.2,
+    "samplePeak": -7.2,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 5.9565,
+    "lufs": -14.8,
+    "truePeak": -2.7,
+    "samplePeak": -2.7,
+    "leadingSilence": 0,
+    "seamJumpDb": 1.46,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/eng_marine_high.ogg",
+      "bytes": 47278
+    },
+    {
+      "file": "public/audio/sfx/eng_marine_high.m4a",
+      "bytes": 73868
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "id": "eng_electric_low",
+  "kind": "sfx",
+  "loop": true,
+  "before": {
+    "duration": 6,
+    "lufs": -17.1,
+    "truePeak": -5.4,
+    "samplePeak": -5.4,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 5.9565,
+    "lufs": -17.1,
+    "truePeak": -2.8,
+    "samplePeak": -2.8,
+    "leadingSilence": 0,
+    "seamJumpDb": 0.83,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/eng_electric_low.ogg",
+      "bytes": 45326
+    },
+    {
+      "file": "public/audio/sfx/eng_electric_low.m4a",
+      "bytes": 73900
+    }
+  ]
+}

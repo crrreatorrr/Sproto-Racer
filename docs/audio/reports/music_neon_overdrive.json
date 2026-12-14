@@ -1,0 +1,38 @@
+{
+  "id": "neon_overdrive",
+  "kind": "music",
+  "loop": true,
+  "tempo": {
+    "bpm": 150,
+    "beats_per_bar": 4,
+    "bars": 48.004,
+    "whole_bars": true
+  },
+  "before": {
+    "duration": 78.4,
+    "lufs": -12,
+    "truePeak": -0.4,
+    "samplePeak": -0.4,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 76.8065,
+    "lufs": -16,
+    "truePeak": -3.8,
+    "samplePeak": -3.8,
+    "leadingSilence": 0,
+    "seamJumpDb": 2.59,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "/private/tmp/claude-501/s/858597008887/scratchpad/mout/neon_overdrive.ogg",
+      "bytes": 945085
+    },
+    {
+      "file": "/private/tmp/claude-501/s/858597008887/scratchpad/mout/neon_overdrive.mp3",
+      "bytes": 1844396
+    }
+  ]
+}

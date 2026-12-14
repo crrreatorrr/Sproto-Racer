@@ -1,0 +1,146 @@
+{
+ "mus_song_green_light_shuffle": [
+  "music/green-light-shuffle.ogg",
+  "music/green-light-shuffle.mp3"
+ ],
+ "mus_song_black_ice_relay": [
+  "music/black-ice-relay.ogg",
+  "music/black-ice-relay.mp3"
+ ],
+ "mus_song_granite_hairpin": [
+  "music/granite-hairpin.ogg",
+  "music/granite-hairpin.mp3"
+ ],
+ "mus_song_gargoyle_gallop": [
+  "music/gargoyle-gallop.ogg",
+  "music/gargoyle-gallop.mp3"
+ ],
+ "mus_song_low_gravity_pocket": [
+  "music/low-gravity-pocket.ogg",
+  "music/low-gravity-pocket.mp3"
+ ],
+ "mus_song_neon_overdrive": [
+  "music/neon-overdrive.ogg",
+  "music/neon-overdrive.mp3"
+ ],
+ "mus_song_harbor_slipstream": [
+  "music/harbor-slipstream.ogg",
+  "music/harbor-slipstream.mp3"
+ ],
+ "mus_song_canopy_cascade": [
+  "music/canopy-cascade.ogg",
+  "music/canopy-cascade.mp3"
+ ],
+ "mus_song_wonders_wide_open": [
+  "music/wonders-wide-open.ogg",
+  "music/wonders-wide-open.mp3"
+ ],
+ "mus_layer_final_lap_perc": [
+  "audio/music/mus_layer_final_lap_perc.ogg",
+  "audio/music/mus_layer_final_lap_perc.m4a"
+ ],
+ "mus_menu_paddock": [
+  "audio/music/mus_menu_paddock.ogg",
+  "audio/music/mus_menu_paddock.m4a"
+ ],
+ "stg_final_lap": [
+  "audio/music/stg_final_lap.ogg",
+  "audio/music/stg_final_lap.m4a"
+ ],
+ "stg_finish_win": [
+  "audio/music/stg_finish_win.ogg",
+  "audio/music/stg_finish_win.m4a"
+ ],
+ "stg_finish_podium": [
+  "audio/music/stg_finish_podium.ogg",
+  "audio/music/stg_finish_podium.m4a"
+ ],
+ "stg_finish_other": [
+  "audio/music/stg_finish_other.ogg",
+  "audio/music/stg_finish_other.m4a"
+ ],
+ "stg_new_record": [
+  "audio/music/stg_new_record.ogg",
+  "audio/music/stg_new_record.m4a"
+ ],
+ "stg_clock_part": [
+  "audio/music/stg_clock_part.ogg",
+  "audio/music/stg_clock_part.m4a"
+ ],
+ "stg_spacetime_car": [
+  "audio/music/stg_spacetime_car.ogg",
+  "audio/music/stg_spacetime_car.m4a"
+ ],
+ "eng_kart_idle": [
+  "audio/sfx/eng_kart_idle.ogg",
+  "audio/sfx/eng_kart_idle.m4a"
+ ],
+ "eng_kart_low": [
+  "audio/sfx/eng_kart_low.ogg",
+  "audio/sfx/eng_kart_low.m4a"
+ ],
+ "eng_kart_mid": [
+  "audio/sfx/eng_kart_mid.ogg",
+  "audio/sfx/eng_kart_mid.m4a"
+ ],
+ "eng_kart_high": [
+  "audio/sfx/eng_kart_high.ogg",
+  "audio/sfx/eng_kart_high.m4a"
+ ],
+ "eng_heavy_idle": [
+  "audio/sfx/eng_heavy_idle.ogg",
+  "audio/sfx/eng_heavy_idle.m4a"
+ ],
+ "eng_heavy_low": [
+  "audio/sfx/eng_heavy_low.ogg",
+  "audio/sfx/eng_heavy_low.m4a"
+ ],
+ "eng_heavy_mid": [
+  "audio/sfx/eng_heavy_mid.ogg",
+  "audio/sfx/eng_heavy_mid.m4a"
+ ],
+ "eng_heavy_high": [
+  "audio/sfx/eng_heavy_high.ogg",
+  "audio/sfx/eng_heavy_high.m4a"
+ ],
+ "eng_electric_low": [
+  "audio/sfx/eng_electric_low.ogg",
+  "audio/sfx/eng_electric_low.m4a"
+ ],
+ "eng_electric_mid": [
+  "audio/sfx/eng_electric_mid.ogg",
+  "audio/sfx/eng_electric_mid.m4a"
+ ],
+ "eng_electric_high": [
+  "audio/sfx/eng_electric_high.ogg",
+  "audio/sfx/eng_electric_high.m4a"
+ ],
+ "eng_hover_cushion": [
+  "audio/sfx/eng_hover_cushion.ogg",
+  "audio/sfx/eng_hover_cushion.m4a"
+ ],
+ "eng_marine_low": [
+  "audio/sfx/eng_marine_low.ogg",
+  "audio/sfx/eng_marine_low.m4a"
+ ],
+ "eng_marine_high": [
+  "audio/sfx/eng_marine_high.ogg",
+  "audio/sfx/eng_marine_high.m4a"
+ ],
+ "eng_cart_rattle": [
+  "audio/sfx/eng_cart_rattle.ogg",
+  "audio/sfx/eng_cart_rattle.m4a"
+ ],
+ "eng_steam_chuff": [
+  "audio/sfx/eng_steam_chuff.ogg",
+  "audio/sfx/eng_steam_chuff.m4a"
+ ],
+ "wind_speed_loop": [
+  "audio/ambience/wind_speed_loop.ogg",
+  "audio/ambience/wind_speed_loop.m4a"
+ ],
+ "wind_sky_stream": [
+  "audio/ambience/wind_sky_stream.ogg",
+  "audio/ambience/wind_sky_stream.m4a"
+ ]
+}

@@ -1,0 +1,36 @@
+{
+  "id": "granite_hairpin",
+  "kind": "music",
+  "loop": true,
+  "tempo": {
+    "bpm": 157,
+    "beats_per_bar": 4,
+    "bars": 85.004,
+    "whole_bars": true
+  },
+  "before": {
+    "duration": 131.465011,
+    "lufs": -16,
+    "truePeak": -1.5,
+    "samplePeak": -1.5,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 129.942896,
+    "lufs": -16,
+    "truePeak": -1,
+    "samplePeak": -1,
+    "leadingSilence": 0,
+    "seamJumpDb": 8.46,
+    "ok": false,
+    "problems": [
+      "loop seam level jump 8.46 dB"
+    ]
+  },
+  "files": [
+    {
+      "file": "/private/tmp/claude-501/s/858597008887/scratchpad/loops/granite_hairpin.ogg",
+      "bytes": 1797183
+    }
+  ]
+}

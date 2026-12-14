@@ -1,0 +1,34 @@
+{
+  "id": "low_gravity_pocket",
+  "kind": "music",
+  "loop": true,
+  "tempo": {
+    "bpm": 147.8,
+    "beats_per_bar": 4,
+    "bars": 82.004,
+    "whole_bars": true
+  },
+  "before": {
+    "duration": 134.776689,
+    "lufs": -15.8,
+    "truePeak": -1.6,
+    "samplePeak": -1.7,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 133.159396,
+    "lufs": -16,
+    "truePeak": -1.6,
+    "samplePeak": -1.6,
+    "leadingSilence": 0,
+    "seamJumpDb": 1.82,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "/private/tmp/claude-501/s/858597008887/scratchpad/loops/low_gravity_pocket.ogg",
+      "bytes": 1927458
+    }
+  ]
+}

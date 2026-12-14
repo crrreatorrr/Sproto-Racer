@@ -1,0 +1,36 @@
+{
+  "id": "black_ice_relay",
+  "kind": "music",
+  "loop": true,
+  "tempo": {
+    "bpm": 150,
+    "beats_per_bar": 4,
+    "bars": 83.004,
+    "whole_bars": true
+  },
+  "before": {
+    "duration": 134.4,
+    "lufs": -15.5,
+    "truePeak": -1.7,
+    "samplePeak": -1.7,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 132.8065,
+    "lufs": -16,
+    "truePeak": -2,
+    "samplePeak": -2,
+    "leadingSilence": 0,
+    "seamJumpDb": 7.36,
+    "ok": false,
+    "problems": [
+      "loop seam level jump 7.36 dB"
+    ]
+  },
+  "files": [
+    {
+      "file": "/private/tmp/claude-501/s/858597008887/scratchpad/loops/black_ice_relay.ogg",
+      "bytes": 1864700
+    }
+  ]
+}

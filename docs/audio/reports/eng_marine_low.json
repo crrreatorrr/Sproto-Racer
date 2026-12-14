@@ -1,0 +1,32 @@
+{
+  "id": "eng_marine_low",
+  "kind": "sfx",
+  "loop": true,
+  "before": {
+    "duration": 6,
+    "lufs": -29.8,
+    "truePeak": -15.3,
+    "samplePeak": -15.3,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 5.9565,
+    "lufs": -19.9,
+    "truePeak": -2.3,
+    "samplePeak": -2.4,
+    "leadingSilence": 0,
+    "seamJumpDb": 2.88,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/eng_marine_low.ogg",
+      "bytes": 43292
+    },
+    {
+      "file": "public/audio/sfx/eng_marine_low.m4a",
+      "bytes": 73840
+    }
+  ]
+}

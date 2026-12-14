@@ -8,6 +8,8 @@ import { bladeAngle, partPose } from './sim/sky.js';
 import { createSkyChests } from './pickup-chest.js';
 import { createSkyCrossingArt } from './sky-crossing-art.js';
 import { makeCircuitProp } from './circuit-props.js';
+import skyMeshes from './assets/sky-obstacle-meshes.json' with { type: 'json' };
+import { glowingMaterial, modelClip, partGeometry } from './model-meshes.js';
 
 const THEMES = {
   rig: { solid: 0xed9a59, trim: 0xf5e8c3, moving: 0xff6959, accent: 0x78f3f7, below: 0x6f9290, texture:'rig' },
@@ -163,6 +165,37 @@ export function createSkyVisuals(group, core) {
   livery.anisotropy=4;
   for(const m of [mat.solid,mat.trim,mat.moving,mat.deck,mat.closed]){m.map=livery;m.needsUpdate=true;}
 
+  // Obstacle, arch and barrier models (art/sky-obstacles.blend, fitted to the collision
+  // boxes). Each colour role of a model takes a colour of the circuit's theme; moving
+  // obstacles keep the theme's warning colour, the closed Sky Gate its red.
+  const tone = (hex) => new THREE.Color(hex);
+  const ink = tone(0x26303a).lerp(tone(theme.solid), 0.2);
+  const palettes = {
+    still: [tone(theme.solid), tone(theme.trim), ink, tone(theme.accent)],
+    moving: [tone(theme.moving), tone(theme.trim), ink, tone(theme.accent)],
+    deck: [tone(theme.trim), tone(theme.solid), ink, tone(theme.accent)],
+    closed: [tone(0xe0503c), tone(0xf3efd9), ink, tone(0xffa23a)],
+  };
+  const LOOK = { pylon: 'still', squeeze: 'still', split: 'deck', arch: 'deck', fan: 'moving', sweeper: 'moving', shutter: 'moving', debris: 'moving', barrier: 'closed' };
+  const modelGeometry = new Map();
+  const modelMaterials = new Map();
+  const modelClips = new Map();
+  function modelPart(model, part) {
+    const key = model + '.' + part;
+    if (!modelGeometry.has(key)) modelGeometry.set(key, keep(partGeometry(skyMeshes[model].parts[part], palettes[LOOK[model]])));
+    return modelGeometry.get(key);
+  }
+  function lookParameters(model) {
+    return LOOK[model] === 'moving' ? { emissive: theme.moving, emissiveIntensity: 0.1 } : {};
+  }
+  function modelMaterial(model) {
+    if (!modelMaterials.has(model)) {
+      modelMaterials.set(model, keep(glowingMaterial(lookParameters(model))));
+      modelClips.set(model, modelClip(skyMeshes[model]));
+    }
+    return modelMaterials.get(model);
+  }
+
   // Scrolling stream texture: soft chevrons that race forward along the lane.
   const streamTexture = paintedTexture(128, 512, (g) => {
     const grad = g.createLinearGradient(0, 0, 128, 0);
@@ -211,6 +244,21 @@ export function createSkyVisuals(group, core) {
 
   const lanes = [];
   const dummy = new THREE.Object3D();
+  const tumbleTurn = new THREE.Quaternion();
+  /** Puts a moving obstacle's model on its collision pose at race time `time`. */
+  function poseMoving(m, pose, time) {
+    place(m.mesh, pose.s, pose.x, pose.y);
+    if (m.roll) {
+      m.mesh.rotation.z = m.roll;
+      m.mesh.scale.set(pose.hy * 2, pose.hx * 2, pose.hs * 2);
+    } else {
+      m.mesh.scale.set(pose.hx * 2 * (m.flip ?? 1), pose.hy * 2, pose.hs * 2);
+    }
+    if (m.tumble != null) {
+      modelMaterial('debris');
+      m.mesh.quaternion.multiply(modelClips.get('debris').rotation('rock', time + m.tumble, tumbleTurn));
+    }
+  }
   const vec = new THREE.Vector3();
 
   function ribbon(lane, y, halfWidth, center = 0, lead = 0, tail = 0) {
@@ -241,8 +289,7 @@ export function createSkyVisuals(group, core) {
   // (see flushBoxes). Splitting by stretch keeps off-screen parts of a long lane culled.
   const BOX_STRETCH = 160;
   const boxBatches = new Map();
-  function boxAt(parent, material, s, x, y, w, h, d) {
-    const geometry = material.map===livery?geo.structure:geo.box;
+  function boxAt(parent, material, s, x, y, w, h, d, geometry = material.map===livery?geo.structure:geo.box) {
     const key = parent.id + ':' + geometry.id + ':' + material.id + ':' + Math.floor(s / BOX_STRETCH);
     let batch = boxBatches.get(key);
     if (!batch) boxBatches.set(key, batch = { parent, geometry, material, matrices: [] });
@@ -254,6 +301,17 @@ export function createSkyVisuals(group, core) {
   /** A box that is shown, hidden or moved on its own: a mesh, as before. */
   function looseBoxAt(parent, material, s, x, y, w, h, d) {
     const mesh = new THREE.Mesh(material.map===livery?geo.structure:geo.box, material);
+    place(mesh, s, x, y);
+    mesh.scale.set(w, h, d);
+    parent.add(mesh);
+    return mesh;
+  }
+  /** A model part placed like boxAt: instanced with every other copy on this stretch. */
+  function modelAt(parent, model, part, s, x, y, w, h, d) {
+    boxAt(parent, modelMaterial(model), s, x, y, w, h, d, modelPart(model, part));
+  }
+  function looseModelAt(parent, model, part, s, x, y, w, h, d) {
+    const mesh = new THREE.Mesh(modelPart(model, part), modelMaterial(model));
     place(mesh, s, x, y);
     mesh.scale.set(w, h, d);
     parent.add(mesh);
@@ -388,14 +446,12 @@ export function createSkyVisuals(group, core) {
       boxAt(laneGroup, mat.chevron, lane.start - 28 + i * 5.5, entryX, 0.14, entryHalf * 1.6, 0.08, 1.1);
     }
     boxAt(laneGroup, mat.stripe, lane.start - 0.6, entryX, 0.35, entryHalf * 2, 0.7, 1.2);
+    // The arch spans the old posts and crossbar: entryHalf + 1.2 either side, up to the bar's top.
     const archHeight = lane.optional ? lane.floor + 3 : 9;
-    for (const side of [-1, 1]) {
-      boxAt(laneGroup, mat.trim, lane.start - 2, entryX + side * (entryHalf + 0.8), archHeight / 2, 0.8, archHeight, 0.8);
-    }
-    boxAt(laneGroup, mat.post, lane.start - 2, entryX, archHeight, entryHalf * 2 + 2.4, 0.5, 0.8);
+    modelAt(laneGroup, 'arch', 'body', lane.start - 2, entryX, (archHeight + 0.25) / 2, entryHalf * 2 + 2.4, archHeight + 0.25, 1.2);
     let gateBarrier = null;
     if (lane.optional) {
-      gateBarrier = looseBoxAt(laneGroup, mat.closed, lane.start - 2, entryX, 1.4, entryHalf * 2, 2.6, 0.4);
+      gateBarrier = looseModelAt(laneGroup, 'barrier', 'body', lane.start - 2, entryX, 1.4, entryHalf * 2, 2.6, 0.4);
     } else {
       // The road falls away at the lip and the landing deck rises out of the drop.
       boxAt(laneGroup, mat.deck, lane.start + 0.6, 0, -7, core.widthAt(lane.start), 14, 1.2);
@@ -412,6 +468,7 @@ export function createSkyVisuals(group, core) {
       lapGroup.visible = false;
       laneGroup.add(lapGroup);
       const moving = [];
+      const shutterLights = new Map();
       for (const ob of layout.obstacles) {
         // A warning gate frames the corridor about 1.2 s ahead of each cluster.
         const crossing=ob.type==='crossing';
@@ -436,7 +493,7 @@ export function createSkyVisuals(group, core) {
             place(hub, part.s, part.cx, part.cy);
             const pivot = new THREE.Group();
             hub.add(pivot);
-            const blade = new THREE.Mesh(geo.structure, mat.moving);
+            const blade = new THREE.Mesh(modelPart('fan', 'blade'), modelMaterial('fan'));
             blade.scale.set(part.length, part.width * 2, part.hs * 2);
             blade.position.x = part.length / 2;
             pivot.add(blade);
@@ -446,21 +503,62 @@ export function createSkyVisuals(group, core) {
           }
           const material = part.motion || part.shape === 'door' ? mat.moving : ob.type === 'split' && part.hx > half ? mat.trim : mat.solid;
           const pose = partPose(part, 0);
+          if (ob.type === 'fan' && !part.motion) {
+            // The hub turns with the blades; it stays inside its box's inscribed circle.
+            const hub = new THREE.Group();
+            place(hub, pose.s, pose.x, pose.y);
+            const pivot = new THREE.Group();
+            hub.add(pivot);
+            const cap = new THREE.Mesh(modelPart('fan', 'hub'), modelMaterial('fan'));
+            cap.scale.set(pose.hx * 2, pose.hy * 2, pose.hs * 2);
+            pivot.add(cap);
+            lapGroup.add(hub);
+            moving.push({ part: ob.parts.find((p) => p.shape === 'blade'), pivot });
+            continue;
+          }
           if (!part.motion && part.shape !== 'door' && pose.hs > 6) {
             // Long static parts follow the corridor's curve in short sections.
             const pieces = Math.ceil((pose.hs * 2) / 8);
             for (let i = 0; i < pieces; i++) {
               const s = pose.s - pose.hs + ((i + 0.5) * pose.hs * 2) / pieces;
-              boxAt(lapGroup, material, s, pose.x, pose.y, pose.hx * 2, pose.hy * 2, (pose.hs * 2) / pieces + 0.3);
+              if (ob.type === 'split') modelAt(lapGroup, 'split', 'plate', s, pose.x, pose.y, pose.hx * 2, pose.hy * 2, (pose.hs * 2) / pieces);
+              else boxAt(lapGroup, material, s, pose.x, pose.y, pose.hx * 2, pose.hy * 2, (pose.hs * 2) / pieces + 0.3);
             }
             continue;
           }
           if (part.motion || part.shape === 'door') {
-            const mesh = new THREE.Mesh(geo.structure, material);
-            place(mesh, pose.s, pose.x, pose.y);
-            mesh.scale.set(pose.hx * 2, pose.hy * 2, pose.hs * 2);
-            lapGroup.add(mesh);
-            moving.push({ part, mesh });
+            const kind = part.shape === 'door' ? 'shutter' : ob.type === 'sweeper' || ob.type === 'debris' ? ob.type : null;
+            const entry = { part };
+            if (kind) {
+              entry.mesh = new THREE.Mesh(modelPart(kind, kind === 'debris' ? 'rock' : 'body'), modelMaterial(kind));
+              // An upright sweeper is the same beam turned a quarter about the lane.
+              if (kind === 'sweeper' && pose.hy > pose.hx) entry.roll = Math.PI / 2;
+              // The right door is the left one mirrored, so both lead with their lit post.
+              if (kind === 'shutter' && part.side > 0) entry.flip = -1;
+              if (kind === 'shutter') {
+                // Both doors of a shutter flash together while they are shut.
+                if (!shutterLights.has(ob)) shutterLights.set(ob, keep(glowingMaterial(lookParameters('shutter'))));
+                entry.door = shutterLights.get(ob);
+                entry.mesh.material = entry.door;
+              }
+              if (kind === 'debris') entry.tumble = (part.s * 0.37) % 9;
+            } else {
+              entry.mesh = new THREE.Mesh(geo.structure, material);
+            }
+            poseMoving(entry, pose, 0);
+            lapGroup.add(entry.mesh);
+            moving.push(entry);
+          } else if (ob.type === 'pylons') {
+            modelAt(lapGroup, 'pylon', 'body', pose.s, pose.x, pose.y, pose.hx * 2, pose.hy * 2, pose.hs * 2);
+          } else if (ob.type === 'split') {
+            modelAt(lapGroup, 'split', 'post', pose.s, pose.x, pose.y, pose.hx * 2, pose.hy * 2, pose.hs * 2);
+          } else if (ob.type === 'squeeze') {
+            // A wide wall is several panels side by side, so no panel is stretched past 12 m.
+            const tiles = Math.max(1, Math.round((pose.hx * 2) / 12));
+            const w = (pose.hx * 2) / tiles;
+            for (let i = 0; i < tiles; i++) {
+              modelAt(lapGroup, 'squeeze', 'body', pose.s, pose.x - pose.hx + w * (i + 0.5), pose.y, w, pose.hy * 2, pose.hs * 2);
+            }
           } else {
             boxAt(lapGroup, material, pose.s, pose.x, pose.y, pose.hx * 2, pose.hy * 2, pose.hs * 2);
           }
@@ -511,6 +609,7 @@ export function createSkyVisuals(group, core) {
 
   function update(time, lap) {
     streamTexture.offset.y = -time * 2.6;
+    for (const [model, material] of modelMaterials) material.userData.glow.value = modelClips.get(model).glow(time);
     const shown = Math.max(1, Math.min(3, lap)) - 1;
     for (const entry of lanes) {
       const changedLap=entry.lapShown!==shown;
@@ -526,6 +625,15 @@ export function createSkyVisuals(group, core) {
           continue;
         }
         const pose = partPose(m.part, time);
+        if (!m.crossing) {
+          poseMoving(m, pose, time);
+          if (m.door) {
+            // Shut doors flash their warning lights; open ones hold a low glow.
+            const shut = Math.sin(m.part.w * time + m.part.ph) < 0.2;
+            m.door.userData.glow.value = shut ? modelClips.get('shutter').glow(time) : 0.45;
+          }
+          continue;
+        }
         place(m.mesh, pose.s, pose.x, pose.y);
         m.mesh.scale.set(pose.hx * 2, pose.hy * 2, pose.hs * 2);
         if(m.crossing){

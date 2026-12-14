@@ -490,6 +490,18 @@ export function createSimWorld(options = {}) {
             play.hitHazard(a, h.type);
             a.hazardCooldown = 1.2;
           }
+          if (held && a.isHuman && a.car === 'geep' && h.type === 'laneDivider' && k.grounded &&
+              intendedS > k.s && k.s - oldS < 0.8 * dt &&
+              Math.abs(k.x - move.oldX) < 0.8 * dt) {
+            // A bumper held against a divider cannot build forward speed in place.
+            // Preserve speed on a glancing contact or while moving away. Rivals have
+            // their own recovery (see unstick in gameplay-core.js).
+            k.speed = Math.min(k.speed, Math.max(0, (k.s - oldS) / dt));
+            if (move.controls.throttle > 0) {
+              a.notice = 'RELEASE GAS · REVERSE TO CLEAR';
+              a.noticeTime = 1.3;
+            }
+          }
         }
       }
     }

@@ -18,3 +18,19 @@ export const CIRCUIT_SONGS = Object.freeze({
 export function songFor(circuitId) {
   return Object.hasOwn(CIRCUIT_SONGS, circuitId) ? CIRCUIT_SONGS[circuitId] : '';
 }
+
+/** The menu theme's manifest id (src/audio/sound_manifest.json). */
+export const MENU_SONG = 'mus_menu_paddock';
+
+/** The shared final-lap percussion layer's manifest id: 150 BPM, 32 bars, played under every circuit song. */
+export const FINAL_LAP_LAYER = 'mus_layer_final_lap_perc';
+
+/** The manifest id of a song file name: 'green-light-shuffle' → 'mus_song_green_light_shuffle'; '' for none. */
+export function songId(song) {
+  return song ? 'mus_song_' + String(song).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') : '';
+}
+
+/** The manifest id of a circuit's song, or '' when it has none. */
+export function songIdFor(circuitId) {
+  return songId(songFor(circuitId));
+}

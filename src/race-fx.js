@@ -14,15 +14,35 @@ function createMotor() {
     cell:[880,.09,'sine',.11], mega:[523,.32,'triangle',.16], tier:[660,.22,'square',.06],
     launch:[180,.42,'sawtooth',.12], crash:[70,.24,'square',.16], final:[988,.5,'triangle',.15],
   };
+  // The audio runtime (src/audio/audio.js) hands over its context and a mixer input; the motor then
+  // builds its nodes there instead of making a context of its own, and leaves resume/suspend to it.
+  let attached = null;
+  const synth = {engine:true, wind:true};
+  function attach(ctx, destination) {
+    attached = ctx ? {ctx, destination: destination || ctx.destination} : null;
+    if (attached && context === attached.ctx && master) {
+      try { master.disconnect(); } catch { /* not connected */ }
+      master.connect(attached.destination);
+    }
+  }
+  // Engine and wind drones are the fallback while sampled loops load: false holds that drone at 0.
+  function setSynth(flags = {}) {
+    if ('engine' in flags) synth.engine = !!flags.engine;
+    if ('wind' in flags) synth.wind = !!flags.wind;
+    if (!context) return;
+    const now = context.currentTime;
+    if (!synth.engine && engine) engine.gain.setTargetAtTime(0,now,.1);
+    if (!synth.wind && wind) wind.gain.setTargetAtTime(0,now,.1);
+  }
   function unlock() {
     const Audio = globalThis.AudioContext || globalThis.webkitAudioContext;
-    if (!Audio) return;
+    if (!Audio && !attached) return;
     try {
       if (!context) {
-        context = new Audio();
+        context = attached ? attached.ctx : new Audio();
         master = context.createGain();
         master.gain.value = muted ? 0 : .34;
-        master.connect(context.destination);
+        master.connect(attached ? attached.destination : context.destination);
         engine = context.createGain();
         engine.gain.value = 0;
         filter = context.createBiquadFilter();
@@ -48,7 +68,7 @@ function createMotor() {
         source.connect(windFilter); windFilter.connect(wind); wind.connect(master);
         source.start();
       }
-      if (context.state === 'suspended') context.resume().catch(()=>{});
+      if (!attached && context.state === 'suspended') context.resume().catch(()=>{});
     } catch { /* Browser audio may be unavailable on a remote desktop. */ }
   }
   function pause() {
@@ -61,7 +81,7 @@ function createMotor() {
     if (master) master.gain.setTargetAtTime(muted ? 0 : .34,context.currentTime,.018);
   }
   function update(dt,actor,revving) {
-    if (!actor || !engine || context.state !== 'running') return;
+    if (!actor || !engine || context.state !== 'running' || (!synth.engine && !synth.wind)) return;
     audioClock -= dt;
     if (audioClock > 0) return;
     audioClock = .045;
@@ -71,11 +91,13 @@ function createMotor() {
     // In flight the motor climbs with each chain tier on top of top gear.
     const rpm=revving ? 44+actor.boost.rev*65 : 44+gear*6+(speed-gear*9)*2.6+tier*5+(flying?26+skyTier*11:0);
     const now=context.currentTime;
-    bass.frequency.setTargetAtTime(rpm,now,.065);
-    reed.frequency.setTargetAtTime(rpm*2.013,now,.07);
-    filter.frequency.setTargetAtTime(185+speed*9+tier*95+(flying?380+skyTier*160:0),now,.08);
-    engine.gain.setTargetAtTime(.045+speed*.0012+tier*.005+(flying?.012:0),now,.045);
-    if (wind) {
+    if (synth.engine) {
+      bass.frequency.setTargetAtTime(rpm,now,.065);
+      reed.frequency.setTargetAtTime(rpm*2.013,now,.07);
+      filter.frequency.setTargetAtTime(185+speed*9+tier*95+(flying?380+skyTier*160:0),now,.08);
+      engine.gain.setTargetAtTime(.045+speed*.0012+tier*.005+(flying?.012:0),now,.045);
+    }
+    if (wind && synth.wind) {
       const rush=flying?clamp((actor.kart.speed-80)/45,0,1):0;
       wind.gain.setTargetAtTime(flying?.05+.07*rush:0,now,flying?.12:.3);
       windFilter.frequency.setTargetAtTime(500+rush*1600,now,.15);
@@ -107,7 +129,7 @@ function createMotor() {
       }catch{ /* already ended */ }
     };
   }
-  return {unlock,pause,mute,update,tone};
+  return {unlock,pause,mute,update,tone,attach,setSynth};
 }
 
 export function createRaceFX(scene,track) {
@@ -265,5 +287,6 @@ export function createRaceFX(scene,track) {
     motor.update(dt,listener||actors.find(a=>a.isPlayer)||actors[0],revving);
   }
   reset();
-  return {setTrack(next){track=next;reset();},reset,update,unlock:motor.unlock,mute:motor.mute,tone:motor.tone,pause:motor.pause};
+  return {setTrack(next){track=next;reset();},reset,update,unlock:motor.unlock,mute:motor.mute,tone:motor.tone,pause:motor.pause,
+    attach:motor.attach,setSynth:motor.setSynth};
 }

@@ -40,6 +40,9 @@ describe('hub portal controls', () => {
     assert.equal(modalPadAction({ modal: 'hub-exit', edges: edges([6]), index: 1, count: 2, tagName: 'BUTTON' }).type, 'back-to-pause');
     assert.equal(modalPadAction({ modal: 'pause', edges: edges([6]), index: 0, count: 4, tagName: 'BUTTON' }).type, 'close');
     assert.equal(modalPadAction({ modal: 'finish', edges: edges([1]), index: 0, count: 3, tagName: 'BUTTON' }).type, 'home');
+    // A focused volume slider (a range input) steps left and right like a select.
+    assert.deepEqual(modalPadAction({ modal: 'settings', edges: edges([4]), index: 2, count: 6, tagName: 'INPUT' }), { type: 'select', direction: -1 });
+    assert.deepEqual(modalPadAction({ modal: 'settings', edges: edges([5]), index: 2, count: 6, tagName: 'INPUT' }), { type: 'select', direction: 1 });
   });
 
   it('Escape steps back, and Enter on the portal button is the button’s own click', () => {

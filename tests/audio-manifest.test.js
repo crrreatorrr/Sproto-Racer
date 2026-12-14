@@ -4,6 +4,10 @@ import path from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { CIRCUITS } from '../src/sim/track-core.js';
+import {
+  busPathOf, filesFor, GROUPS, indexManifest, isIndexed, LEGACY_TONE_NAMES, LEGACY_TONE_TRIGGERS,
+  resolveTrigger, scopesOf, SYNTH_FALLBACKS, validateManifest, variantFiles,
+} from '../src/audio/manifest.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (p) => JSON.parse(fs.readFileSync(path.join(root, p), 'utf8'));
@@ -69,5 +73,88 @@ describe('audio asset index', () => {
   it('has files for every music entry and the engine loops', () => {
     const want = manifest.sounds.filter((s) => s.bus === 'music' || s.id.startsWith('eng_'));
     assert.deepEqual(want.filter((s) => !index[s.id]).map((s) => s.id), []);
+  });
+});
+
+describe('manifest helpers (src/audio/manifest.js)', () => {
+  const idx = indexManifest(manifest, index);
+
+  it('validateManifest finds nothing wrong, and catches a broken entry', () => {
+    assert.deepEqual(validateManifest(manifest), []);
+    const broken = { sounds: [
+      { id: 'Bad-Id', bus: 'sfx', group: 'player', files: [], triggers: [], scope: 'race', variants: 1, priority: 1, maxInstances: 1, gainDb: 0 },
+      { id: 'a', bus: 'sfx', group: 'music', files: ['/abs.ogg'], triggers: ['x'], scope: 'nowhere', variants: 1, priority: 1, maxInstances: 1, gainDb: 0, fallback: 'kazoo' },
+      { id: 'b', bus: 'music', group: 'music', kind: 'song', files: ['m/b.ogg'], triggers: ['x'], scope: 'menu', variants: 2, priority: 1, maxInstances: 1, gainDb: 0 },
+    ] };
+    const problems = validateManifest(broken).join('\n');
+    for (const want of ['bad id Bad-Id', 'group music is not on bus sfx', 'bad file /abs.ogg', 'bad scope nowhere',
+      'unknown fallback kazoo', 'trigger x on both a and b', '2 variants but 1 distinct', 'needs bpm']) {
+      assert.ok(problems.includes(want), `expected "${want}" in:\n${problems}`);
+    }
+  });
+
+  it('uses only known buses, groups, scopes and fallbacks', () => {
+    for (const s of manifest.sounds) {
+      assert.ok(GROUPS[s.bus]?.includes(s.group), `${s.id}: ${s.bus}/${s.group}`);
+      for (const sc of scopesOf(s)) assert.match(sc, /^(boot|menu|race|circuit:track0[1-9])$/, `${s.id}: scope ${sc}`);
+      if (s.fallback != null) assert.ok([...LEGACY_TONE_NAMES, ...SYNTH_FALLBACKS].includes(s.fallback), `${s.id}: fallback ${s.fallback}`);
+    }
+  });
+
+  it('indexes every file of each existing or generated sound', () => {
+    for (const s of manifest.sounds.filter((x) => x.status === 'existing' || x.status === 'generated')) {
+      assert.deepEqual([...(index[s.id] ?? [])].sort(), [...s.files].sort(), `${s.id}: not every file is indexed`);
+    }
+  });
+
+  it('gives every circuit song an indexed .mp3, songs and the layer a tempo, engine loops their layer data', () => {
+    for (const s of manifest.sounds) {
+      if (s.kind === 'song' && s.circuit) assert.ok((index[s.id] ?? []).some((f) => f.endsWith('.mp3')), `${s.id}: no indexed .mp3`);
+      if (s.kind === 'song' || s.kind === 'layer') assert.ok(s.bpm > 0 && s.beatsPerBar > 0, `${s.id}: bpm/beatsPerBar`);
+      if (s.id.startsWith('eng_')) assert.ok(s.family && s.layer && typeof s.rpmNative === 'number', `${s.id}: family/layer/rpmNative`);
+    }
+  });
+
+  it('resolves triggers, ids and id: prefixes', () => {
+    assert.equal(resolveTrigger(idx, 'engine.kart.idle')?.id, 'eng_kart_idle');
+    assert.equal(resolveTrigger(idx, 'id:eng_kart_idle')?.id, 'eng_kart_idle');
+    assert.equal(resolveTrigger(idx, 'eng_kart_idle')?.id, 'eng_kart_idle');
+    assert.equal(resolveTrigger(idx, 'no.such.trigger'), null);
+    for (const t of Object.values(LEGACY_TONE_TRIGGERS)) assert.ok(resolveTrigger(idx, t), `legacy tone trigger ${t}`);
+    assert.deepEqual(Object.keys(LEGACY_TONE_TRIGGERS).sort(), [...LEGACY_TONE_NAMES].sort());
+  });
+
+  it('lists only indexed files, best codec first, one list per variant', () => {
+    const song = idx.byId.get('mus_song_neon_overdrive');
+    assert.deepEqual(filesFor(song, 'ogg', index), ['music/neon-overdrive.ogg', 'music/neon-overdrive.mp3']);
+    assert.deepEqual(filesFor(song, 'm4a', index), ['music/neon-overdrive.mp3', 'music/neon-overdrive.ogg']);
+    const ui = idx.byId.get('ui_focus');
+    assert.equal(variantFiles(ui, 'ogg', index).length, ui.variants);
+    // A sound whose files are not generated yet has nothing to fetch.
+    for (const s of manifest.sounds) {
+      const files = filesFor(s, 'ogg', index);
+      assert.equal(isIndexed(s, idx.assetFiles), files.length > 0, s.id);
+      for (const f of files) assert.ok((index[s.id] ?? []).includes(f), `${s.id}: ${f} is not indexed`);
+    }
+    // Both index shapes are accepted.
+    assert.deepEqual(filesFor(song, 'ogg', { files: ['music/neon-overdrive.mp3'] }), ['music/neon-overdrive.mp3']);
+  });
+
+  it('maps entries to mixer inputs', () => {
+    const by = (id) => idx.byId.get(id);
+    assert.equal(busPathOf(by('mus_song_neon_overdrive')), 'music.song');
+    assert.equal(busPathOf(by('mus_layer_final_lap_perc')), 'music.layer');
+    assert.equal(busPathOf(by('stg_final_lap')), 'music.stinger');
+    assert.equal(busPathOf(by('eng_kart_idle')), 'sfx.engine');
+    assert.equal(busPathOf(by('eng_kart_idle'), false), 'sfx.rival');
+    assert.equal(busPathOf(by('ui_focus')), 'ui');
+    const amb = manifest.sounds.find((s) => s.bus === 'ambience');
+    assert.equal(busPathOf(amb), 'ambience');
+  });
+
+  it('the index script agrees with the committed index', async () => {
+    const { spawnSync } = await import('node:child_process');
+    const r = spawnSync(process.execPath, [path.join(root, 'scripts/audio/build-asset-index.mjs'), '--check'], { encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr || r.stdout);
   });
 });

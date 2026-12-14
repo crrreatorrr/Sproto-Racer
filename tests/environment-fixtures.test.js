@@ -89,3 +89,41 @@ test('staggered pylons leave a kart-width escape between adjacent expanded faces
     }
   }
 });
+
+for (const [courseId, sector] of [['track07', 'Net Loft Esses'], ['track09', 'Corcovado Climb']]) {
+  // Rivals recover through their own unstick logic; tests/kart-unstick.test.js covers them.
+  for (const kind of ['local']) {
+    test(`${sector}: a pinned ${kind} Geep can clear the divider`, () => {
+      for (const side of [-1, 1]) {
+        const world = createSimWorld({ courseId, mode: 'test', seats: [{ kind, car: 'geep' }] });
+        const { track } = world, actor = world.state.player, kart = actor.kart;
+        const section = track.sections.find(s => s.name === sector);
+        const index = track.hazards.findIndex(h =>
+          h.type === 'laneDivider' && h.x > 0 && h.s >= section.start && h.s < section.end);
+        assert.notEqual(index, -1);
+        const divider = track.hazards[index];
+        Object.assign(kart, { s: divider.s - 12, x: divider.x + 0.3 * side, speed: 40 });
+        const steerTo = x => Math.max(-1, Math.min(1, (x - kart.x) * 0.55 - kart.travelYaw * 3));
+        const driveIntoDivider = () => world.step({ 0: { throttle: 1, steer: steerTo(divider.x) } });
+        for (let i = 0; i < 300 && !(actor.touchingMask & (1 << index)); i++) driveIntoDivider();
+        assert.ok(actor.touchingMask & (1 << index), 'fixture makes real bumper contact');
+        for (let i = 0; i < 54; i++) driveIntoDivider();
+
+        if (kind === 'local') assert.equal(actor.notice, 'RELEASE GAS · REVERSE TO CLEAR');
+        const sample = createTrackSample();
+        let backedOut = false, firstReverse = -1;
+        for (let i = 0; i < 480 && kart.s < divider.s + 6; i++) {
+          backedOut ||= kart.s < divider.s - 13;
+          const controls = backedOut
+            ? { throttle: 0.8, steer: steerTo(divider.x + 6.6 * side) }
+            : { brake: 1, reverse: 1 };
+          world.step(kind === 'local' ? { 0: controls } : {});
+          if (firstReverse < 0 && kart.reverseSpeed > 0) firstReverse = i;
+          assert.ok(!overlapsTrackHazard(track, sample, track.heightAt, kart, divider));
+        }
+        if (kind === 'local') assert.ok(firstReverse >= 0 && firstReverse < 12, 'reverse engages promptly');
+        assert.ok(kart.s >= divider.s + 6, 'the whole kart drives past the solid divider');
+      }
+    });
+  }
+}

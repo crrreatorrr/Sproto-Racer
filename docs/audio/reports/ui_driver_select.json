@@ -1,0 +1,31 @@
+{
+  "id": "ui_driver_select",
+  "kind": "ui",
+  "loop": false,
+  "before": {
+    "duration": 0.8,
+    "lufs": -24.9,
+    "truePeak": -9.2,
+    "samplePeak": -9.2,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 0.767667,
+    "lufs": -21.4,
+    "truePeak": -4.2,
+    "samplePeak": -4.3,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/ui/ui_driver_select.ogg",
+      "bytes": 5971
+    },
+    {
+      "file": "public/audio/ui/ui_driver_select.m4a",
+      "bytes": 10588
+    }
+  ]
+}

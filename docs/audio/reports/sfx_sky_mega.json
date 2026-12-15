@@ -1,0 +1,31 @@
+{
+  "id": "sfx_sky_mega",
+  "kind": "sfx",
+  "loop": false,
+  "before": {
+    "duration": 1.2,
+    "lufs": -22.5,
+    "truePeak": -8.5,
+    "samplePeak": -8.5,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 0.999875,
+    "lufs": -20.3,
+    "truePeak": -2.9,
+    "samplePeak": -3,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/sfx_sky_mega.ogg",
+      "bytes": 8085
+    },
+    {
+      "file": "public/audio/sfx/sfx_sky_mega.m4a",
+      "bytes": 13464
+    }
+  ]
+}

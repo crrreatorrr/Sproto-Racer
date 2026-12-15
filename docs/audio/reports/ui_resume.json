@@ -1,0 +1,31 @@
+{
+  "id": "ui_resume",
+  "kind": "ui",
+  "loop": false,
+  "before": {
+    "duration": 0.6,
+    "lufs": -41.8,
+    "truePeak": -22.9,
+    "samplePeak": -22.9,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 0.513771,
+    "lufs": -25.6,
+    "truePeak": -4.7,
+    "samplePeak": -4.7,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/ui/ui_resume.ogg",
+      "bytes": 4116
+    },
+    {
+      "file": "public/audio/ui/ui_resume.m4a",
+      "bytes": 7408
+    }
+  ]
+}

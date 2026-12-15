@@ -1,0 +1,31 @@
+{
+  "id": "ui_panel_open",
+  "kind": "ui",
+  "loop": false,
+  "before": {
+    "duration": 0.6,
+    "lufs": -28.6,
+    "truePeak": -17.9,
+    "samplePeak": -18.3,
+    "leadingSilence": 0.015
+  },
+  "after": {
+    "duration": 0.528938,
+    "lufs": -17.9,
+    "truePeak": -3.9,
+    "samplePeak": -3.9,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/ui/ui_panel_open.ogg",
+      "bytes": 4639
+    },
+    {
+      "file": "public/audio/ui/ui_panel_open.m4a",
+      "bytes": 7495
+    }
+  ]
+}

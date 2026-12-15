@@ -1,0 +1,31 @@
+{
+  "id": "ui_focus_03",
+  "kind": "ui",
+  "loop": false,
+  "before": {
+    "duration": 0.48,
+    "lufs": -26.5,
+    "truePeak": -6.9,
+    "samplePeak": -6.9,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 0.214146,
+    "lufs": -70,
+    "truePeak": -3.9,
+    "samplePeak": -4.5,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/ui/ui_focus_03.ogg",
+      "bytes": 2075
+    },
+    {
+      "file": "public/audio/ui/ui_focus_03.m4a",
+      "bytes": 3864
+    }
+  ]
+}

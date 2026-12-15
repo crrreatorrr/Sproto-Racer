@@ -1,0 +1,31 @@
+{
+  "id": "ui_locked",
+  "kind": "ui",
+  "loop": false,
+  "before": {
+    "duration": 0.48,
+    "lufs": -22.2,
+    "truePeak": -12.3,
+    "samplePeak": -12.3,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 0.310396,
+    "lufs": -70,
+    "truePeak": -4.5,
+    "samplePeak": -4.6,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/ui/ui_locked.ogg",
+      "bytes": 3225
+    },
+    {
+      "file": "public/audio/ui/ui_locked.m4a",
+      "bytes": 4911
+    }
+  ]
+}

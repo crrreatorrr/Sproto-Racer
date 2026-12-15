@@ -1,0 +1,31 @@
+{
+  "id": "ui_story_unlock",
+  "kind": "ui",
+  "loop": false,
+  "before": {
+    "duration": 1.48,
+    "lufs": -18.2,
+    "truePeak": -8.1,
+    "samplePeak": -8.1,
+    "leadingSilence": 0.006
+  },
+  "after": {
+    "duration": 1.276417,
+    "lufs": -18,
+    "truePeak": -4.7,
+    "samplePeak": -4.7,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/ui/ui_story_unlock.ogg",
+      "bytes": 10550
+    },
+    {
+      "file": "public/audio/ui/ui_story_unlock.m4a",
+      "bytes": 16872
+    }
+  ]
+}

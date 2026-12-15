@@ -1,0 +1,31 @@
+{
+  "id": "sfx_sky_catapult",
+  "kind": "sfx",
+  "loop": false,
+  "before": {
+    "duration": 2,
+    "lufs": -14.9,
+    "truePeak": -1.3,
+    "samplePeak": -1.3,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 1.996688,
+    "lufs": -18.9,
+    "truePeak": -2.7,
+    "samplePeak": -2.7,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/sfx_sky_catapult.ogg",
+      "bytes": 13811
+    },
+    {
+      "file": "public/audio/sfx/sfx_sky_catapult.m4a",
+      "bytes": 25591
+    }
+  ]
+}

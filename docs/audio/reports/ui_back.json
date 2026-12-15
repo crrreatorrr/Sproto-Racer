@@ -1,0 +1,31 @@
+{
+  "id": "ui_back",
+  "kind": "ui",
+  "loop": false,
+  "before": {
+    "duration": 0.48,
+    "lufs": -27.2,
+    "truePeak": -14.2,
+    "samplePeak": -14.2,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 0.406896,
+    "lufs": -18.4,
+    "truePeak": -4.6,
+    "samplePeak": -4.6,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/ui/ui_back.ogg",
+      "bytes": 3968
+    },
+    {
+      "file": "public/audio/ui/ui_back.m4a",
+      "bytes": 6081
+    }
+  ]
+}

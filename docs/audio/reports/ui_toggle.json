@@ -1,0 +1,31 @@
+{
+  "id": "ui_toggle",
+  "kind": "ui",
+  "loop": false,
+  "before": {
+    "duration": 0.48,
+    "lufs": -27.6,
+    "truePeak": -8.5,
+    "samplePeak": -8.5,
+    "leadingSilence": 0.027
+  },
+  "after": {
+    "duration": 0.415625,
+    "lufs": -26.1,
+    "truePeak": -4.6,
+    "samplePeak": -4.6,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/ui/ui_toggle.ogg",
+      "bytes": 3560
+    },
+    {
+      "file": "public/audio/ui/ui_toggle.m4a",
+      "bytes": 6156
+    }
+  ]
+}

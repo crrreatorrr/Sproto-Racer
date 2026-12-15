@@ -1,0 +1,31 @@
+{
+  "id": "sfx_sky_crash",
+  "kind": "sfx",
+  "loop": false,
+  "before": {
+    "duration": 1.48,
+    "lufs": -15.7,
+    "truePeak": -4.5,
+    "samplePeak": -4.8,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 1.486563,
+    "lufs": -16.1,
+    "truePeak": -1.7,
+    "samplePeak": -1.7,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/sfx_sky_crash.ogg",
+      "bytes": 11453
+    },
+    {
+      "file": "public/audio/sfx/sfx_sky_crash.m4a",
+      "bytes": 19466
+    }
+  ]
+}

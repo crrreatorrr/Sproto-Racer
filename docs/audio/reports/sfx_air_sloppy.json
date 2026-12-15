@@ -1,0 +1,31 @@
+{
+  "id": "sfx_air_sloppy",
+  "kind": "sfx",
+  "loop": false,
+  "before": {
+    "duration": 0.88,
+    "lufs": -36.7,
+    "truePeak": -24.9,
+    "samplePeak": -24.9,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 0.886563,
+    "lufs": -17.1,
+    "truePeak": -3.7,
+    "samplePeak": -3.7,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/sfx_air_sloppy.ogg",
+      "bytes": 7682
+    },
+    {
+      "file": "public/audio/sfx/sfx_air_sloppy.m4a",
+      "bytes": 12062
+    }
+  ]
+}

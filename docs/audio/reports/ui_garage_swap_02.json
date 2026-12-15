@@ -1,0 +1,31 @@
+{
+  "id": "ui_garage_swap_02",
+  "kind": "ui",
+  "loop": false,
+  "before": {
+    "duration": 0.680249,
+    "lufs": -16.8,
+    "truePeak": -5.3,
+    "samplePeak": -5.9,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 0.686813,
+    "lufs": -16.5,
+    "truePeak": -3.2,
+    "samplePeak": -3.2,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/ui/ui_garage_swap_02.ogg",
+      "bytes": 5887
+    },
+    {
+      "file": "public/audio/ui/ui_garage_swap_02.m4a",
+      "bytes": 9478
+    }
+  ]
+}

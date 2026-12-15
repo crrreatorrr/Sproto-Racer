@@ -1,0 +1,31 @@
+{
+  "id": "ui_circuit_select",
+  "kind": "ui",
+  "loop": false,
+  "before": {
+    "duration": 0.8,
+    "lufs": -31.1,
+    "truePeak": -15.6,
+    "samplePeak": -15.6,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 0.806563,
+    "lufs": -21.4,
+    "truePeak": -4,
+    "samplePeak": -4.1,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/ui/ui_circuit_select.ogg",
+      "bytes": 6013
+    },
+    {
+      "file": "public/audio/ui/ui_circuit_select.m4a",
+      "bytes": 11113
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "id": "sfx_sky_flyby_plane",
+  "kind": "sfx",
+  "loop": false,
+  "before": {
+    "duration": 4,
+    "lufs": -15.7,
+    "truePeak": -1.9,
+    "samplePeak": -2.1,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 4.006563,
+    "lufs": -19,
+    "truePeak": -2.4,
+    "samplePeak": -2.7,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/sfx_sky_flyby_plane.ogg",
+      "bytes": 30097
+    },
+    {
+      "file": "public/audio/sfx/sfx_sky_flyby_plane.m4a",
+      "bytes": 49967
+    }
+  ]
+}

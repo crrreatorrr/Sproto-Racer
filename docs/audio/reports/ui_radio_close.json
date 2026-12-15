@@ -1,0 +1,31 @@
+{
+  "id": "ui_radio_close",
+  "kind": "ui",
+  "loop": false,
+  "before": {
+    "duration": 0.48,
+    "lufs": -25,
+    "truePeak": -11.9,
+    "samplePeak": -11.4,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 0.486563,
+    "lufs": -14.6,
+    "truePeak": -4.6,
+    "samplePeak": -4.6,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/ui/ui_radio_close.ogg",
+      "bytes": 4831
+    },
+    {
+      "file": "public/audio/ui/ui_radio_close.m4a",
+      "bytes": 7050
+    }
+  ]
+}

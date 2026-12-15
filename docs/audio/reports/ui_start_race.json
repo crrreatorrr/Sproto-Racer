@@ -1,0 +1,31 @@
+{
+  "id": "ui_start_race",
+  "kind": "ui",
+  "loop": false,
+  "before": {
+    "duration": 1,
+    "lufs": -18.3,
+    "truePeak": -4.8,
+    "samplePeak": -4.8,
+    "leadingSilence": 0.007
+  },
+  "after": {
+    "duration": 0.94675,
+    "lufs": -21,
+    "truePeak": -4.5,
+    "samplePeak": -4.9,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/ui/ui_start_race.ogg",
+      "bytes": 7162
+    },
+    {
+      "file": "public/audio/ui/ui_start_race.m4a",
+      "bytes": 12693
+    }
+  ]
+}

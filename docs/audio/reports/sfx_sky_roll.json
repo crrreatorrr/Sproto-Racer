@@ -1,0 +1,31 @@
+{
+  "id": "sfx_sky_roll",
+  "kind": "sfx",
+  "loop": false,
+  "before": {
+    "duration": 1.2,
+    "lufs": -26.8,
+    "truePeak": -14.5,
+    "samplePeak": -14.5,
+    "leadingSilence": 0.015
+  },
+  "after": {
+    "duration": 1.179354,
+    "lufs": -17.9,
+    "truePeak": -2.5,
+    "samplePeak": -2.5,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/sfx_sky_roll.ogg",
+      "bytes": 9228
+    },
+    {
+      "file": "public/audio/sfx/sfx_sky_roll.m4a",
+      "bytes": 15502
+    }
+  ]
+}

@@ -1363,12 +1363,17 @@
       "generation_id": "iR3IpLBP0G8zt7yeWRmF",
       "node_id": "Jq7gjnFHvaBhSJNVvTyk",
       "credits": 1
+     },
+     "ui_focus_03": {
+      "generation_id": "yg4sY0w6IlE4kLUOak5x",
+      "node_id": "oRz9LidTPgU0s7LQBygC",
+      "credits": 1
      }
     },
-    "credits": 1
+    "credits": 2
    },
    "fallback": "click",
-   "notes": "Round-robin; also used for volume-slider notches, results rows and the controller-capture prompt. Partially generated: 1 of 3 variants have files; the rest wait in pending-generation.json."
+   "notes": "Round-robin; also used for volume-slider notches, results rows and the controller-capture prompt. Partially generated: 2 of 3 variants have files; the rest wait in pending-generation.json."
   },
   {
    "id": "ui_confirm",
@@ -1388,7 +1393,7 @@
    "triggers": [
     "ui.confirm"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -1397,7 +1402,11 @@
      "duration_seconds": 0.6,
      "prompt_influence": 0.6,
      "loop": false
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "NclOTHOx7mL9GhD0Obbf",
+    "node_id": "znajA93ZsiXYK39kCNN6",
+    "credits": 1
    },
    "fallback": "click"
   },
@@ -1420,7 +1429,7 @@
     "ui.back",
     "ui.panel.close"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -1429,7 +1438,11 @@
      "duration_seconds": 0.5,
      "prompt_influence": 0.6,
      "loop": false
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "XUj4eDAs0kKHPKtHt0Gw",
+    "node_id": "bVNtUGcRKhFEyqROcqk3",
+    "credits": 1
    },
    "fallback": "click",
    "notes": "Also closes panels (no separate close sound)."
@@ -1452,7 +1465,7 @@
    "triggers": [
     "ui.panel.open"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -1461,7 +1474,11 @@
      "duration_seconds": 0.6,
      "prompt_influence": 0.6,
      "loop": false
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "lBeDPmuPT4r8M7KGClgt",
+    "node_id": "TK2DICjAMff8SAOWFVgw",
+    "credits": 1
    }
   },
   {
@@ -1483,7 +1500,7 @@
     "ui.toggle.on",
     "ui.toggle.off"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -1492,7 +1509,11 @@
      "duration_seconds": 0.5,
      "prompt_influence": 0.6,
      "loop": false
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "gT7G8tusjDCyjKGqdVMq",
+    "node_id": "KwBpB297ManYLuVFzIuG",
+    "credits": 1
    },
    "fallback": "click",
    "notes": "Off = same sample at playbackRate 0.85."
@@ -1515,7 +1536,7 @@
    "triggers": [
     "ui.circuit.select"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -1524,7 +1545,11 @@
      "duration_seconds": 0.8,
      "prompt_influence": 0.6,
      "loop": false
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "bl1fW5QygADjejSJFV9B",
+    "node_id": "En3cWgJu3ifry4lmMUj9",
+    "credits": 1
    }
   },
   {
@@ -1548,7 +1573,7 @@
     "ui.garage.swap",
     "ui.garage.view"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -1561,7 +1586,21 @@
     "variantPrompts": {
      "ui_garage_swap_01": "Car swapped on a garage turntable, quick mechanical whirr and a solid metal clunk, short, close-mic, arcade kart racing game sound",
      "ui_garage_swap_02": "Car swapped on a garage turntable, short hydraulic hiss and a firm metal clunk, short, close-mic, arcade kart racing game sound"
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generations": {
+     "ui_garage_swap_01": {
+      "generation_id": "W5811tOj18vmyFX3s5Gu",
+      "node_id": "u4cyXOivBhIITytvOUS1",
+      "credits": 1
+     },
+     "ui_garage_swap_02": {
+      "generation_id": "yiLQ109KQUPD7IV7Ob86",
+      "node_id": "UUDnX6mh6QqMT7552M9o",
+      "credits": 1
+     }
+    },
+    "credits": 2
    },
    "notes": "Cycling 51 cars repeats this often: round-robin."
   },
@@ -1583,7 +1622,7 @@
    "triggers": [
     "ui.driver.select"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -1592,7 +1631,11 @@
      "duration_seconds": 0.8,
      "prompt_influence": 0.6,
      "loop": false
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "EGQeYeSvSQsYfS3pHeV0",
+    "node_id": "tQpQphXohSjzfw3a3q4v",
+    "credits": 1
    }
   },
   {
@@ -1614,7 +1657,7 @@
     "ui.locked",
     "ui.bind.timeout"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -1623,7 +1666,11 @@
      "duration_seconds": 0.5,
      "prompt_influence": 0.6,
      "loop": false
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "Ogwmqy58PzafR2EG2nVd",
+    "node_id": "NFO9ktV6FJLqzJSpYlXL",
+    "credits": 1
    }
   },
   {
@@ -1644,7 +1691,7 @@
    "triggers": [
     "ui.race.start"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -1653,7 +1700,11 @@
      "duration_seconds": 1,
      "prompt_influence": 0.6,
      "loop": false
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "dsOIVJwCxNtPln4wRgHG",
+    "node_id": "xXdmGLkyTZ5L1RCxI5qb",
+    "credits": 2
    }
   },
   {
@@ -1674,7 +1725,7 @@
    "triggers": [
     "ui.pause"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -1683,7 +1734,11 @@
      "duration_seconds": 0.6,
      "prompt_influence": 0.6,
      "loop": false
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "KJC46PiqYJk8vUlwFVVn",
+    "node_id": "969QzP0K2H71Se30QBx4",
+    "credits": 1
    }
   },
   {
@@ -1704,7 +1759,7 @@
    "triggers": [
     "ui.resume"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -1713,7 +1768,11 @@
      "duration_seconds": 0.6,
      "prompt_influence": 0.6,
      "loop": false
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "qpKl8PsqpCIfOi9eIc9e",
+    "node_id": "Uf2b32lOf8i0rvYqYPyb",
+    "credits": 1
    }
   },
   {
@@ -1735,7 +1794,7 @@
     "ui.bind.saved",
     "ui.bind.swapped"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -1744,7 +1803,11 @@
      "duration_seconds": 0.6,
      "prompt_influence": 0.6,
      "loop": false
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "TOYULYEygSbsvZiDoOAp",
+    "node_id": "IzRqkSgGmKgl4kuxWSkp",
+    "credits": 1
    }
   },
   {
@@ -1765,7 +1828,7 @@
    "triggers": [
     "ui.notice"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -1774,7 +1837,11 @@
      "duration_seconds": 0.6,
      "prompt_influence": 0.6,
      "loop": false
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "y0JoC7cPO83Qt3cCnrLj",
+    "node_id": "HdQfgxYIHj2vgPwC7pxE",
+    "credits": 1
    }
   },
   {
@@ -1796,7 +1863,7 @@
     "ui.radio.open",
     "ui.radio.line"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -1805,7 +1872,11 @@
      "duration_seconds": 0.6,
      "prompt_influence": 0.6,
      "loop": false
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "l06mxhMgZlHAKCzaERaT",
+    "node_id": "pp1bNaxjhFq0gZ8RWghA",
+    "credits": 1
    },
    "notes": "Plays on each new radio line (pageStory line change)."
   },
@@ -1827,7 +1898,7 @@
    "triggers": [
     "ui.radio.close"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -1836,7 +1907,11 @@
      "duration_seconds": 0.5,
      "prompt_influence": 0.6,
      "loop": false
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "qHfu3i5jRuiqPLgblwTo",
+    "node_id": "dhv8PJU8EpilmKD0QWsV",
+    "credits": 1
    }
   },
   {
@@ -1857,7 +1932,7 @@
    "triggers": [
     "ui.story.advance"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -1866,7 +1941,11 @@
      "duration_seconds": 0.5,
      "prompt_influence": 0.6,
      "loop": false
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "Y8zqMvaQiUpHFYaVDA8e",
+    "node_id": "w7mRDKyyMzkjntyo6hhp",
+    "credits": 1
    }
   },
   {
@@ -1889,7 +1968,7 @@
     "ui.story.flash",
     "ui.car.unlock"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -1898,7 +1977,11 @@
      "duration_seconds": 1.5,
      "prompt_influence": 0.6,
      "loop": false
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "SvCaXR1uv2EN5LWSHUpS",
+    "node_id": "gt8ToCCStAwIHY0EXuwz",
+    "credits": 2
    }
   },
   {
@@ -3355,7 +3438,7 @@
    "triggers": [
     "kart.air.sloppy"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -3364,7 +3447,11 @@
      "duration_seconds": 0.9,
      "prompt_influence": 0.6,
      "loop": false
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "Tyy9MV4uFa5cKhe6FJfZ",
+    "node_id": "2LA0hE4kaHNuq1umk9cI",
+    "credits": 1
    },
    "notes": "SLOPPY LANDING feedback; layer with land_heavy."
   },
@@ -5267,7 +5354,7 @@
    "triggers": [
     "sky.catapult"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -5276,7 +5363,11 @@
      "duration_seconds": 2,
      "prompt_influence": 0.6,
      "loop": false
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "jVfdQTsmB1E1sw80e5Xh",
+    "node_id": "2fPLsLP8WusrtyVmZZRB",
+    "credits": 3
    },
    "fallback": "launch",
    "notes": "k.flying rising edge. Crossfade wind_speed_loop -> wind_sky_stream."
@@ -5299,7 +5390,7 @@
    "triggers": [
     "sky.cell"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -5308,7 +5399,11 @@
      "duration_seconds": 0.5,
      "prompt_influence": 0.6,
      "loop": false
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "BZxSucn3Nl6O0hwBChMD",
+    "node_id": "rqlEKchTvfOmUyJGUzur",
+    "credits": 1
    },
    "fallback": "cell",
    "notes": "b.skyCells rises; playbackRate 1 + 0.06 x chain (cap 1.6)."
@@ -5331,7 +5426,7 @@
    "triggers": [
     "sky.mega"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -5340,7 +5435,11 @@
      "duration_seconds": 1.2,
      "prompt_influence": 0.6,
      "loop": false
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "ZCEWkEasmWMKyvMZmPqJ",
+    "node_id": "KumqqxiQn1uulgozEkyy",
+    "credits": 2
    },
    "fallback": "mega"
   },
@@ -5362,7 +5461,7 @@
    "triggers": [
     "sky.tier.up"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -5371,7 +5470,11 @@
      "duration_seconds": 1,
      "prompt_influence": 0.6,
      "loop": false
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "xzOdtcoiUsHAyDbUyfPt",
+    "node_id": "UQFhODcVHFJMyaIkgjSb",
+    "credits": 2
    },
    "fallback": "tier"
   },
@@ -5393,7 +5496,7 @@
    "triggers": [
     "sky.tier.down"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -5402,7 +5505,11 @@
      "duration_seconds": 1,
      "prompt_influence": 0.6,
      "loop": false
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "TlCxVhqx99m5RxmBzMmj",
+    "node_id": "08Zqn1YnFbRQbpXjvgTw",
+    "credits": 2
    }
   },
   {
@@ -5423,7 +5530,7 @@
    "triggers": [
     "sky.carve"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -5432,7 +5539,11 @@
      "duration_seconds": 4,
      "prompt_influence": 0.4,
      "loop": true
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "O2DsawkXjgxiei9wWFao",
+    "node_id": "A2W66Efuhjht17OyRigg",
+    "credits": 7
    },
    "notes": "Local player; gain by |k.skyCarve|."
   },
@@ -5454,7 +5565,7 @@
    "triggers": [
     "sky.roll"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -5463,7 +5574,11 @@
      "duration_seconds": 1.2,
      "prompt_influence": 0.6,
      "loop": false
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "3gsSgNhH64DoeHdQtVbs",
+    "node_id": "bLXTMdCGdYJeJyMcj9nU",
+    "credits": 2
    },
    "notes": "k.rollTime rising edge; pan sweeps with rollDir."
   },
@@ -5486,7 +5601,7 @@
     "sky.scrape",
     "sky.clipped"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -5495,7 +5610,11 @@
      "duration_seconds": 0.8,
      "prompt_influence": 0.6,
      "loop": false
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "x0FmxTNgb2JbkFnKcjh5",
+    "node_id": "sl2JYTishocHTF60fePZ",
+    "credits": 1
    },
    "notes": "k.skyScrape latch and notice CLIPPED."
   },
@@ -5517,7 +5636,7 @@
    "triggers": [
     "sky.crash"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -5526,7 +5645,11 @@
      "duration_seconds": 1.5,
      "prompt_influence": 0.6,
      "loop": false
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "YbM48lOLQ4rE3Q32uyKn",
+    "node_id": "lqq5gmYqWA5UK60tyFvr",
+    "credits": 2
    },
    "fallback": "crash",
    "notes": "Notice CRASH, and item hits in flight (tumble). Duck music -4 dB."
@@ -5550,7 +5673,7 @@
     "sky.rammed",
     "sky.ram"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -5559,7 +5682,11 @@
      "duration_seconds": 0.8,
      "prompt_influence": 0.6,
      "loop": false
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "95fDUa5FYYfgMfaLQ6ir",
+    "node_id": "YTaa3nCCN4HGxCGpD0Kg",
+    "credits": 1
    },
    "fallback": "crash"
   },
@@ -5581,7 +5708,7 @@
    "triggers": [
     "sky.touchdown"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -5590,7 +5717,11 @@
      "duration_seconds": 1.2,
      "prompt_influence": 0.6,
      "loop": false
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "DkP4n4jS3OHH4Lvgt55N",
+    "node_id": "iC5naepA8ZwUmwJOH7bD",
+    "credits": 2
    },
    "notes": "k.flying falling edge. Crossfade wind back to wind_speed_loop."
   },
@@ -5612,7 +5743,7 @@
    "triggers": [
     "sky.crossing.warn"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -5621,7 +5752,11 @@
      "duration_seconds": 1,
      "prompt_influence": 0.6,
      "loop": false
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "gMmlHRb87jBSHPWq8BDy",
+    "node_id": "tKTLZ2u8uvvyz7Yka3SY",
+    "credits": 2
    },
    "notes": "When the player passes the crossing warn s."
   },
@@ -5643,7 +5778,7 @@
    "triggers": [
     "sky.crossing.plane"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -5652,7 +5787,11 @@
      "duration_seconds": 4,
      "prompt_influence": 0.6,
      "loop": false
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "yOyzJGWp73xg378KH3dT",
+    "node_id": "r0J6SCnxhnYTH9P1Yfxj",
+    "credits": 7
    },
    "notes": "Spatial on the crossing part."
   },
@@ -5674,7 +5813,7 @@
    "triggers": [
     "sky.crossing.birds"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -5683,7 +5822,11 @@
      "duration_seconds": 3,
      "prompt_influence": 0.6,
      "loop": false
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "2WxFkwwp8RihZ5Kjf7Rw",
+    "node_id": "YkciDI0LFrXiRncEB1Ms",
+    "credits": 5
    }
   },
   {
@@ -5704,7 +5847,7 @@
    "triggers": [
     "sky.crossing.satellite"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -5713,7 +5856,11 @@
      "duration_seconds": 3.5,
      "prompt_influence": 0.6,
      "loop": false
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "dT6jRkAIBV7kUMk5JlRI",
+    "node_id": "RTJsIfixp8mFvJZiJH3K",
+    "credits": 6
    }
   },
   {
@@ -5734,7 +5881,7 @@
    "triggers": [
     "sky.obstacle.fan"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -5743,7 +5890,11 @@
      "duration_seconds": 4,
      "prompt_influence": 0.4,
      "loop": true
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "88xYG0qh9bitGBmZXydw",
+    "node_id": "Z7q4VYwoZFkneLxcQzkX",
+    "credits": 7
    },
    "notes": "Spatial emitter per fan obstacle."
   },
@@ -5765,7 +5916,7 @@
    "triggers": [
     "sky.obstacle.sweeper"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -5774,7 +5925,11 @@
      "duration_seconds": 4,
      "prompt_influence": 0.4,
      "loop": true
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "asyTfeCDQxoaR6btyqc8",
+    "node_id": "N6zqw12vDsQRbXoqpYlK",
+    "credits": 7
    }
   },
   {
@@ -5795,7 +5950,7 @@
    "triggers": [
     "sky.obstacle.shutter"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -5804,7 +5959,11 @@
      "duration_seconds": 4,
      "prompt_influence": 0.4,
      "loop": true
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "k1vtGbSlzaLdti9ceLfu",
+    "node_id": "zVFuMkJzUpYvwIL9Dygr",
+    "credits": 7
    }
   },
   {
@@ -5825,7 +5984,7 @@
    "triggers": [
     "amb.track01.bed"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -5834,7 +5993,11 @@
      "duration_seconds": 30,
      "prompt_influence": 0.3,
      "loop": true
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "YooFIOndHrYcRee85a2g",
+    "node_id": "aPO5HWmFxwqcBfQvvruy",
+    "credits": 50
    }
   },
   {
@@ -5855,7 +6018,7 @@
    "triggers": [
     "amb.track02.bed"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -5864,7 +6027,11 @@
      "duration_seconds": 30,
      "prompt_influence": 0.3,
      "loop": true
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "ELb6jj01aYe66kVeTYEs",
+    "node_id": "Ru9Z7jsqX5Wo2ikNiseh",
+    "credits": 50
    }
   },
   {
@@ -5885,7 +6052,7 @@
    "triggers": [
     "amb.track03.bed"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -5894,7 +6061,11 @@
      "duration_seconds": 30,
      "prompt_influence": 0.3,
      "loop": true
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "avkRt4Z6v19Ay4HbCt03",
+    "node_id": "SQ4rcK3MiFjmFIzAisG4",
+    "credits": 50
    }
   },
   {
@@ -5915,7 +6086,7 @@
    "triggers": [
     "amb.track04.bed"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -5924,7 +6095,11 @@
      "duration_seconds": 30,
      "prompt_influence": 0.3,
      "loop": true
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "bgibxVpCHFtu52HJ93iB",
+    "node_id": "2OalZOmnXzkwk5sxr4CQ",
+    "credits": 50
    }
   },
   {
@@ -5945,7 +6120,7 @@
    "triggers": [
     "amb.track05.bed"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -5954,7 +6129,11 @@
      "duration_seconds": 30,
      "prompt_influence": 0.3,
      "loop": true
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "9cqEKPyIjX11IGM3vvDV",
+    "node_id": "j6KsuN0yOintau1hcm0j",
+    "credits": 50
    }
   },
   {
@@ -5975,7 +6154,7 @@
    "triggers": [
     "amb.track06.bed"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -5984,7 +6163,11 @@
      "duration_seconds": 30,
      "prompt_influence": 0.3,
      "loop": true
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "5JDFgDhDGivZ0BSiA5MX",
+    "node_id": "8lwkCxlB0Cejv0ayEmjE",
+    "credits": 50
    },
    "notes": "The \"neon city hum\" bed."
   },

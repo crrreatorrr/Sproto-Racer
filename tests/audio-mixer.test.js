@@ -284,18 +284,19 @@ function makeLoader(opts = {}) {
 
 describe('loader', () => {
   it('fetches only indexed files of a scope, never songs, and never more than one codec per file', async () => {
-    const { fetch, loader } = makeLoader();
+    // ui_confirm is left out of the index to stand for a boot sound with no file yet.
+    const partial = Object.fromEntries(Object.entries(assetIndex).filter(([id]) => id !== 'ui_confirm'));
+    const { fetch, loader } = makeLoader({ assetIndex: partial });
     loader.request('boot');
     loader.request('menu');
     await settle();
-    const indexed = new Set(Object.values(assetIndex).flat().map((f) => '/' + f));
+    const indexed = new Set(Object.values(partial).flat().map((f) => '/' + f));
     assert.ok(fetch.calls.length > 0);
     for (const url of fetch.calls) assert.ok(indexed.has(url), `fetched an unindexed ${url}`);
     assert.ok(!fetch.calls.some((u) => /mus_menu_paddock|^\/music\//.test(u)), 'songs stream; they are not fetched');
     assert.ok(fetch.calls.every((u) => u.endsWith('.ogg')), 'the preferred codec only');
     assert.equal(loader.status('stg_finish_win'), 'ready');
     assert.ok(loader.buffer('stg_finish_win'));
-    // A boot-scope sound with no file yet (ui_focus has had one variant since 2026-12-15).
     assert.equal(loader.status('ui_confirm'), 'missing');
     assert.equal(loader.status('mus_menu_paddock'), 'idle');
   });

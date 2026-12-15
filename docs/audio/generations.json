@@ -2862,6 +2862,816 @@
         "loop": false
       },
       "note": "ui"
+    },
+    {
+      "at": "2026-12-15T14:13:49.754Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_air_sloppy",
+      "kind": "sfx",
+      "node": "2LA0hE4kaHNuq1umk9cI",
+      "generation": "Tyy9MV4uFa5cKhe6FJfZ",
+      "credits": 1,
+      "seconds": 0.9,
+      "prompt": "Clumsy landing, small kart bouncing and scraping, wobbly clatter of chassis and tires, short, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 0.9,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "vehicle"
+    },
+    {
+      "at": "2026-12-15T14:13:49.789Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "ui_focus_01",
+      "kind": "sfx",
+      "node": "3PLCx8qwlHCBBsFRtV7b",
+      "generation": "2NoLf4G6VqAwGSzu4YMW",
+      "credits": 1,
+      "seconds": 0.5,
+      "prompt": "Soft short menu cursor tick, light plastic click with a tiny bright blip, very short, dry, close-mic, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 0.5,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "ui"
+    },
+    {
+      "at": "2026-12-15T14:13:49.826Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "ui_focus_03",
+      "kind": "sfx",
+      "node": "oRz9LidTPgU0s7LQBygC",
+      "generation": "yg4sY0w6IlE4kLUOak5x",
+      "credits": 1,
+      "seconds": 0.5,
+      "prompt": "Light short menu cursor tick, crisp tiny click with a gentle upward chirp, very short, dry, close-mic, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 0.5,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "ui"
+    },
+    {
+      "at": "2026-12-15T14:13:49.862Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "ui_confirm",
+      "kind": "sfx",
+      "node": "znajA93ZsiXYK39kCNN6",
+      "generation": "NclOTHOx7mL9GhD0Obbf",
+      "credits": 1,
+      "seconds": 0.6,
+      "prompt": "Bright positive menu confirm, two-note rising synth chime with a crisp click attack, short and clean, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 0.6,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "ui"
+    },
+    {
+      "at": "2026-12-15T14:13:49.899Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "ui_back",
+      "kind": "sfx",
+      "node": "bVNtUGcRKhFEyqROcqk3",
+      "generation": "XUj4eDAs0kKHPKtHt0Gw",
+      "credits": 1,
+      "seconds": 0.5,
+      "prompt": "Menu back sound, soft two-note falling synth blip with a light click, short, dry, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 0.5,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "ui"
+    },
+    {
+      "at": "2026-12-15T14:14:02.400Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "ui_panel_open",
+      "kind": "sfx",
+      "node": "TK2DICjAMff8SAOWFVgw",
+      "generation": "lBeDPmuPT4r8M7KGClgt",
+      "credits": 1,
+      "seconds": 0.6,
+      "prompt": "Menu panel sliding open, quick airy swoosh ending in a soft click, short, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 0.6,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "ui"
+    },
+    {
+      "at": "2026-12-15T14:14:02.434Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "ui_toggle",
+      "kind": "sfx",
+      "node": "KwBpB297ManYLuVFzIuG",
+      "generation": "gT7G8tusjDCyjKGqdVMq",
+      "credits": 1,
+      "seconds": 0.5,
+      "prompt": "Toggle switch flipped, crisp mechanical click with a small rising blip, short, dry, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 0.5,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "ui"
+    },
+    {
+      "at": "2026-12-15T14:14:02.469Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "ui_circuit_select",
+      "kind": "sfx",
+      "node": "En3cWgJu3ifry4lmMUj9",
+      "generation": "bl1fW5QygADjejSJFV9B",
+      "credits": 1,
+      "seconds": 0.8,
+      "prompt": "Race track selected, punchy synth stab with a short whoosh and a bright chime tail, short, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 0.8,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "ui"
+    },
+    {
+      "at": "2026-12-15T14:14:02.502Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "ui_garage_swap_01",
+      "kind": "sfx",
+      "node": "u4cyXOivBhIITytvOUS1",
+      "generation": "W5811tOj18vmyFX3s5Gu",
+      "credits": 1,
+      "seconds": 0.7,
+      "prompt": "Car swapped on a garage turntable, quick mechanical whirr and a solid metal clunk, short, close-mic, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 0.7,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "ui"
+    },
+    {
+      "at": "2026-12-15T14:14:02.535Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "ui_garage_swap_02",
+      "kind": "sfx",
+      "node": "UUDnX6mh6QqMT7552M9o",
+      "generation": "yiLQ109KQUPD7IV7Ob86",
+      "credits": 1,
+      "seconds": 0.7,
+      "prompt": "Car swapped on a garage turntable, short hydraulic hiss and a firm metal clunk, short, close-mic, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 0.7,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "ui"
+    },
+    {
+      "at": "2026-12-15T14:14:14.842Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "ui_driver_select",
+      "kind": "sfx",
+      "node": "tQpQphXohSjzfw3a3q4v",
+      "generation": "EGQeYeSvSQsYfS3pHeV0",
+      "credits": 1,
+      "seconds": 0.8,
+      "prompt": "Driver chosen, friendly bright synth stab with a short sparkle chime, short, punchy, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 0.8,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "ui"
+    },
+    {
+      "at": "2026-12-15T14:14:14.897Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "ui_locked",
+      "kind": "sfx",
+      "node": "NFO9ktV6FJLqzJSpYlXL",
+      "generation": "Ogwmqy58PzafR2EG2nVd",
+      "credits": 1,
+      "seconds": 0.5,
+      "prompt": "Locked option denied, short low double buzz with a dull click, short, dry, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 0.5,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "ui"
+    },
+    {
+      "at": "2026-12-15T14:14:14.951Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "ui_start_race",
+      "kind": "sfx",
+      "node": "xXdmGLkyTZ5L1RCxI5qb",
+      "generation": "dsOIVJwCxNtPln4wRgHG",
+      "credits": 2,
+      "seconds": 1,
+      "prompt": "Bold race start confirm, punchy rising synth sweep ending in a bright hit, short, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 1,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "ui"
+    },
+    {
+      "at": "2026-12-15T14:14:15.006Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "ui_pause",
+      "kind": "sfx",
+      "node": "969QzP0K2H71Se30QBx4",
+      "generation": "KJC46PiqYJk8vUlwFVVn",
+      "credits": 1,
+      "seconds": 0.6,
+      "prompt": "Game paused, soft descending tape-stop style synth blip, short, muffled, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 0.6,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "ui"
+    },
+    {
+      "at": "2026-12-15T14:14:15.061Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "ui_resume",
+      "kind": "sfx",
+      "node": "Uf2b32lOf8i0rvYqYPyb",
+      "generation": "qpKl8PsqpCIfOi9eIc9e",
+      "credits": 1,
+      "seconds": 0.6,
+      "prompt": "Game resumed, soft ascending synth blip with a quick swell, short, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 0.6,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "ui"
+    },
+    {
+      "at": "2026-12-15T14:14:29.814Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "ui_bind_saved",
+      "kind": "sfx",
+      "node": "IzRqkSgGmKgl4kuxWSkp",
+      "generation": "TOYULYEygSbsvZiDoOAp",
+      "credits": 1,
+      "seconds": 0.6,
+      "prompt": "Controller button saved, crisp double click with a short bright confirm ding, short, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 0.6,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "ui"
+    },
+    {
+      "at": "2026-12-15T14:14:29.874Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "ui_notice",
+      "kind": "sfx",
+      "node": "HdQfgxYIHj2vgPwC7pxE",
+      "generation": "y0JoC7cPO83Qt3cCnrLj",
+      "credits": 1,
+      "seconds": 0.6,
+      "prompt": "Notification toast pop, soft bubbly pop with a light chime, short, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 0.6,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "ui"
+    },
+    {
+      "at": "2026-12-15T14:14:29.926Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "ui_radio_open",
+      "kind": "sfx",
+      "node": "pp1bNaxjhFq0gZ8RWghA",
+      "generation": "l06mxhMgZlHAKCzaERaT",
+      "credits": 1,
+      "seconds": 0.6,
+      "prompt": "Radio transmission start, short walkie-talkie squelch burst with crackle, close-mic, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 0.6,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "ui"
+    },
+    {
+      "at": "2026-12-15T14:14:29.979Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "ui_radio_close",
+      "kind": "sfx",
+      "node": "dhv8PJU8EpilmKD0QWsV",
+      "generation": "qHfu3i5jRuiqPLgblwTo",
+      "credits": 1,
+      "seconds": 0.5,
+      "prompt": "Radio transmission end, short walkie-talkie click and static squelch tail, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 0.5,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "ui"
+    },
+    {
+      "at": "2026-12-15T14:14:30.037Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "ui_story_advance",
+      "kind": "sfx",
+      "node": "w7mRDKyyMzkjntyo6hhp",
+      "generation": "Y8zqMvaQiUpHFYaVDA8e",
+      "credits": 1,
+      "seconds": 0.5,
+      "prompt": "Story text advance, soft quick paper-like swipe with a tiny click, short, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 0.5,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "ui"
+    },
+    {
+      "at": "2026-12-15T14:15:06.004Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "ui_story_unlock",
+      "kind": "sfx",
+      "node": "gt8ToCCStAwIHY0EXuwz",
+      "generation": "SvCaXR1uv2EN5LWSHUpS",
+      "credits": 2,
+      "seconds": 1.5,
+      "prompt": "Unlock reward, sparkling rising chime cascade with a soft magical shimmer, bright, clean, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 1.5,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "ui"
+    },
+    {
+      "at": "2026-12-15T14:15:06.055Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_sky_catapult",
+      "kind": "sfx",
+      "node": "2fPLsLP8WusrtyVmZZRB",
+      "generation": "jVfdQTsmB1E1sw80e5Xh",
+      "credits": 3,
+      "seconds": 2,
+      "prompt": "Giant catapult launch, heavy hydraulic slam into a huge rising air whoosh, powerful, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 2,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "sky"
+    },
+    {
+      "at": "2026-12-15T14:15:06.106Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_sky_cell",
+      "kind": "sfx",
+      "node": "rqlEKchTvfOmUyJGUzur",
+      "generation": "BZxSucn3Nl6O0hwBChMD",
+      "credits": 1,
+      "seconds": 0.5,
+      "prompt": "Collect ping, short bright crystal chime, single note, clean, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 0.5,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "sky"
+    },
+    {
+      "at": "2026-12-15T14:15:06.156Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_sky_mega",
+      "kind": "sfx",
+      "node": "KumqqxiQn1uulgozEkyy",
+      "generation": "ZCEWkEasmWMKyvMZmPqJ",
+      "credits": 2,
+      "seconds": 1.2,
+      "prompt": "Big bonus collect, sparkling ascending chime arpeggio with a bright shimmer, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 1.2,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "sky"
+    },
+    {
+      "at": "2026-12-15T14:15:06.211Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_sky_tier_up",
+      "kind": "sfx",
+      "node": "UQFhODcVHFJMyaIkgjSb",
+      "generation": "xzOdtcoiUsHAyDbUyfPt",
+      "credits": 2,
+      "seconds": 1,
+      "prompt": "Power level up, rising synth sweep ending in a bright punchy hit, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 1,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "sky"
+    },
+    {
+      "at": "2026-12-15T14:15:37.009Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_sky_tier_down",
+      "kind": "sfx",
+      "node": "08Zqn1YnFbRQbpXjvgTw",
+      "generation": "TlCxVhqx99m5RxmBzMmj",
+      "credits": 2,
+      "seconds": 1,
+      "prompt": "Power level down, falling synth sweep with a deflating wobble, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 1,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "sky"
+    },
+    {
+      "at": "2026-12-15T14:15:37.063Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_sky_carve_loop",
+      "kind": "sfx",
+      "node": "A2W66Efuhjht17OyRigg",
+      "generation": "O2DsawkXjgxiei9wWFao",
+      "credits": 7,
+      "seconds": 4,
+      "prompt": "Wing slicing through air in a hard turn, steady airy whoosh and flutter, constant, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 4,
+        "prompt_influence": 0.4,
+        "loop": true
+      },
+      "note": "sky"
+    },
+    {
+      "at": "2026-12-15T14:15:37.114Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_sky_roll",
+      "kind": "sfx",
+      "node": "bLXTMdCGdYJeJyMcj9nU",
+      "generation": "3gsSgNhH64DoeHdQtVbs",
+      "credits": 2,
+      "seconds": 1.2,
+      "prompt": "Fast barrel roll, swirling doppler air whoosh, short, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 1.2,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "sky"
+    },
+    {
+      "at": "2026-12-15T14:15:37.166Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_sky_scrape",
+      "kind": "sfx",
+      "node": "sl2JYTishocHTF60fePZ",
+      "generation": "x0FmxTNgb2JbkFnKcjh5",
+      "credits": 1,
+      "seconds": 0.8,
+      "prompt": "Wingtip scraping a metal pylon, short screeching metal grind with sparks, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 0.8,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "sky"
+    },
+    {
+      "at": "2026-12-15T14:15:37.221Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_sky_crash",
+      "kind": "sfx",
+      "node": "lqq5gmYqWA5UK60tyFvr",
+      "generation": "YbM48lOLQ4rE3Q32uyKn",
+      "credits": 2,
+      "seconds": 1.5,
+      "prompt": "Small aircraft crashing into an obstacle, heavy crunching metal impact and tumbling rattle, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 1.5,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "sky"
+    },
+    {
+      "at": "2026-12-15T14:16:04.477Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_sky_ram",
+      "kind": "sfx",
+      "node": "YTaa3nCCN4HGxCGpD0Kg",
+      "generation": "95fDUa5FYYfgMfaLQ6ir",
+      "credits": 1,
+      "seconds": 0.8,
+      "prompt": "Two small flying vehicles ramming, punchy metal bump thud, short, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 0.8,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "sky"
+    },
+    {
+      "at": "2026-12-15T14:16:04.532Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_sky_touchdown",
+      "kind": "sfx",
+      "node": "iC5naepA8ZwUmwJOH7bD",
+      "generation": "DkP4n4jS3OHH4Lvgt55N",
+      "credits": 2,
+      "seconds": 1.2,
+      "prompt": "Small car touching down from flight, firm suspension thump with a quick tire chirp, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 1.2,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "sky"
+    },
+    {
+      "at": "2026-12-15T14:16:04.584Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_sky_crossing_warn",
+      "kind": "sfx",
+      "node": "tKTLZ2u8uvvyz7Yka3SY",
+      "generation": "gMmlHRb87jBSHPWq8BDy",
+      "credits": 2,
+      "seconds": 1,
+      "prompt": "Air traffic warning horn, two short low klaxon blasts, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 1,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "sky"
+    },
+    {
+      "at": "2026-12-15T14:16:04.637Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_sky_flyby_plane",
+      "kind": "sfx",
+      "node": "r0J6SCnxhnYTH9P1Yfxj",
+      "generation": "yOyzJGWp73xg378KH3dT",
+      "credits": 7,
+      "seconds": 4,
+      "prompt": "Propeller airplane flying past close overhead, loud doppler engine roar passing by, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 4,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "sky"
+    },
+    {
+      "at": "2026-12-15T14:16:04.688Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_sky_flyby_flock",
+      "kind": "sfx",
+      "node": "YkciDI0LFrXiRncEB1Ms",
+      "generation": "2WxFkwwp8RihZ5Kjf7Rw",
+      "credits": 5,
+      "seconds": 3,
+      "prompt": "Large flock of birds flying past, rushing wing flaps and chirping calls passing by, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 3,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "sky"
+    },
+    {
+      "at": "2026-12-15T14:16:32.206Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_sky_flyby_satellite",
+      "kind": "sfx",
+      "node": "RTJsIfixp8mFvJZiJH3K",
+      "generation": "dT6jRkAIBV7kUMk5JlRI",
+      "credits": 6,
+      "seconds": 3.5,
+      "prompt": "Satellite passing by close, deep electronic hum with radio beeps and doppler sweep, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 3.5,
+        "prompt_influence": 0.6,
+        "loop": false
+      },
+      "note": "sky"
+    },
+    {
+      "at": "2026-12-15T14:16:32.263Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_sky_fan_loop",
+      "kind": "sfx",
+      "node": "Z7q4VYwoZFkneLxcQzkX",
+      "generation": "88xYG0qh9bitGBmZXydw",
+      "credits": 7,
+      "seconds": 4,
+      "prompt": "Giant industrial fan spinning, heavy whooshing blade thrum, constant, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 4,
+        "prompt_influence": 0.4,
+        "loop": true
+      },
+      "note": "sky"
+    },
+    {
+      "at": "2026-12-15T14:16:32.316Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_sky_sweeper_loop",
+      "kind": "sfx",
+      "node": "N6zqw12vDsQRbXoqpYlK",
+      "generation": "asyTfeCDQxoaR6btyqc8",
+      "credits": 7,
+      "seconds": 4,
+      "prompt": "Large rotating mechanical arm sweeping, rhythmic heavy swoosh and motor groan, constant, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 4,
+        "prompt_influence": 0.4,
+        "loop": true
+      },
+      "note": "sky"
+    },
+    {
+      "at": "2026-12-15T14:16:32.367Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "sfx_sky_shutter_loop",
+      "kind": "sfx",
+      "node": "zVFuMkJzUpYvwIL9Dygr",
+      "generation": "k1vtGbSlzaLdti9ceLfu",
+      "credits": 7,
+      "seconds": 4,
+      "prompt": "Big metal shutters opening and closing, rhythmic mechanical clanking slides, constant, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 4,
+        "prompt_influence": 0.4,
+        "loop": true
+      },
+      "note": "sky"
+    },
+    {
+      "at": "2026-12-15T14:16:32.421Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "amb_track01_bed",
+      "kind": "ambience",
+      "node": "aPO5HWmFxwqcBfQvvruy",
+      "generation": "YooFIOndHrYcRee85a2g",
+      "credits": 50,
+      "seconds": 30,
+      "prompt": "Sunny outdoor training campus, distant birdsong, light breeze through trees, faint distant echoing PA, no vehicles, no engines, constant, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 30,
+        "prompt_influence": 0.3,
+        "loop": true
+      },
+      "note": "ambience"
+    },
+    {
+      "at": "2026-12-15T14:16:44.878Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "amb_track02_bed",
+      "kind": "ambience",
+      "node": "Ru9Z7jsqX5Wo2ikNiseh",
+      "generation": "ELb6jj01aYe66kVeTYEs",
+      "credits": 50,
+      "seconds": 30,
+      "prompt": "Cold snowy mountain ridge, steady icy wind with gusts, distant wind howl over snowfields, no vehicles, no engines, constant, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 30,
+        "prompt_influence": 0.3,
+        "loop": true
+      },
+      "note": "ambience"
+    },
+    {
+      "at": "2026-12-15T14:16:44.935Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "amb_track03_bed",
+      "kind": "ambience",
+      "node": "SQ4rcK3MiFjmFIzAisG4",
+      "generation": "avkRt4Z6v19Ay4HbCt03",
+      "credits": 50,
+      "seconds": 30,
+      "prompt": "High granite mountain pass, gentle wind, pine trees rustling, distant rushing stream, occasional far bird call, no vehicles, no engines, constant, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 30,
+        "prompt_influence": 0.3,
+        "loop": true
+      },
+      "note": "ambience"
+    },
+    {
+      "at": "2026-12-15T14:16:44.991Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "amb_track04_bed",
+      "kind": "ambience",
+      "node": "2OalZOmnXzkwk5sxr4CQ",
+      "generation": "bgibxVpCHFtu52HJ93iB",
+      "credits": 50,
+      "seconds": 30,
+      "prompt": "Medieval town afternoon, distant market chatter, horse hooves on cobbles, gentle river flow, faint far-off choir, no vehicles, no engines, constant, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 30,
+        "prompt_influence": 0.3,
+        "loop": true
+      },
+      "note": "ambience"
+    },
+    {
+      "at": "2026-12-15T14:16:45.038Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "amb_track05_bed",
+      "kind": "ambience",
+      "node": "j6KsuN0yOintau1hcm0j",
+      "generation": "9cqEKPyIjX11IGM3vvDV",
+      "credits": 50,
+      "seconds": 30,
+      "prompt": "Lunar base exterior, low droning machinery hum, soft electronic beeps, occasional airlock hiss, quiet and sparse, no vehicles, no engines, constant, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 30,
+        "prompt_influence": 0.3,
+        "loop": true
+      },
+      "note": "ambience"
+    },
+    {
+      "at": "2026-12-15T14:16:45.084Z",
+      "flow_id": "pnHCtTh50rq6vxwflZwj",
+      "model": "eleven_text_to_sound_v3",
+      "id": "amb_track06_bed",
+      "kind": "ambience",
+      "node": "8lwkCxlB0Cejv0ayEmjE",
+      "generation": "5JDFgDhDGivZ0BSiA5MX",
+      "credits": 50,
+      "seconds": 30,
+      "prompt": "Night city street, buzzing electric signs, distant traffic wash, humming power lines, faint far sirens, no nearby vehicles, no engines, constant, arcade kart racing game sound",
+      "settings": {
+        "duration_seconds": 30,
+        "prompt_influence": 0.3,
+        "loop": true
+      },
+      "note": "ambience"
     }
   ]
 }

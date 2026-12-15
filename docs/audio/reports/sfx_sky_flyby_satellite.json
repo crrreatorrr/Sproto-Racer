@@ -1,0 +1,31 @@
+{
+  "id": "sfx_sky_flyby_satellite",
+  "kind": "sfx",
+  "loop": false,
+  "before": {
+    "duration": 3.48,
+    "lufs": -19,
+    "truePeak": -5.4,
+    "samplePeak": -5.4,
+    "leadingSilence": 0.009
+  },
+  "after": {
+    "duration": 3.419375,
+    "lufs": -17.2,
+    "truePeak": -2.2,
+    "samplePeak": -2.3,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/sfx_sky_flyby_satellite.ogg",
+      "bytes": 25079
+    },
+    {
+      "file": "public/audio/sfx/sfx_sky_flyby_satellite.m4a",
+      "bytes": 42871
+    }
+  ]
+}

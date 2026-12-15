@@ -1,0 +1,31 @@
+{
+  "id": "sfx_sky_cell",
+  "kind": "sfx",
+  "loop": false,
+  "before": {
+    "duration": 0.48,
+    "lufs": -11.1,
+    "truePeak": -2,
+    "samplePeak": -2,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 0.482,
+    "lufs": -12.9,
+    "truePeak": -2.6,
+    "samplePeak": -2.7,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/sfx_sky_cell.ogg",
+      "bytes": 4653
+    },
+    {
+      "file": "public/audio/sfx/sfx_sky_cell.m4a",
+      "bytes": 7048
+    }
+  ]
+}

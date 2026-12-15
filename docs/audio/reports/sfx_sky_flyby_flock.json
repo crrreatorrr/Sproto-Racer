@@ -1,0 +1,31 @@
+{
+  "id": "sfx_sky_flyby_flock",
+  "kind": "sfx",
+  "loop": false,
+  "before": {
+    "duration": 3,
+    "lufs": -24.8,
+    "truePeak": -11.1,
+    "samplePeak": -11.3,
+    "leadingSilence": 0.007
+  },
+  "after": {
+    "duration": 2.964625,
+    "lufs": -18.6,
+    "truePeak": -2.2,
+    "samplePeak": -2.3,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/sfx_sky_flyby_flock.ogg",
+      "bytes": 22822
+    },
+    {
+      "file": "public/audio/sfx/sfx_sky_flyby_flock.m4a",
+      "bytes": 37411
+    }
+  ]
+}

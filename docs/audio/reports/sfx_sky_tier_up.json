@@ -1,0 +1,31 @@
+{
+  "id": "sfx_sky_tier_up",
+  "kind": "sfx",
+  "loop": false,
+  "before": {
+    "duration": 1,
+    "lufs": -24.4,
+    "truePeak": -8.3,
+    "samplePeak": -8.3,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 1.006563,
+    "lufs": -21.1,
+    "truePeak": -2.2,
+    "samplePeak": -2.2,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/sfx_sky_tier_up.ogg",
+      "bytes": 7153
+    },
+    {
+      "file": "public/audio/sfx/sfx_sky_tier_up.m4a",
+      "bytes": 13401
+    }
+  ]
+}

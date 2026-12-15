@@ -1,0 +1,31 @@
+{
+  "id": "sfx_sky_crossing_warn",
+  "kind": "sfx",
+  "loop": false,
+  "before": {
+    "duration": 1,
+    "lufs": -11.2,
+    "truePeak": -2.9,
+    "samplePeak": -2.9,
+    "leadingSilence": 0.007
+  },
+  "after": {
+    "duration": 0.996667,
+    "lufs": -13.8,
+    "truePeak": -2.7,
+    "samplePeak": -2.8,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/sfx_sky_crossing_warn.ogg",
+      "bytes": 10086
+    },
+    {
+      "file": "public/audio/sfx/sfx_sky_crossing_warn.m4a",
+      "bytes": 13252
+    }
+  ]
+}

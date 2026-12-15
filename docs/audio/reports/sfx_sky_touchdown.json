@@ -1,0 +1,31 @@
+{
+  "id": "sfx_sky_touchdown",
+  "kind": "sfx",
+  "loop": false,
+  "before": {
+    "duration": 1.2,
+    "lufs": -38.2,
+    "truePeak": -26.3,
+    "samplePeak": -26.3,
+    "leadingSilence": 0.032
+  },
+  "after": {
+    "duration": 1.158604,
+    "lufs": -17.2,
+    "truePeak": -2,
+    "samplePeak": -2,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/sfx_sky_touchdown.ogg",
+      "bytes": 9174
+    },
+    {
+      "file": "public/audio/sfx/sfx_sky_touchdown.m4a",
+      "bytes": 15177
+    }
+  ]
+}

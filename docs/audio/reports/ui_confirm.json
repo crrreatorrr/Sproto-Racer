@@ -1,0 +1,31 @@
+{
+  "id": "ui_confirm",
+  "kind": "ui",
+  "loop": false,
+  "before": {
+    "duration": 0.6,
+    "lufs": -30,
+    "truePeak": -11.5,
+    "samplePeak": -11.7,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 0.506208,
+    "lufs": -19.3,
+    "truePeak": -4.8,
+    "samplePeak": -4.8,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/ui/ui_confirm.ogg",
+      "bytes": 4381
+    },
+    {
+      "file": "public/audio/ui/ui_confirm.m4a",
+      "bytes": 7477
+    }
+  ]
+}

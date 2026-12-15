@@ -145,7 +145,12 @@ describe('audio boot', () => {
 
   it('(d) sounds with no indexed file fetch nothing, log no error and fall back to the legacy tone', async () => {
     const fx = fakeFx();
-    audio = createAudio({ fx, storage: memoryStorage(), muted: false });
+    // Every sound with a legacy tone has a file since the 2026-12-15 generation turn, so this case
+    // leaves two of them out of the index to stand for sounds that have no file.
+    const noFile = ['ui_confirm', 'sfx_sky_mega'];   // the 'click' tone fires ui.confirm
+    const partial = Object.fromEntries(Object.entries(assetIndex).filter(([id]) => !noFile.includes(id)));
+    const partialUrls = new Set(Object.values(partial).flat().map((f) => BASE + f));
+    audio = createAudio({ fx, storage: memoryStorage(), muted: false, assetIndex: partial });
     gesture();
     await settle(30);
     const before = fetches.length;
@@ -157,11 +162,11 @@ describe('audio boot', () => {
     for (let i = 0; i < 10; i++) audio.update(1 / 60, { view: r.view, controls: { throttle: 1 }, radio: '' });
     await settle(30);
     expect(fetches.length).toBeGreaterThanOrEqual(before);
-    for (const url of fetches) expect(indexedUrls.has(url), `fetched unindexed ${url}`).toBe(true);
+    for (const url of fetches) expect(partialUrls.has(url), `fetched unindexed ${url}`).toBe(true);
+    expect(fetches.some((u) => /\/(ui_confirm|sfx_sky_mega)\./.test(u))).toBe(false);
     expect(errors).toEqual([]);
     const tones = fx.calls.filter((c) => c[0] === 'tone').map((c) => c[1]);
-    // Names whose sounds still have no file (ui_focus, sfx_sky_mega). The countdown beep has a file
-    // since the 2026-12-14 generation turn, so 'count' no longer falls back.
+    // The two left-out sounds (ui_confirm, sfx_sky_mega) fall back to their tones.
     expect(tones).toContain('click');
     expect(tones).toContain('mega');
     expect(fx.calls.find((c) => c[0] === 'tone' && c[1] === 'cell')?.[2]).toBe(1.1);

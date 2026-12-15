@@ -1,0 +1,31 @@
+{
+  "id": "ui_story_advance",
+  "kind": "ui",
+  "loop": false,
+  "before": {
+    "duration": 0.48,
+    "lufs": -24.8,
+    "truePeak": -9.2,
+    "samplePeak": -9.8,
+    "leadingSilence": 0.041
+  },
+  "after": {
+    "duration": 0.363292,
+    "lufs": -70,
+    "truePeak": -4.9,
+    "samplePeak": -4.9,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/ui/ui_story_advance.ogg",
+      "bytes": 3041
+    },
+    {
+      "file": "public/audio/ui/ui_story_advance.m4a",
+      "bytes": 5651
+    }
+  ]
+}

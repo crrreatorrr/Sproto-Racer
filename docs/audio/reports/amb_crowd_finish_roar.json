@@ -1,0 +1,31 @@
+{
+  "id": "amb_crowd_finish_roar",
+  "kind": "ambience",
+  "loop": false,
+  "before": {
+    "duration": 5,
+    "lufs": -26.1,
+    "truePeak": -12.8,
+    "samplePeak": -12.8,
+    "leadingSilence": 0.179
+  },
+  "after": {
+    "duration": 4.6965,
+    "lufs": -23,
+    "truePeak": -10,
+    "samplePeak": -10,
+    "leadingSilence": 0.168,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/ambience/amb_crowd_finish_roar.ogg",
+      "bytes": 42874
+    },
+    {
+      "file": "public/audio/ambience/amb_crowd_finish_roar.m4a",
+      "bytes": 58164
+    }
+  ]
+}

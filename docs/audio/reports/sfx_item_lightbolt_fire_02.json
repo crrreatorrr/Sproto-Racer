@@ -1,0 +1,31 @@
+{
+  "id": "sfx_item_lightbolt_fire_02",
+  "kind": "sfx",
+  "loop": false,
+  "before": {
+    "duration": 0.48,
+    "lufs": -33.1,
+    "truePeak": -15.9,
+    "samplePeak": -15.9,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 0.486563,
+    "lufs": -22,
+    "truePeak": -2.3,
+    "samplePeak": -2.3,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/sfx_item_lightbolt_fire_02.ogg",
+      "bytes": 3757
+    },
+    {
+      "file": "public/audio/sfx/sfx_item_lightbolt_fire_02.m4a",
+      "bytes": 7195
+    }
+  ]
+}

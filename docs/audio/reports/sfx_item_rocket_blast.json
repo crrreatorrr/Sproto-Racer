@@ -1,0 +1,31 @@
+{
+  "id": "sfx_item_rocket_blast",
+  "kind": "sfx",
+  "loop": false,
+  "before": {
+    "duration": 1.48,
+    "lufs": -21,
+    "truePeak": -6.4,
+    "samplePeak": -6.4,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 1.486563,
+    "lufs": -19.9,
+    "truePeak": -2.7,
+    "samplePeak": -2.7,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/sfx_item_rocket_blast.ogg",
+      "bytes": 9982
+    },
+    {
+      "file": "public/audio/sfx/sfx_item_rocket_blast.m4a",
+      "bytes": 19426
+    }
+  ]
+}

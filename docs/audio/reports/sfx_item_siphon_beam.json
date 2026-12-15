@@ -1,0 +1,31 @@
+{
+  "id": "sfx_item_siphon_beam",
+  "kind": "sfx",
+  "loop": false,
+  "before": {
+    "duration": 2,
+    "lufs": -16.4,
+    "truePeak": -5,
+    "samplePeak": -5.3,
+    "leadingSilence": 0.017
+  },
+  "after": {
+    "duration": 1.926792,
+    "lufs": -14.9,
+    "truePeak": -2.1,
+    "samplePeak": -2.1,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/sfx_item_siphon_beam.ogg",
+      "bytes": 16253
+    },
+    {
+      "file": "public/audio/sfx/sfx_item_siphon_beam.m4a",
+      "bytes": 24650
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "id": "sfx_surface_splash",
+  "kind": "sfx",
+  "loop": false,
+  "before": {
+    "duration": 0.8,
+    "lufs": -33.5,
+    "truePeak": -14,
+    "samplePeak": -14,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 0.806563,
+    "lufs": -24.9,
+    "truePeak": -2.3,
+    "samplePeak": -2.3,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/sfx_surface_splash.ogg",
+      "bytes": 5732
+    },
+    {
+      "file": "public/audio/sfx/sfx_surface_splash.m4a",
+      "bytes": 11119
+    }
+  ]
+}

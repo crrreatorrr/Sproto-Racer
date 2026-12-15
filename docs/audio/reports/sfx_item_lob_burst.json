@@ -1,0 +1,31 @@
+{
+  "id": "sfx_item_lob_burst",
+  "kind": "sfx",
+  "loop": false,
+  "before": {
+    "duration": 1,
+    "lufs": -27.2,
+    "truePeak": -12.6,
+    "samplePeak": -12.6,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 0.917438,
+    "lufs": -18.3,
+    "truePeak": -2.5,
+    "samplePeak": -2.8,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/sfx_item_lob_burst.ogg",
+      "bytes": 6688
+    },
+    {
+      "file": "public/audio/sfx/sfx_item_lob_burst.m4a",
+      "bytes": 12429
+    }
+  ]
+}

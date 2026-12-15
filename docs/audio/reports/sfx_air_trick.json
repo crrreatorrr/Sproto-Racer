@@ -1,0 +1,31 @@
+{
+  "id": "sfx_air_trick",
+  "kind": "sfx",
+  "loop": false,
+  "before": {
+    "duration": 1,
+    "lufs": -24.7,
+    "truePeak": -8.6,
+    "samplePeak": -8.7,
+    "leadingSilence": 0.02
+  },
+  "after": {
+    "duration": 0.919646,
+    "lufs": -20.8,
+    "truePeak": -2.4,
+    "samplePeak": -2.5,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/sfx_air_trick.ogg",
+      "bytes": 6836
+    },
+    {
+      "file": "public/audio/sfx/sfx_air_trick.m4a",
+      "bytes": 12440
+    }
+  ]
+}

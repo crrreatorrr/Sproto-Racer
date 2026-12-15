@@ -1,0 +1,31 @@
+{
+  "id": "amb_crowd_cheer",
+  "kind": "ambience",
+  "loop": false,
+  "before": {
+    "duration": 3,
+    "lufs": -22,
+    "truePeak": -9.5,
+    "samplePeak": -9.5,
+    "leadingSilence": 0.032
+  },
+  "after": {
+    "duration": 3.006542,
+    "lufs": -23.8,
+    "truePeak": -11.9,
+    "samplePeak": -11.9,
+    "leadingSilence": 0.033,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/ambience/amb_crowd_cheer.ogg",
+      "bytes": 28126
+    },
+    {
+      "file": "public/audio/ambience/amb_crowd_cheer.m4a",
+      "bytes": 37503
+    }
+  ]
+}

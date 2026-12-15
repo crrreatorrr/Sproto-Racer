@@ -1,20 +1,20 @@
 {
  "flow_id": "pnHCtTh50rq6vxwflZwj",
- "reason": "ElevenLabs 429 daily_generation_limit_reached on 2026-12-14 ~05:35 UTC; nothing charged; retried 2026-12-14 after the orchestrator reported a reset: 429 again, nothing charged; 2026-12-14 ~17:16 UTC rotation turn: 54 generated, then 429 daily_generation_limit_reached on sfx_item_disc_ricochet_01 (nothing charged)",
- "prompts": 96,
- "estimated_credits": 1040,
- "nodes_created": 62,
+ "reason": "ElevenLabs 429 daily_generation_limit_reached on 2026-12-14 ~05:35 UTC; nothing charged; retried 2026-12-14 after the orchestrator reported a reset: 429 again, nothing charged; 2026-12-14 ~17:16 UTC rotation turn: 54 generated, then 429 daily_generation_limit_reached on sfx_item_disc_ricochet_01 (nothing charged); 2026-12-15 ~00:00 UTC rotation turn: 32 generated, then 429 daily_generation_limit_reached on sfx_air_sloppy, ui_focus_01 and ui_focus_03 (nothing charged)",
+ "prompts": 64,
+ "estimated_credits": 868,
+ "nodes_created": 37,
  "rows": [
+  {
+   "group": "vehicle",
+   "id": "sfx_air_sloppy",
+   "node": "2LA0hE4kaHNuq1umk9cI",
+   "credits": 2
+  },
   {
    "group": "ui",
    "id": "ui_focus_01",
    "node": "3PLCx8qwlHCBBsFRtV7b",
-   "credits": 1
-  },
-  {
-   "group": "ui",
-   "id": "ui_focus_02",
-   "node": "Jq7gjnFHvaBhSJNVvTyk",
    "credits": 1
   },
   {
@@ -130,180 +130,6 @@
    "id": "ui_story_unlock",
    "node": null,
    "credits": 3
-  },
-  {
-   "group": "vehicle",
-   "id": "sfx_surface_asphalt_loop",
-   "node": "oxxZOEyDhYJ0EmJLjACt",
-   "credits": 11
-  },
-  {
-   "group": "vehicle",
-   "id": "sfx_surface_cobble_loop",
-   "node": "7D8EXcm7uF9EkjGtjBrq",
-   "credits": 11
-  },
-  {
-   "group": "vehicle",
-   "id": "sfx_surface_metal_loop",
-   "node": "jO1nvFAIrvGxRJRuc0z4",
-   "credits": 11
-  },
-  {
-   "group": "vehicle",
-   "id": "sfx_surface_wood_loop",
-   "node": "uViFxpkURAmJ9ZjDlXHo",
-   "credits": 11
-  },
-  {
-   "group": "vehicle",
-   "id": "sfx_surface_gravel_loop",
-   "node": "cnoEeH9c4LHHL4UbkjqW",
-   "credits": 11
-  },
-  {
-   "group": "vehicle",
-   "id": "sfx_surface_ice_loop",
-   "node": "4ePSTJB4CvxBz1tJEVpL",
-   "credits": 11
-  },
-  {
-   "group": "vehicle",
-   "id": "sfx_surface_water_loop",
-   "node": "1LaOgtXxQSxz9qGWb0Ie",
-   "credits": 11
-  },
-  {
-   "group": "vehicle",
-   "id": "sfx_surface_splash",
-   "node": "sjhn6Mhzh0LOFQIiakme",
-   "credits": 2
-  },
-  {
-   "group": "vehicle",
-   "id": "sfx_air_hop",
-   "node": null,
-   "credits": 1
-  },
-  {
-   "group": "vehicle",
-   "id": "sfx_air_trick",
-   "node": null,
-   "credits": 2
-  },
-  {
-   "group": "vehicle",
-   "id": "sfx_air_land_light_01",
-   "node": null,
-   "credits": 2
-  },
-  {
-   "group": "vehicle",
-   "id": "sfx_air_land_light_02",
-   "node": null,
-   "credits": 2
-  },
-  {
-   "group": "vehicle",
-   "id": "sfx_air_land_light_03",
-   "node": null,
-   "credits": 2
-  },
-  {
-   "group": "vehicle",
-   "id": "sfx_air_land_heavy",
-   "node": null,
-   "credits": 2
-  },
-  {
-   "group": "vehicle",
-   "id": "sfx_air_sloppy",
-   "node": null,
-   "credits": 2
-  },
-  {
-   "group": "items",
-   "id": "sfx_item_disc_ricochet_01",
-   "node": "PHL0sW3mYsd8ZVgxDeAL",
-   "credits": 1
-  },
-  {
-   "group": "items",
-   "id": "sfx_item_disc_ricochet_02",
-   "node": "H3VOE3ddesvDbvaxnbru",
-   "credits": 1
-  },
-  {
-   "group": "items",
-   "id": "sfx_item_fan_fire",
-   "node": "BZFRoSX36zYjU4UVjiAn",
-   "credits": 2
-  },
-  {
-   "group": "items",
-   "id": "sfx_item_candy_hit",
-   "node": "0rkQ9pjV54D6mMjTSJly",
-   "credits": 2
-  },
-  {
-   "group": "items",
-   "id": "sfx_item_lob_burst",
-   "node": "vhmfoAmdOAZMKaXv7AJ1",
-   "credits": 2
-  },
-  {
-   "group": "items",
-   "id": "sfx_item_ring_loop",
-   "node": "eoPreet7SV4uixTXuUIU",
-   "credits": 7
-  },
-  {
-   "group": "items",
-   "id": "sfx_item_puck_arm",
-   "node": "078s6YlCscXztV1GFCx4",
-   "credits": 2
-  },
-  {
-   "group": "items",
-   "id": "sfx_item_puck_zap",
-   "node": "ALYKoL018w22I58A3Giw",
-   "credits": 3
-  },
-  {
-   "group": "items",
-   "id": "sfx_item_broom_loop",
-   "node": "cqv0s9NtApSk15lPQW5w",
-   "credits": 7
-  },
-  {
-   "group": "items",
-   "id": "sfx_item_siphon_beam",
-   "node": "uvhRJS5u4GTIODnwZxUM",
-   "credits": 4
-  },
-  {
-   "group": "items",
-   "id": "sfx_item_rocket_loop",
-   "node": "jOggzEOgGeSYPdt8rxyw",
-   "credits": 9
-  },
-  {
-   "group": "items",
-   "id": "sfx_item_rocket_blast",
-   "node": "SXtHCA3BrVicJNcg1TWR",
-   "credits": 3
-  },
-  {
-   "group": "items",
-   "id": "sfx_item_lightbolt_fire_01",
-   "node": "4o9t1BZ6594iMDzLw9FK",
-   "credits": 1
-  },
-  {
-   "group": "items",
-   "id": "sfx_item_lightbolt_fire_02",
-   "node": "u66yf391pA1x7IJwdB4g",
-   "credits": 1
   },
   {
    "group": "sky",
@@ -502,24 +328,6 @@
    "id": "amb_track09_rio",
    "node": "EsbWBByiIKJb2joHQJjt",
    "credits": 34
-  },
-  {
-   "group": "ambience",
-   "id": "amb_crowd_grandstand_loop",
-   "node": "isERMxIbFH09omKy0k08",
-   "credits": 21
-  },
-  {
-   "group": "ambience",
-   "id": "amb_crowd_cheer",
-   "node": "0FfCfdpePIjPFACUe40E",
-   "credits": 6
-  },
-  {
-   "group": "ambience",
-   "id": "amb_crowd_finish_roar",
-   "node": "3ZRyKkZ9IwJuBbNFYbE7",
-   "credits": 9
   },
   {
    "group": "ambience",

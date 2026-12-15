@@ -143,6 +143,10 @@
   "audio/ambience/wind_sky_stream.ogg",
   "audio/ambience/wind_sky_stream.m4a"
  ],
+ "ui_focus": [
+  "audio/ui/ui_focus_02.ogg",
+  "audio/ui/ui_focus_02.m4a"
+ ],
  "sfx_race_count": [
   "audio/sfx/sfx_race_count.ogg",
   "audio/sfx/sfx_race_count.m4a"
@@ -178,6 +182,38 @@
  "sfx_race_hazard_warning": [
   "audio/sfx/sfx_race_hazard_warning.ogg",
   "audio/sfx/sfx_race_hazard_warning.m4a"
+ ],
+ "sfx_surface_asphalt_loop": [
+  "audio/sfx/sfx_surface_asphalt_loop.ogg",
+  "audio/sfx/sfx_surface_asphalt_loop.m4a"
+ ],
+ "sfx_surface_cobble_loop": [
+  "audio/sfx/sfx_surface_cobble_loop.ogg",
+  "audio/sfx/sfx_surface_cobble_loop.m4a"
+ ],
+ "sfx_surface_metal_loop": [
+  "audio/sfx/sfx_surface_metal_loop.ogg",
+  "audio/sfx/sfx_surface_metal_loop.m4a"
+ ],
+ "sfx_surface_wood_loop": [
+  "audio/sfx/sfx_surface_wood_loop.ogg",
+  "audio/sfx/sfx_surface_wood_loop.m4a"
+ ],
+ "sfx_surface_gravel_loop": [
+  "audio/sfx/sfx_surface_gravel_loop.ogg",
+  "audio/sfx/sfx_surface_gravel_loop.m4a"
+ ],
+ "sfx_surface_ice_loop": [
+  "audio/sfx/sfx_surface_ice_loop.ogg",
+  "audio/sfx/sfx_surface_ice_loop.m4a"
+ ],
+ "sfx_surface_water_loop": [
+  "audio/sfx/sfx_surface_water_loop.ogg",
+  "audio/sfx/sfx_surface_water_loop.m4a"
+ ],
+ "sfx_surface_splash": [
+  "audio/sfx/sfx_surface_splash.ogg",
+  "audio/sfx/sfx_surface_splash.m4a"
  ],
  "sfx_drift_start": [
   "audio/sfx/sfx_drift_start_01.ogg",
@@ -254,6 +290,26 @@
  "sfx_air_launch": [
   "audio/sfx/sfx_air_launch.ogg",
   "audio/sfx/sfx_air_launch.m4a"
+ ],
+ "sfx_air_hop": [
+  "audio/sfx/sfx_air_hop.ogg",
+  "audio/sfx/sfx_air_hop.m4a"
+ ],
+ "sfx_air_trick": [
+  "audio/sfx/sfx_air_trick.ogg",
+  "audio/sfx/sfx_air_trick.m4a"
+ ],
+ "sfx_air_land_light": [
+  "audio/sfx/sfx_air_land_light_01.ogg",
+  "audio/sfx/sfx_air_land_light_01.m4a",
+  "audio/sfx/sfx_air_land_light_02.ogg",
+  "audio/sfx/sfx_air_land_light_02.m4a",
+  "audio/sfx/sfx_air_land_light_03.ogg",
+  "audio/sfx/sfx_air_land_light_03.m4a"
+ ],
+ "sfx_air_land_heavy": [
+  "audio/sfx/sfx_air_land_heavy.ogg",
+  "audio/sfx/sfx_air_land_heavy.m4a"
  ],
  "sfx_kart_bonk_light": [
   "audio/sfx/sfx_kart_bonk_light_01.ogg",
@@ -413,13 +469,77 @@
   "audio/sfx/sfx_item_disc_loop.ogg",
   "audio/sfx/sfx_item_disc_loop.m4a"
  ],
+ "sfx_item_disc_ricochet": [
+  "audio/sfx/sfx_item_disc_ricochet_01.ogg",
+  "audio/sfx/sfx_item_disc_ricochet_01.m4a",
+  "audio/sfx/sfx_item_disc_ricochet_02.ogg",
+  "audio/sfx/sfx_item_disc_ricochet_02.m4a"
+ ],
+ "sfx_item_fan_fire": [
+  "audio/sfx/sfx_item_fan_fire.ogg",
+  "audio/sfx/sfx_item_fan_fire.m4a"
+ ],
+ "sfx_item_candy_hit": [
+  "audio/sfx/sfx_item_candy_hit.ogg",
+  "audio/sfx/sfx_item_candy_hit.m4a"
+ ],
+ "sfx_item_lob_burst": [
+  "audio/sfx/sfx_item_lob_burst.ogg",
+  "audio/sfx/sfx_item_lob_burst.m4a"
+ ],
+ "sfx_item_ring_loop": [
+  "audio/sfx/sfx_item_ring_loop.ogg",
+  "audio/sfx/sfx_item_ring_loop.m4a"
+ ],
+ "sfx_item_puck_arm": [
+  "audio/sfx/sfx_item_puck_arm.ogg",
+  "audio/sfx/sfx_item_puck_arm.m4a"
+ ],
+ "sfx_item_puck_zap": [
+  "audio/sfx/sfx_item_puck_zap.ogg",
+  "audio/sfx/sfx_item_puck_zap.m4a"
+ ],
+ "sfx_item_broom_loop": [
+  "audio/sfx/sfx_item_broom_loop.ogg",
+  "audio/sfx/sfx_item_broom_loop.m4a"
+ ],
  "sfx_item_spring_launch": [
   "audio/sfx/sfx_item_spring_launch.ogg",
   "audio/sfx/sfx_item_spring_launch.m4a"
  ],
+ "sfx_item_siphon_beam": [
+  "audio/sfx/sfx_item_siphon_beam.ogg",
+  "audio/sfx/sfx_item_siphon_beam.m4a"
+ ],
  "sfx_item_rocket_launch": [
   "audio/sfx/sfx_item_rocket_launch.ogg",
   "audio/sfx/sfx_item_rocket_launch.m4a"
+ ],
+ "sfx_item_rocket_loop": [
+  "audio/sfx/sfx_item_rocket_loop.ogg",
+  "audio/sfx/sfx_item_rocket_loop.m4a"
+ ],
+ "sfx_item_rocket_blast": [
+  "audio/sfx/sfx_item_rocket_blast.ogg",
+  "audio/sfx/sfx_item_rocket_blast.m4a"
+ ],
+ "sfx_item_lightbolt_fire": [
+  "audio/sfx/sfx_item_lightbolt_fire_01.ogg",
+  "audio/sfx/sfx_item_lightbolt_fire_01.m4a",
+  "audio/sfx/sfx_item_lightbolt_fire_02.ogg",
+  "audio/sfx/sfx_item_lightbolt_fire_02.m4a"
+ ],
+ "amb_crowd_grandstand_loop": [
+  "audio/ambience/amb_crowd_grandstand_loop.ogg",
+  "audio/ambience/amb_crowd_grandstand_loop.m4a"
+ ],
+ "amb_crowd_cheer": [
+  "audio/ambience/amb_crowd_cheer.ogg",
+  "audio/ambience/amb_crowd_cheer.m4a"
+ ],
+ "amb_crowd_finish_roar": [
+  "audio/ambience/amb_crowd_finish_roar.ogg",
+  "audio/ambience/amb_crowd_finish_roar.m4a"
  ],
  "amb_waterfall_loop": [
   "audio/ambience/amb_waterfall_loop.ogg",

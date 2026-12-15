@@ -1356,10 +1356,19 @@
      "ui_focus_01": "Soft short menu cursor tick, light plastic click with a tiny bright blip, very short, dry, close-mic, arcade kart racing game sound",
      "ui_focus_02": "Soft short menu cursor tick, muted click with a small high blip, very short, dry, close-mic, arcade kart racing game sound",
      "ui_focus_03": "Light short menu cursor tick, crisp tiny click with a gentle upward chirp, very short, dry, close-mic, arcade kart racing game sound"
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generations": {
+     "ui_focus_02": {
+      "generation_id": "iR3IpLBP0G8zt7yeWRmF",
+      "node_id": "Jq7gjnFHvaBhSJNVvTyk",
+      "credits": 1
+     }
+    },
+    "credits": 1
    },
    "fallback": "click",
-   "notes": "Round-robin; also used for volume-slider notches, results rows and the controller-capture prompt."
+   "notes": "Round-robin; also used for volume-slider notches, results rows and the controller-capture prompt. Partially generated: 1 of 3 variants have files; the rest wait in pending-generation.json."
   },
   {
    "id": "ui_confirm",
@@ -2229,7 +2238,7 @@
     "kart.surface.asphalt",
     "kart.surface.concrete"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -2238,7 +2247,11 @@
      "duration_seconds": 6,
      "prompt_influence": 0.4,
      "loop": true
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "depbERInqrK6wSYyw6YN",
+    "node_id": "oxxZOEyDhYJ0EmJLjACt",
+    "credits": 10
    },
    "notes": "Gain and playbackRate follow k.speed; crossfade with the other surface loops over 120 ms."
   },
@@ -2260,7 +2273,7 @@
    "triggers": [
     "kart.surface.cobble"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -2269,7 +2282,11 @@
      "duration_seconds": 6,
      "prompt_influence": 0.4,
      "loop": true
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "IBnzMmIENS1h0mVHwXXX",
+    "node_id": "7D8EXcm7uF9EkjGtjBrq",
+    "credits": 10
    },
    "notes": "Circuit 04 setts sectors, 09 calcada."
   },
@@ -2291,7 +2308,7 @@
    "triggers": [
     "kart.surface.metal"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -2300,7 +2317,11 @@
      "duration_seconds": 6,
      "prompt_influence": 0.4,
      "loop": true
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "QiEHbvESWiVwUYhQNaXK",
+    "node_id": "jO1nvFAIrvGxRJRuc0z4",
+    "credits": 10
    },
    "notes": "Circuit 05 alloy deck, 06 circuit plates, 07 quay steel."
   },
@@ -2322,7 +2343,7 @@
    "triggers": [
     "kart.surface.wood"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -2331,7 +2352,11 @@
      "duration_seconds": 6,
      "prompt_influence": 0.4,
      "loop": true
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "V3VnWwlYnuGADj6Owwav",
+    "node_id": "uViFxpkURAmJ9ZjDlXHo",
+    "credits": 10
    },
    "notes": "Circuit 03 plank bridge deck, 08 forest boardwalks."
   },
@@ -2354,7 +2379,7 @@
     "kart.surface.gravel",
     "kart.offroad"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -2363,7 +2388,11 @@
      "duration_seconds": 6,
      "prompt_influence": 0.4,
      "loop": true
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "gIKFRcCgakjemKwzb3po",
+    "node_id": "cnoEeH9c4LHHL4UbkjqW",
+    "credits": 10
    },
    "notes": "k.offroad on any circuit."
   },
@@ -2385,7 +2414,7 @@
    "triggers": [
     "kart.surface.ice"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -2394,7 +2423,11 @@
      "duration_seconds": 6,
      "prompt_influence": 0.4,
      "loop": true
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "zv8Lai0xf19i8PwwkOTz",
+    "node_id": "4ePSTJB4CvxBz1tJEVpL",
+    "credits": 10
    },
    "notes": "Gain = 1 - clamp(distanceToIce/4). Circuit 02."
   },
@@ -2416,7 +2449,7 @@
    "triggers": [
     "kart.surface.wet"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -2425,7 +2458,11 @@
      "duration_seconds": 6,
      "prompt_influence": 0.4,
      "loop": true
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "Wgq84SwfqLYZ9LQ5tcbC",
+    "node_id": "1LaOgtXxQSxz9qGWb0Ie",
+    "credits": 10
    },
    "notes": "Gain = track.wetAt(s,x). Circuits 01, 03, 06, 07, 08, 09."
   },
@@ -2447,7 +2484,7 @@
    "triggers": [
     "kart.splash"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -2456,7 +2493,11 @@
      "duration_seconds": 0.8,
      "prompt_influence": 0.6,
      "loop": false
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "ppl8DjsBxJaZnIIm4qW1",
+    "node_id": "sjhn6Mhzh0LOFQIiakme",
+    "credits": 1
    },
    "notes": "When wetAt rises above 0.3; scale gain by speed."
   },
@@ -3149,7 +3190,7 @@
     "kart.air.hop",
     "item.box.shake"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -3158,7 +3199,11 @@
      "duration_seconds": 0.5,
      "prompt_influence": 0.6,
      "loop": false
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "Kkg33U8DCyecrG7pb0BF",
+    "node_id": "f65ZFFNw0ZUc1czQ44no",
+    "credits": 1
    },
    "notes": "k.hopping rising edge; Pop-Up Box shake-off hops."
   },
@@ -3180,7 +3225,7 @@
    "triggers": [
     "kart.air.trick"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -3189,7 +3234,11 @@
      "duration_seconds": 1,
      "prompt_influence": 0.6,
      "loop": false
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "ZoSn1EcqXKJQGT99AZOw",
+    "node_id": "XkqMmx6l6LP3lPKQ8raQ",
+    "credits": 2
    },
    "notes": "Per trick; playbackRate 1.0 / 1.08 / 1.16 for trickCount 1..3."
   },
@@ -3215,7 +3264,7 @@
    "triggers": [
     "kart.air.land.light"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -3229,7 +3278,26 @@
      "sfx_air_land_light_01": "Small kart landing lightly, short suspension thump with a tire squeak, close-mic, arcade kart racing game sound",
      "sfx_air_land_light_02": "Small kart touching down, soft rubbery bump and short chassis rattle, close-mic, arcade kart racing game sound",
      "sfx_air_land_light_03": "Light landing of a small car, quick dull thud with a springy suspension creak, close-mic, arcade kart racing game sound"
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generations": {
+     "sfx_air_land_light_01": {
+      "generation_id": "ssA5m1kfRRTkk75VFcjX",
+      "node_id": "Kb1QxsWKd3YHHVzqNDCV",
+      "credits": 1
+     },
+     "sfx_air_land_light_02": {
+      "generation_id": "kJLCB1tGaO5QeOlmm1k9",
+      "node_id": "GR9J9T9WHnoxLIsk1JIs",
+      "credits": 1
+     },
+     "sfx_air_land_light_03": {
+      "generation_id": "edfabsys4M6v4Sm3A3Fw",
+      "node_id": "02cpWGBniwfQ9tI1B9NL",
+      "credits": 1
+     }
+    },
+    "credits": 3
    },
    "notes": "lastAirTime < 0.6 s; gain by min(1, lastAirTime/0.6)."
   },
@@ -3251,7 +3319,7 @@
    "triggers": [
     "kart.air.land.heavy"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -3260,7 +3328,11 @@
      "duration_seconds": 1,
      "prompt_influence": 0.6,
      "loop": false
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "HsLfu0hqA1fyl9Ur1wCB",
+    "node_id": "vvroRnlEKv9FMoKw6W5C",
+    "credits": 2
    },
    "fallback": "bump",
    "notes": "lastAirTime >= 0.6 s. Duck music -4 dB."
@@ -4676,7 +4748,7 @@
    "triggers": [
     "item.disc.bounce"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -4689,7 +4761,21 @@
     "variantPrompts": {
      "sfx_item_disc_ricochet_01": "Metal disc ricocheting off a rail, bright metallic ping, short, arcade kart racing game sound",
      "sfx_item_disc_ricochet_02": "Spinning disc glancing off a metal barrier, sharp ringing clang, short, arcade kart racing game sound"
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generations": {
+     "sfx_item_disc_ricochet_01": {
+      "generation_id": "rxpcjuIPnKXVy8jVTYSV",
+      "node_id": "PHL0sW3mYsd8ZVgxDeAL",
+      "credits": 1
+     },
+     "sfx_item_disc_ricochet_02": {
+      "generation_id": "NKNtx8wKcIqT1zTh9dD4",
+      "node_id": "H3VOE3ddesvDbvaxnbru",
+      "credits": 1
+     }
+    },
+    "credits": 2
    }
   },
   {
@@ -4710,7 +4796,7 @@
    "triggers": [
     "item.fan.use"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -4719,7 +4805,11 @@
      "duration_seconds": 1,
      "prompt_influence": 0.6,
      "loop": false
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "OU0MeNo2QTC4xcraVs8B",
+    "node_id": "BZFRoSX36zYjU4UVjiAn",
+    "credits": 2
    }
   },
   {
@@ -4740,7 +4830,7 @@
    "triggers": [
     "item.bolt.hit"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -4749,7 +4839,11 @@
      "duration_seconds": 0.6,
      "prompt_influence": 0.6,
      "loop": false
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "YXk1HroI4lOCdEM15V9W",
+    "node_id": "0rkQ9pjV54D6mMjTSJly",
+    "credits": 1
    }
   },
   {
@@ -4771,7 +4865,7 @@
     "item.lob.blast",
     "item.lob.hit"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -4780,7 +4874,11 @@
      "duration_seconds": 1,
      "prompt_influence": 0.6,
      "loop": false
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "32ljK559h3WfvUbRwZG1",
+    "node_id": "vhmfoAmdOAZMKaXv7AJ1",
+    "credits": 2
    },
    "notes": "blast:lob, spatial."
   },
@@ -4802,7 +4900,7 @@
    "triggers": [
     "item.ring.loop"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -4811,7 +4909,11 @@
      "duration_seconds": 4,
      "prompt_influence": 0.4,
      "loop": true
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "bSbN4o8hBf0yOPZIFfjK",
+    "node_id": "eoPreet7SV4uixTXuUIU",
+    "credits": 7
    },
    "notes": "Spatial, per live ring."
   },
@@ -4833,7 +4935,7 @@
    "triggers": [
     "item.puck.arm"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -4842,7 +4944,11 @@
      "duration_seconds": 0.6,
      "prompt_influence": 0.6,
      "loop": false
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "dlt1FZVJ8EP2iF9s6UX2",
+    "node_id": "078s6YlCscXztV1GFCx4",
+    "credits": 1
    },
    "notes": "When the puck arms (object state); spatial."
   },
@@ -4865,7 +4971,7 @@
     "item.puck.blast",
     "item.puck.hit"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -4874,7 +4980,11 @@
      "duration_seconds": 1.2,
      "prompt_influence": 0.6,
      "loop": false
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "Q2ukFNAPsWRIdpp8X3Bn",
+    "node_id": "ALYKoL018w22I58A3Giw",
+    "credits": 2
    },
    "notes": "blast:puck."
   },
@@ -4897,7 +5007,7 @@
     "item.broom.use",
     "item.broom.loop"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -4906,7 +5016,11 @@
      "duration_seconds": 4,
      "prompt_influence": 0.4,
      "loop": true
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "9Grw1DIxoXdSy5lBJ6VL",
+    "node_id": "cqv0s9NtApSk15lPQW5w",
+    "credits": 7
    },
    "notes": "2.8 s; 150 ms fade-in acts as the deploy sound."
   },
@@ -4963,7 +5077,7 @@
     "item.siphon.use",
     "item.siphon.hit"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -4972,7 +5086,11 @@
      "duration_seconds": 2,
      "prompt_influence": 0.6,
      "loop": false
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "3j3tnUvqRFYbn80TumHI",
+    "node_id": "uvhRJS5u4GTIODnwZxUM",
+    "credits": 3
    }
   },
   {
@@ -5027,7 +5145,7 @@
    "triggers": [
     "item.rocket.loop"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -5036,7 +5154,11 @@
      "duration_seconds": 5,
      "prompt_influence": 0.4,
      "loop": true
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "mJiWem4Qd0sq1IuKpJLm",
+    "node_id": "jOggzEOgGeSYPdt8rxyw",
+    "credits": 8
    },
    "notes": "Spatial, per live rocket."
   },
@@ -5059,7 +5181,7 @@
     "item.rocket.hit",
     "item.rocket.blast"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -5068,7 +5190,11 @@
      "duration_seconds": 1.5,
      "prompt_influence": 0.6,
      "loop": false
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "4fEkZKhIOhW9yLjeiMan",
+    "node_id": "SXtHCA3BrVicJNcg1TWR",
+    "credits": 2
    },
    "notes": "Duck music -4 dB."
   },
@@ -5092,7 +5218,7 @@
    "triggers": [
     "item.lightbolt.muzzle"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -5105,7 +5231,21 @@
     "variantPrompts": {
      "sfx_item_lightbolt_fire_01": "Car-mounted blaster firing, sharp laser zap, short, arcade kart racing game sound",
      "sfx_item_lightbolt_fire_02": "Small energy cannon shot, quick bright laser pew with a crackle, short, arcade kart racing game sound"
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generations": {
+     "sfx_item_lightbolt_fire_01": {
+      "generation_id": "4OESD8qXDiCJkvdjZlgP",
+      "node_id": "4o9t1BZ6594iMDzLw9FK",
+      "credits": 1
+     },
+     "sfx_item_lightbolt_fire_02": {
+      "generation_id": "SA8r40POD2sxny6Ft4qv",
+      "node_id": "u66yf391pA1x7IJwdB4g",
+      "credits": 1
+     }
+    },
+    "credits": 2
    },
    "notes": "muzzle:lightbolt fires twice: round-robin."
   },
@@ -6147,7 +6287,7 @@
    "triggers": [
     "amb.crowd.grandstand"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -6156,7 +6296,11 @@
      "duration_seconds": 12,
      "prompt_influence": 0.3,
      "loop": true
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "UIfDFgVOO9gHA4mFFJpW",
+    "node_id": "isERMxIbFH09omKy0k08",
+    "credits": 20
    },
    "notes": "Spatial emitter at each grandstand (01-03); distance rolloff 15-120 m."
   },
@@ -6182,7 +6326,7 @@
    "triggers": [
     "amb.crowd.cheer"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -6191,7 +6335,11 @@
      "duration_seconds": 3,
      "prompt_influence": 0.3,
      "loop": false
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "DAD0IIgjyZK2loZLmh7m",
+    "node_id": "0FfCfdpePIjPFACUe40E",
+    "credits": 5
    },
    "notes": "When the player passes a grandstand within 40 m, or overtakes there. 6 s cooldown."
   },
@@ -6217,7 +6365,7 @@
    "triggers": [
     "amb.crowd.finish"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -6226,7 +6374,11 @@
      "duration_seconds": 5,
      "prompt_influence": 0.3,
      "loop": false
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "Xj94q2vdvXYX6qiBr4DZ",
+    "node_id": "3ZRyKkZ9IwJuBbNFYbE7",
+    "credits": 8
    },
    "notes": "Fire together with race.finish.cross on 01-03 (layered under sfx_race_finish_line)."
   },

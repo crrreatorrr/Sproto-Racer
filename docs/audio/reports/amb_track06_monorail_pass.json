@@ -1,0 +1,31 @@
+{
+  "id": "amb_track06_monorail_pass",
+  "kind": "ambience",
+  "loop": false,
+  "before": {
+    "duration": 5,
+    "lufs": -17.6,
+    "truePeak": -5.2,
+    "samplePeak": -5.3,
+    "leadingSilence": 0.023
+  },
+  "after": {
+    "duration": 4.968938,
+    "lufs": -24.2,
+    "truePeak": -12,
+    "samplePeak": -12,
+    "leadingSilence": 0.145,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/ambience/amb_track06_monorail_pass.ogg",
+      "bytes": 37143
+    },
+    {
+      "file": "public/audio/ambience/amb_track06_monorail_pass.m4a",
+      "bytes": 61595
+    }
+  ]
+}

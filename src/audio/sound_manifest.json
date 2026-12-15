@@ -1342,7 +1342,7 @@
     "ui.results.row",
     "ui.bind.capture"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -1368,12 +1368,27 @@
       "generation_id": "yg4sY0w6IlE4kLUOak5x",
       "node_id": "oRz9LidTPgU0s7LQBygC",
       "credits": 1
+     },
+     "ui_focus_01": {
+      "generation_id": "vf0dYBHM4zy1li8lIxjE",
+      "node_id": "3PLCx8qwlHCBBsFRtV7b",
+      "credits": 1,
+      "prompt": "Menu cursor tick, crisp clear plastic click with a bright short blip, dry, close-mic, arcade kart racing game sound"
      }
     },
-    "credits": 2
+    "credits": 4,
+    "discarded": [
+     {
+      "variant": "ui_focus_01",
+      "generation_id": "2NoLf4G6VqAwGSzu4YMW",
+      "node_id": "3PLCx8qwlHCBBsFRtV7b",
+      "credits": 1,
+      "reason": "came back silent (peak -62.7 dBFS); retaken with a new prompt"
+     }
+    ]
    },
    "fallback": "click",
-   "notes": "Round-robin; also used for volume-slider notches, results rows and the controller-capture prompt. Partially generated: 2 of 3 variants have files; the rest wait in pending-generation.json."
+   "notes": "Round-robin; also used for volume-slider notches, results rows and the controller-capture prompt."
   },
   {
    "id": "ui_confirm",
@@ -6189,7 +6204,7 @@
    "triggers": [
     "amb.track07.bed"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -6198,7 +6213,11 @@
      "duration_seconds": 30,
      "prompt_influence": 0.3,
      "loop": true
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "51cDenkLuSAccbK5XI8S",
+    "node_id": "cSZhtDb7uFOeTgs04PyX",
+    "credits": 50
    }
   },
   {
@@ -6219,7 +6238,7 @@
    "triggers": [
     "amb.track08.bed"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -6228,7 +6247,11 @@
      "duration_seconds": 30,
      "prompt_influence": 0.3,
      "loop": true
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "wcEH68S1xnoyh56ujPHZ",
+    "node_id": "bu0K6g4xZHeaAoyLvUMf",
+    "credits": 50
    }
   },
   {
@@ -6249,7 +6272,7 @@
    "triggers": [
     "amb.track09.district.rome"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -6258,7 +6281,11 @@
      "duration_seconds": 20,
      "prompt_influence": 0.3,
      "loop": true
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "euMGmUDrG3H5n8cTJprP",
+    "node_id": "ZSS5vppsbmVgwXr7QDJu",
+    "credits": 33
    },
    "notes": "District bed: Colosseum. Two beds at most play at once (crossfade 3 s)."
   },
@@ -6280,7 +6307,7 @@
    "triggers": [
     "amb.track09.district.petra"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -6289,7 +6316,11 @@
      "duration_seconds": 20,
      "prompt_influence": 0.3,
      "loop": true
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "unGXRJh1KpvZECgkhOdV",
+    "node_id": "mjuCcAQZNJFhWyE6S48y",
+    "credits": 33
    },
    "notes": "District bed: Petra. Two beds at most play at once (crossfade 3 s)."
   },
@@ -6311,7 +6342,7 @@
    "triggers": [
     "amb.track09.district.agra"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -6320,7 +6351,11 @@
      "duration_seconds": 20,
      "prompt_influence": 0.3,
      "loop": true
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "DmHdZRqVCySkjzdWHOtB",
+    "node_id": "8M949olY4SmpKIpxZXmS",
+    "credits": 33
    },
    "notes": "District bed: Taj Mahal. Two beds at most play at once (crossfade 3 s)."
   },
@@ -6342,7 +6377,7 @@
    "triggers": [
     "amb.track09.district.greatwall"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -6351,7 +6386,11 @@
      "duration_seconds": 20,
      "prompt_influence": 0.3,
      "loop": true
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "Dv8sMUSQMKPrCLl1a3b3",
+    "node_id": "eBUvZjOVunKNhI9WRU64",
+    "credits": 33
    },
    "notes": "District bed: Great Wall at Mutianyu. Two beds at most play at once (crossfade 3 s)."
   },
@@ -6373,7 +6412,7 @@
    "triggers": [
     "amb.track09.district.machupicchu"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -6382,7 +6421,11 @@
      "duration_seconds": 20,
      "prompt_influence": 0.3,
      "loop": true
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "3U6jecY6Neri7Kp6Hjf1",
+    "node_id": "er6PHRlsQsYM1RPlDInd",
+    "credits": 33
    },
    "notes": "District bed: Machu Picchu. Two beds at most play at once (crossfade 3 s)."
   },
@@ -6404,7 +6447,7 @@
    "triggers": [
     "amb.track09.district.chichenitza"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -6413,7 +6456,11 @@
      "duration_seconds": 20,
      "prompt_influence": 0.3,
      "loop": true
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "eqxKZxnsIHNeE4s518Cr",
+    "node_id": "NW8drx8WJLoijBlGjy1n",
+    "credits": 33
    },
    "notes": "District bed: Chichen Itza. Two beds at most play at once (crossfade 3 s)."
   },
@@ -6435,7 +6482,7 @@
    "triggers": [
     "amb.track09.district.rio"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -6444,7 +6491,11 @@
      "duration_seconds": 20,
      "prompt_influence": 0.3,
      "loop": true
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "amNGtdFBKmX98Bpvgy3a",
+    "node_id": "EsbWBByiIKJb2joHQJjt",
+    "credits": 33
    },
    "notes": "District bed: Christ the Redeemer / Rio. Two beds at most play at once (crossfade 3 s)."
   },
@@ -6583,7 +6634,7 @@
    "triggers": [
     "amb.track01.drum"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -6592,7 +6643,11 @@
      "duration_seconds": 6,
      "prompt_influence": 0.3,
      "loop": true
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "BxQwxD9yyOsQOyTZcRMB",
+    "node_id": "jscKxrwr5yk7aby90HSl",
+    "credits": 10
    },
    "notes": "Spatial at getFixtureState().drumX."
   },
@@ -6614,7 +6669,7 @@
    "triggers": [
     "amb.track04.bells"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -6623,7 +6678,11 @@
      "duration_seconds": 8,
      "prompt_influence": 0.3,
      "loop": false
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "A0g241Yun5WnNvgpWaCY",
+    "node_id": "qL2NudIIQjgSJucRrkl6",
+    "credits": 13
    },
    "notes": "Spatial at the bell tower; once per lap as the player passes, plus every 40-70 s at random."
   },
@@ -6645,7 +6704,7 @@
    "triggers": [
     "amb.track04.watermill"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -6654,7 +6713,11 @@
      "duration_seconds": 8,
      "prompt_influence": 0.3,
      "loop": true
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "WbwG21QXTszCVsrbttDb",
+    "node_id": "eVxbz94CgRyqKPzkRq3h",
+    "credits": 13
    },
    "notes": "Spatial at the watermill wheel."
   },
@@ -6676,7 +6739,7 @@
    "triggers": [
     "amb.track05.habitat"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -6685,7 +6748,11 @@
      "duration_seconds": 8,
      "prompt_influence": 0.3,
      "loop": true
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "og2xqi8UiAVLEDNVY4k4",
+    "node_id": "t86PZLCpVwlEYnHiUjy9",
+    "credits": 13
    },
    "notes": "Spatial at each habitat (nearest 2)."
   },
@@ -6707,7 +6774,7 @@
    "triggers": [
     "amb.track06.monorail"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -6716,7 +6783,11 @@
      "duration_seconds": 5,
      "prompt_influence": 0.3,
      "loop": false
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "oyLac4MmAqa0qBWSQJXe",
+    "node_id": "9Y4179DJQAT8BhM98qLg",
+    "credits": 8
    },
    "notes": "Spatial on each shuttle when it comes within 60 m."
   },
@@ -6738,7 +6809,7 @@
    "triggers": [
     "amb.track07.surf"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -6747,7 +6818,11 @@
      "duration_seconds": 10,
      "prompt_influence": 0.3,
      "loop": true
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "IDMqUfzAvsWOYXqQKdij",
+    "node_id": "eFVppI23MESe1NvjRopE",
+    "credits": 17
    },
    "notes": "Spatial along the breakwater (nearest point)."
   },
@@ -6775,7 +6850,7 @@
     "amb.track07.gulls",
     "amb.track09.rio.gulls"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -6788,7 +6863,21 @@
     "variantPrompts": {
      "amb_track07_gulls_01": "Seagulls calling overhead, a few sharp cries, outdoors, arcade kart racing game sound",
      "amb_track07_gulls_02": "Two seagulls squawking and laughing nearby, short, outdoors, arcade kart racing game sound"
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generations": {
+     "amb_track07_gulls_01": {
+      "generation_id": "mGjxUUbdQhz2Pqpu0q8N",
+      "node_id": "haCL2ybd7fLhHniH2hUz",
+      "credits": 5
+     },
+     "amb_track07_gulls_02": {
+      "generation_id": "woUqMTN81pJcMXeQGQES",
+      "node_id": "yazZOP4vbJ8IC4wwiH1c",
+      "credits": 5
+     }
+    },
+    "credits": 10
    },
    "notes": "Random every 8-20 s at a random position near the player."
   },
@@ -6810,7 +6899,7 @@
    "triggers": [
     "amb.track07.buoy"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -6819,7 +6908,11 @@
      "duration_seconds": 4,
      "prompt_influence": 0.3,
      "loop": false
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "Ju1YTRnXPR9EK3qnTlkx",
+    "node_id": "mNSrupq5HtEUqloWasyb",
+    "credits": 7
    },
    "notes": "Spatial at each bell buoy, every 4-9 s."
   },
@@ -6880,7 +6973,7 @@
    "triggers": [
     "amb.track08.tunnel"
    ],
-   "status": "new",
+   "status": "generated",
    "source": {
     "generator": "elevenlabs",
     "model": "eleven_text_to_sound_v3",
@@ -6889,7 +6982,11 @@
      "duration_seconds": 8,
      "prompt_influence": 0.3,
      "loop": true
-    }
+    },
+    "flow_id": "pnHCtTh50rq6vxwflZwj",
+    "generation_id": "HX3KMbkiJ0PFtvwf8yky",
+    "node_id": "Zj4HTdUCjdKOCTHMbhEN",
+    "credits": 13
    },
    "notes": "Inside orchidTunnelSpan: crossfade the bed to this and send engine/tyres to a short reverb (1.2 s)."
   },

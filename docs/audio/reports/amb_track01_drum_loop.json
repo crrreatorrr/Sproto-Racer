@@ -1,0 +1,34 @@
+{
+  "id": "amb_track01_drum_loop",
+  "kind": "ambience",
+  "loop": true,
+  "before": {
+    "duration": 6,
+    "lufs": -16.8,
+    "truePeak": -5.9,
+    "samplePeak": -6,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 4.507833,
+    "lufs": -24.2,
+    "truePeak": -12.3,
+    "samplePeak": -12.3,
+    "leadingSilence": 0,
+    "seamJumpDb": 3.37,
+    "seamClick": false,
+    "seamStep": 0.0032,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/ambience/amb_track01_drum_loop.ogg",
+      "bytes": 37696
+    },
+    {
+      "file": "public/audio/ambience/amb_track01_drum_loop.m4a",
+      "bytes": 55943
+    }
+  ]
+}

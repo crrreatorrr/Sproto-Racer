@@ -1,0 +1,31 @@
+{
+  "id": "amb_track07_buoy_bell",
+  "kind": "ambience",
+  "loop": false,
+  "before": {
+    "duration": 4,
+    "lufs": -35.1,
+    "truePeak": -20.8,
+    "samplePeak": -20.9,
+    "leadingSilence": 0.112
+  },
+  "after": {
+    "duration": 3.923375,
+    "lufs": -23.3,
+    "truePeak": -9,
+    "samplePeak": -9,
+    "leadingSilence": 0.055,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/ambience/amb_track07_buoy_bell.ogg",
+      "bytes": 33242
+    },
+    {
+      "file": "public/audio/ambience/amb_track07_buoy_bell.m4a",
+      "bytes": 48844
+    }
+  ]
+}

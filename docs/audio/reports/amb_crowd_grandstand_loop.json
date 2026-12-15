@@ -1,0 +1,34 @@
+{
+  "id": "amb_crowd_grandstand_loop",
+  "kind": "ambience",
+  "loop": true,
+  "before": {
+    "duration": 12,
+    "lufs": -39.3,
+    "truePeak": -27.5,
+    "samplePeak": -27.6,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 10.5065,
+    "lufs": -24.1,
+    "truePeak": -12.1,
+    "samplePeak": -12.1,
+    "leadingSilence": 0,
+    "seamJumpDb": 0.17,
+    "seamClick": false,
+    "seamStep": 0.0093,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/ambience/amb_crowd_grandstand_loop.ogg",
+      "bytes": 95014
+    },
+    {
+      "file": "public/audio/ambience/amb_crowd_grandstand_loop.m4a",
+      "bytes": 128924
+    }
+  ]
+}

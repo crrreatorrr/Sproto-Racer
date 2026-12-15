@@ -1,0 +1,31 @@
+{
+  "id": "sfx_item_puck_zap",
+  "kind": "sfx",
+  "loop": false,
+  "before": {
+    "duration": 1.2,
+    "lufs": -18.9,
+    "truePeak": -5.3,
+    "samplePeak": -5.7,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 1.206563,
+    "lufs": -18.7,
+    "truePeak": -2.6,
+    "samplePeak": -2.8,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/sfx_item_puck_zap.ogg",
+      "bytes": 8323
+    },
+    {
+      "file": "public/audio/sfx/sfx_item_puck_zap.m4a",
+      "bytes": 15999
+    }
+  ]
+}

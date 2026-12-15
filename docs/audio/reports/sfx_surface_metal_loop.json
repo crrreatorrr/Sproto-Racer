@@ -1,0 +1,34 @@
+{
+  "id": "sfx_surface_metal_loop",
+  "kind": "sfx",
+  "loop": true,
+  "before": {
+    "duration": 6,
+    "lufs": -27.2,
+    "truePeak": -3.3,
+    "samplePeak": -3.3,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 5.9565,
+    "lufs": -23.9,
+    "truePeak": -3,
+    "samplePeak": -3,
+    "leadingSilence": 0,
+    "seamJumpDb": 2.3,
+    "seamClick": false,
+    "seamStep": 0.0043,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/sfx_surface_metal_loop.ogg",
+      "bytes": 41886
+    },
+    {
+      "file": "public/audio/sfx/sfx_surface_metal_loop.m4a",
+      "bytes": 73838
+    }
+  ]
+}

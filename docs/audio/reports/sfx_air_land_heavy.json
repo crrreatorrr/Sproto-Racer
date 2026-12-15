@@ -1,0 +1,31 @@
+{
+  "id": "sfx_air_land_heavy",
+  "kind": "sfx",
+  "loop": false,
+  "before": {
+    "duration": 1,
+    "lufs": -29.5,
+    "truePeak": -17.3,
+    "samplePeak": -17.3,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 1.006563,
+    "lufs": -17.6,
+    "truePeak": -1.7,
+    "samplePeak": -1.8,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/sfx_air_land_heavy.ogg",
+      "bytes": 8422
+    },
+    {
+      "file": "public/audio/sfx/sfx_air_land_heavy.m4a",
+      "bytes": 13390
+    }
+  ]
+}

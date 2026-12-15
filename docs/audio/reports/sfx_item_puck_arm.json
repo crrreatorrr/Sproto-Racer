@@ -1,0 +1,31 @@
+{
+  "id": "sfx_item_puck_arm",
+  "kind": "sfx",
+  "loop": false,
+  "before": {
+    "duration": 0.6,
+    "lufs": -14.8,
+    "truePeak": -1.2,
+    "samplePeak": -1.6,
+    "leadingSilence": 0.012
+  },
+  "after": {
+    "duration": 0.559354,
+    "lufs": -17.7,
+    "truePeak": -2,
+    "samplePeak": -2,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/sfx_item_puck_arm.ogg",
+      "bytes": 5022
+    },
+    {
+      "file": "public/audio/sfx/sfx_item_puck_arm.m4a",
+      "bytes": 8001
+    }
+  ]
+}

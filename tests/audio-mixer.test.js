@@ -295,7 +295,8 @@ describe('loader', () => {
     assert.ok(fetch.calls.every((u) => u.endsWith('.ogg')), 'the preferred codec only');
     assert.equal(loader.status('stg_finish_win'), 'ready');
     assert.ok(loader.buffer('stg_finish_win'));
-    assert.equal(loader.status('ui_focus'), 'missing');
+    // A boot-scope sound with no file yet (ui_focus has had one variant since 2026-12-15).
+    assert.equal(loader.status('ui_confirm'), 'missing');
     assert.equal(loader.status('mus_menu_paddock'), 'idle');
   });
 

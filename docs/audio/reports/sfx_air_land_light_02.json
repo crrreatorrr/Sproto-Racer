@@ -1,0 +1,31 @@
+{
+  "id": "sfx_air_land_light_02",
+  "kind": "sfx",
+  "loop": false,
+  "before": {
+    "duration": 0.6,
+    "lufs": -35.8,
+    "truePeak": -24.2,
+    "samplePeak": -24.2,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 0.606563,
+    "lufs": -17.5,
+    "truePeak": -2.6,
+    "samplePeak": -2.6,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/sfx/sfx_air_land_light_02.ogg",
+      "bytes": 5069
+    },
+    {
+      "file": "public/audio/sfx/sfx_air_land_light_02.m4a",
+      "bytes": 8675
+    }
+  ]
+}

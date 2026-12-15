@@ -144,6 +144,8 @@
   "audio/ambience/wind_sky_stream.m4a"
  ],
  "ui_focus": [
+  "audio/ui/ui_focus_01.ogg",
+  "audio/ui/ui_focus_01.m4a",
   "audio/ui/ui_focus_02.ogg",
   "audio/ui/ui_focus_02.m4a",
   "audio/ui/ui_focus_03.ogg",
@@ -701,6 +703,42 @@
   "audio/ambience/amb_track06_bed.ogg",
   "audio/ambience/amb_track06_bed.m4a"
  ],
+ "amb_track07_bed": [
+  "audio/ambience/amb_track07_bed.ogg",
+  "audio/ambience/amb_track07_bed.m4a"
+ ],
+ "amb_track08_bed": [
+  "audio/ambience/amb_track08_bed.ogg",
+  "audio/ambience/amb_track08_bed.m4a"
+ ],
+ "amb_track09_rome": [
+  "audio/ambience/amb_track09_rome.ogg",
+  "audio/ambience/amb_track09_rome.m4a"
+ ],
+ "amb_track09_petra": [
+  "audio/ambience/amb_track09_petra.ogg",
+  "audio/ambience/amb_track09_petra.m4a"
+ ],
+ "amb_track09_agra": [
+  "audio/ambience/amb_track09_agra.ogg",
+  "audio/ambience/amb_track09_agra.m4a"
+ ],
+ "amb_track09_greatwall": [
+  "audio/ambience/amb_track09_greatwall.ogg",
+  "audio/ambience/amb_track09_greatwall.m4a"
+ ],
+ "amb_track09_machupicchu": [
+  "audio/ambience/amb_track09_machupicchu.ogg",
+  "audio/ambience/amb_track09_machupicchu.m4a"
+ ],
+ "amb_track09_chichenitza": [
+  "audio/ambience/amb_track09_chichenitza.ogg",
+  "audio/ambience/amb_track09_chichenitza.m4a"
+ ],
+ "amb_track09_rio": [
+  "audio/ambience/amb_track09_rio.ogg",
+  "audio/ambience/amb_track09_rio.m4a"
+ ],
  "amb_crowd_grandstand_loop": [
   "audio/ambience/amb_crowd_grandstand_loop.ogg",
   "audio/ambience/amb_crowd_grandstand_loop.m4a"
@@ -713,8 +751,46 @@
   "audio/ambience/amb_crowd_finish_roar.ogg",
   "audio/ambience/amb_crowd_finish_roar.m4a"
  ],
+ "amb_track01_drum_loop": [
+  "audio/ambience/amb_track01_drum_loop.ogg",
+  "audio/ambience/amb_track01_drum_loop.m4a"
+ ],
+ "amb_track04_bells": [
+  "audio/ambience/amb_track04_bells.ogg",
+  "audio/ambience/amb_track04_bells.m4a"
+ ],
+ "amb_track04_watermill_loop": [
+  "audio/ambience/amb_track04_watermill_loop.ogg",
+  "audio/ambience/amb_track04_watermill_loop.m4a"
+ ],
+ "amb_track05_habitat_loop": [
+  "audio/ambience/amb_track05_habitat_loop.ogg",
+  "audio/ambience/amb_track05_habitat_loop.m4a"
+ ],
+ "amb_track06_monorail_pass": [
+  "audio/ambience/amb_track06_monorail_pass.ogg",
+  "audio/ambience/amb_track06_monorail_pass.m4a"
+ ],
+ "amb_track07_surf_loop": [
+  "audio/ambience/amb_track07_surf_loop.ogg",
+  "audio/ambience/amb_track07_surf_loop.m4a"
+ ],
+ "amb_track07_gulls": [
+  "audio/ambience/amb_track07_gulls_01.ogg",
+  "audio/ambience/amb_track07_gulls_01.m4a",
+  "audio/ambience/amb_track07_gulls_02.ogg",
+  "audio/ambience/amb_track07_gulls_02.m4a"
+ ],
+ "amb_track07_buoy_bell": [
+  "audio/ambience/amb_track07_buoy_bell.ogg",
+  "audio/ambience/amb_track07_buoy_bell.m4a"
+ ],
  "amb_waterfall_loop": [
   "audio/ambience/amb_waterfall_loop.ogg",
   "audio/ambience/amb_waterfall_loop.m4a"
+ ],
+ "amb_track08_tunnel_loop": [
+  "audio/ambience/amb_track08_tunnel_loop.ogg",
+  "audio/ambience/amb_track08_tunnel_loop.m4a"
  ]
 }

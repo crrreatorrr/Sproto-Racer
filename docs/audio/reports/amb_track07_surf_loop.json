@@ -1,0 +1,34 @@
+{
+  "id": "amb_track07_surf_loop",
+  "kind": "ambience",
+  "loop": true,
+  "before": {
+    "duration": 10,
+    "lufs": -16.4,
+    "truePeak": -4.1,
+    "samplePeak": -4.1,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 8.497167,
+    "lufs": -23.7,
+    "truePeak": -11.5,
+    "samplePeak": -11.5,
+    "leadingSilence": 0,
+    "seamJumpDb": 0.49,
+    "seamClick": false,
+    "seamStep": 0.0027,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/ambience/amb_track07_surf_loop.ogg",
+      "bytes": 57858
+    },
+    {
+      "file": "public/audio/ambience/amb_track07_surf_loop.m4a",
+      "bytes": 104605
+    }
+  ]
+}

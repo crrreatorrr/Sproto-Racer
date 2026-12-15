@@ -11,7 +11,7 @@
       "group": "ui",
       "node_type": "sfx",
       "model_id": "eleven_text_to_sound_v3",
-      "prompt": "Soft short menu cursor tick, light plastic click with a tiny bright blip, very short, dry, close-mic, arcade kart racing game sound",
+      "prompt": "Menu cursor tick, crisp clear plastic click with a bright short blip, dry, close-mic, arcade kart racing game sound",
       "model_parameters": {
         "duration_seconds": 0.5,
         "prompt_influence": 0.6,

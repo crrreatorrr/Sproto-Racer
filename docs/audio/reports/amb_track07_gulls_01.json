@@ -1,0 +1,31 @@
+{
+  "id": "amb_track07_gulls_01",
+  "kind": "ambience",
+  "loop": false,
+  "before": {
+    "duration": 3,
+    "lufs": -38.3,
+    "truePeak": -26.3,
+    "samplePeak": -26.4,
+    "leadingSilence": 0.093
+  },
+  "after": {
+    "duration": 2.7955,
+    "lufs": -23.9,
+    "truePeak": -12.1,
+    "samplePeak": -12.1,
+    "leadingSilence": 0.032,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/ambience/amb_track07_gulls_01.ogg",
+      "bytes": 24254
+    },
+    {
+      "file": "public/audio/ambience/amb_track07_gulls_01.m4a",
+      "bytes": 34906
+    }
+  ]
+}

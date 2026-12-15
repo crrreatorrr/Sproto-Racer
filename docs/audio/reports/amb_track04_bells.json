@@ -1,0 +1,31 @@
+{
+  "id": "amb_track04_bells",
+  "kind": "ambience",
+  "loop": false,
+  "before": {
+    "duration": 8,
+    "lufs": -13.9,
+    "truePeak": -3,
+    "samplePeak": -3,
+    "leadingSilence": 0
+  },
+  "after": {
+    "duration": 8.006542,
+    "lufs": -23.9,
+    "truePeak": -13.4,
+    "samplePeak": -13.4,
+    "leadingSilence": 0,
+    "ok": true,
+    "problems": []
+  },
+  "files": [
+    {
+      "file": "public/audio/ambience/amb_track04_bells.ogg",
+      "bytes": 77030
+    },
+    {
+      "file": "public/audio/ambience/amb_track04_bells.m4a",
+      "bytes": 98442
+    }
+  ]
+}

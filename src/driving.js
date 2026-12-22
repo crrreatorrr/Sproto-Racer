@@ -88,6 +88,8 @@ export function createKart(tuning = {speed:1, accel:1, turn:1}) {
     skyBoxKey:-1, skyBoxGot:0,
     // The main lane and lap this kart was last knocked out of (see laneVisit). Kept through the rescue.
     skyKnocked:-1,
+    // The open edge it last fell off, by unwrapped distance in metres, so another lap differs.
+    edgeFell:-1,
     // Set at take-off and read while airborne. Listed here so restoring a snapshot clears them.
     airFloorY:null, takeoffPitch:0, takeoffRoll:0,
   };
@@ -213,7 +215,12 @@ function advanceKart(kart,road,signedSpeed,dt){
     if(Math.abs(kart.x)>=(road.widthAt?.(kart.s)??road.width??16)/2){
       const side=Math.sign(kart.x), gap=road.dropAt?.(kart.s,side);
       if(gap){
-        kart.fall={time:0,exitS:kart.s,respawnS:Math.floor(kart.s/road.length)*road.length+gap.start-10,
+        // Back before the edge the first time. On a bend a late steer falls from there every time,
+        // so a second fall at the same edge in the same lap goes back after it.
+        const base=Math.floor(kart.s/road.length)*road.length, edge=Math.round(base+gap.start);
+        const again=kart.edgeFell===edge;
+        kart.edgeFell=edge;
+        kart.fall={time:0,exitS:kart.s,respawnS:base+(again?gap.end+10:gap.start-10),
           along:ds/dt,across:side*Math.max(3,side*kart.lateralSpeed)};
         kart.grounded=false;kart.hopping=false;kart.pendingDrift=false;
         if(kart.y<=0)kart.vy=0;
@@ -252,8 +259,8 @@ function stepFall(kart,road,dt){
   kart.vy-=GRAVITY*dt;
   kart.roll+=Math.sign(f.across)*.75*dt;
   if(f.time>=1.25){
-    const rescues=kart.rescues+1, skyKnocked=kart.skyKnocked;
-    Object.assign(kart,createKart(kart.tuning),{s:f.respawnS,speed:8,rescues,skyKnocked});
+    const rescues=kart.rescues+1, {skyKnocked,edgeFell}=kart;
+    Object.assign(kart,createKart(kart.tuning),{s:f.respawnS,speed:8,rescues,skyKnocked,edgeFell});
   }
 }
 

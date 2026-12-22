@@ -245,6 +245,8 @@ export function encodeWireSnapshot(world, ackBySeat = {}) {
           : null,
         // The lane and lap it was last knocked out of: it cannot be knocked out there again.
         kn: k.skyKnocked,
+        // The open edge and lap it last fell off: a second fall there is rescued past it.
+        ef: k.edgeFell,
         tk: k.trickCount ? [k.trickCount, k.trickKind, Math.round(k.trickTime * 1000)] : null,
       };
     }),
@@ -314,6 +316,7 @@ export function decodeWireKart(w) {
     skyBoxGot: w.sk ? w.sk[10] ?? 0 : 0,
     skyHurt: w.sk ? (w.sk[11] ?? 0) / 1000 : 0,
     skyKnocked: w.kn ?? -1,
+    edgeFell: w.ef ?? -1,
     trickCount: w.tk ? w.tk[0] : 0,
     trickKind: w.tk ? w.tk[1] : 0,
     trickTime: w.tk ? w.tk[2] / 1000 : 0,

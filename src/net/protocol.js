@@ -16,7 +16,8 @@ export const MATCH_KIND = 'sproto_racer';
 // 3: the wire snapshot sends the reserve item as `ri` (it used to overwrite reverse speed, `rv`)
 //    and an unending item life as -1.
 // 4: each kart in the wire snapshot carries `kn`, the Sky Lane it was last knocked out of.
-export const NET_VERSION = '4';
+// 5: each kart also carries `ef`, the open edge it last fell off.
+export const NET_VERSION = '5';
 export const DEFAULT_MAX_SEATS = 6;
 export const MAX_SEATS_LIMIT = 12;
 

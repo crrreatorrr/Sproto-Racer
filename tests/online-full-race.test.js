@@ -51,16 +51,15 @@ describe('rollback netcode: full races', () => {
       ...options,
       // Wait for every human, however far behind the leading AI. These "humans" are the rival
       // autopilot sent through human controls, so mid-slide steering easing slows them: the
-      // slowest falls many times at one spot on track01 and finishes 80 to 270 s after the winner,
-      // depending on the seed.
-      host: { finishGraceSeconds: 330 },
+      // slowest finishes 60 to 90 s after the winner on track01, depending on the seed.
+      host: { finishGraceSeconds: 200 },
       onHostTick() {
         const actors = m.host.world.state.actors;
         for (let i = 0; i < options.humans; i++) if (actors[i].kart.flying) flying.ticks++;
       },
     });
     m.start();
-    assert.ok(m.runRace(700), 'the race finished');
+    assert.ok(m.runRace(560), 'the race finished');
     const results = m.host.results;
     assert.equal(results.tick, m.host.raceTick);
     assert.equal(results.standings.length, options.seatCount);

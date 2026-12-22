@@ -89,14 +89,15 @@ describe('campaign grants', () => {
   });
 
   it('lets a time trial find a secret and not a clock part', () => {
+    const ticket = SECRET_VOLUMES.find((volume) => volume.id === 'faded_grid_ticket');
     const seen = planObserve(() => false, freshMemory(), {
-      mode: 'trial', trackId: 'track01', sector: 11, lap: 3, along: 0.84, x: -8,
+      mode: 'trial', trackId: 'track01', sector: 11, lap: 3, along: ticket.along, x: ticket.x,
       position: 1, racers: 1, elapsed: 20, s: 10, countdown: 0, actors: [],
     });
     assert.ok(seen.flags.includes('found_faded_grid_ticket'));
     assert.equal(seen.flags.includes('has_launch_coil'), false);
     const sandbox = planObserve(() => false, freshMemory(), {
-      mode: 'test', trackId: 'track01', sector: 11, lap: 3, along: 0.84, x: -8,
+      mode: 'test', trackId: 'track01', sector: 11, lap: 3, along: ticket.along, x: ticket.x,
       position: 1, racers: 1, elapsed: 4, s: 1, countdown: 0, actors: [],
     });
     assert.deepEqual(sandbox.flags, []);
@@ -180,6 +181,51 @@ describe('the survey plate', () => {
       assert.ok(world.state.done);
     }
   });
+});
+
+describe('the grid ticket and the freight tag', () => {
+  // `rivalLaps`: the largest share of rival laps that may cross the spot. On the Loading Dock
+  // straight a rival is sometimes pushed along the wall, so the ticket cannot be missed by all.
+  for (const [id, rivalLaps] of [['faded_grid_ticket', 0.1], ['freight_tag', 0]]) {
+    const volume = SECRET_VOLUMES.find((item) => item.id === id);
+    const course = CIRCUITS.find((item) => item.id === volume.trackId);
+    const near = (x, along = volume.along) => secretHere({
+      mode: 'race', trackId: volume.trackId, sector: volume.sector, lap: volume.lapMin, along, x,
+    });
+
+    it(`${id} lies at the edge, off the centre line`, () => {
+      const track = createTrackCore(course);
+      const section = track.sections[volume.sector];
+      const edge = track.edgeAt(section.start + volume.along * (section.end - section.start), -1);
+      assert.equal(near(0), null, 'at the centre line');
+      assert.equal(near(-edge / 2), null, 'half way to the edge');
+      assert.equal(near(1.5 - edge)?.flag, volume.flag, 'reachable');
+    });
+
+    it(`${id} is off the lines rivals race`, () => {
+      const crossed = new Set();
+      let laps = 0;
+      for (const seed of [1, 2, 3]) {
+        const world = createSimWorld({
+          course, seed, finishRule: 'all_racers',
+          seats: Array.from({ length: 6 }, (_, i) => ({ kind: 'ai', gridIndex: i })),
+        });
+        const { sections, length } = world.track;
+        const { start, end } = sections[volume.sector];
+        for (let tick = 0; tick < 60 * 600 && !world.state.done; tick++) {
+          world.step({});
+          for (const { id: seat, kart } of world.state.actors) {
+            const lap = Math.floor(kart.s / length), at = kart.s - lap * length;
+            if (lap < 0 || lap > 2 || at < start || at >= end) continue;
+            if (near(kart.x, (at - start) / (end - start))) crossed.add(`${seed}/${seat}/${lap}`);
+          }
+        }
+        assert.ok(world.state.done);
+        laps += world.state.actors.length * 3;
+      }
+      assert.ok(crossed.size <= laps * rivalLaps, `${crossed.size} of ${laps} rival laps crossed it`);
+    });
+  }
 });
 
 describe('story records', () => {

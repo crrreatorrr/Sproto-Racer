@@ -84,6 +84,16 @@ describe('feedback transport', () => {
     globalThis.hubSdk = sdk;
     expect(await transport.access()).toEqual({ ok: true, username: 'ken' });
   });
+
+  it('names the account a note is from, so an unsent one is kept for that player only', () => {
+    const transport = raceFeedbackTransport();
+    expect(transport.author()).toBe(null);
+    let session = { playerId: 'player-1' };
+    attachFeedbackSdk({ getSession: () => session });
+    expect(transport.author()).toBe('player-1');
+    session = null;
+    expect(transport.author()).toBe(null);
+  });
 });
 
 describe('feedback shortcut', () => {

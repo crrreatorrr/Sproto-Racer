@@ -464,12 +464,14 @@ function once(memory, id) {
 }
 
 export const SECRET_VOLUMES = Object.freeze([
-  { id: 'faded_grid_ticket', flag: 'found_faded_grid_ticket', trackId: 'track01', sector: 11, along: 0.84, x: -8, reach: 14, lapMin: 3 },
+  // The ticket lies against the left-hand wall, outside the lines karts race.
+  { id: 'faded_grid_ticket', flag: 'found_faded_grid_ticket', trackId: 'track01', sector: 11, along: 0.84, x: -14, reach: 2.5, lapMin: 3 },
   // The plate lies in the snow at the right-hand edge, outside the lines karts race.
   { id: 'survey_plate', flag: 'found_survey_plate', trackId: 'track02', sector: 0, along: 0.62, x: 13.5, reach: 2.5, lapMin: 1 },
   { id: 'survey_plate_jump', flag: 'found_survey_plate', trackId: 'track02', sector: 10, along: 0.78, x: 17, reach: 2.5, lapMin: 1 },
-  // Track 03's old Transfer Siding is now Eagle Traverse, the tenth sector.
-  { id: 'freight_tag', flag: 'found_freight_tag', trackId: 'track03', sector: 9, along: 0.46, x: -8, reach: 14, lapMin: 1 },
+  // Track 03's old Transfer Siding is now Eagle Traverse, the tenth sector: a Sky Lane. The tag is at
+  // the left-hand side of the lane, early on, where rivals keep to the middle and right.
+  { id: 'freight_tag', flag: 'found_freight_tag', trackId: 'track03', sector: 9, along: 0.24, x: -13, reach: 3, lapMin: 1 },
 ]);
 
 export function secretHere(snap) {

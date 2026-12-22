@@ -243,6 +243,8 @@ export function encodeWireSnapshot(world, ackBySeat = {}) {
             Math.round(k.rollTime * 1000), Math.round(k.tumble * 1000), b.skyChain, b.skyTier, Math.round(b.skyTimer * 1000),
             k.skyBoxKey, k.skyBoxGot, Math.round((k.skyHurt || 0) * 1000)]
           : null,
+        // The lane and lap it was last knocked out of: it cannot be knocked out there again.
+        kn: k.skyKnocked,
         tk: k.trickCount ? [k.trickCount, k.trickKind, Math.round(k.trickTime * 1000)] : null,
       };
     }),
@@ -311,6 +313,7 @@ export function decodeWireKart(w) {
     skyBoxKey: w.sk ? w.sk[9] ?? -1 : -1,
     skyBoxGot: w.sk ? w.sk[10] ?? 0 : 0,
     skyHurt: w.sk ? (w.sk[11] ?? 0) / 1000 : 0,
+    skyKnocked: w.kn ?? -1,
     trickCount: w.tk ? w.tk[0] : 0,
     trickKind: w.tk ? w.tk[1] : 0,
     trickTime: w.tk ? w.tk[2] / 1000 : 0,

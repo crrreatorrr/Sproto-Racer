@@ -1,2 +1,11 @@
 <!doctype html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#11191b"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><title>Sproto Racing</title></head><body><div id="app"></div><script type="module" src="/src/main.js"></script></body></html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#11191b"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><title>Sproto Racing</title><script>
+// If the game's script cannot load, say so. A slow load changes nothing: only a failed script shows the text.
+addEventListener('error',function(event){
+  if(event.target.tagName!=='SCRIPT')return;
+  var show=function(){var note=document.getElementById('load-failed');if(note)note.hidden=false;};
+  show();
+  // The script can fail before the text below has been read.
+  addEventListener('DOMContentLoaded',show);
+},true);
+</script></head><body><div id="app"><p id="load-failed" role="alert" hidden style="margin:0;padding:24px;font:18px/1.5 Arial,sans-serif;color:#f4f2e8;background:#10191c">Sproto Racing could not load. Check your connection and reload the page.</p></div><script type="module" src="/src/main.js"></script></body></html>

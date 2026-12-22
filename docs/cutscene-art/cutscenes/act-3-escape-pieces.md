@@ -91,7 +91,7 @@ NEGATIVE: no text, no letters, no numbers, no captions, no subtitles, no speech 
 
 **Where it is implemented.**
 
-- Point: Crestline, Survey Grid (sector 0, along 0.62, x 9) or Jump Calibration (sector 10, along 0.78, x 7). `SECRET_VOLUMES`.
+- Point: Crestline, Survey Grid (sector 0, along 0.62, x 13.5) or Jump Calibration (sector 10, along 0.78, x 17). `SECRET_VOLUMES`.
 - Trigger: `secretHere` and not `found_survey_plate`.
 - Hook: `planObserve` interrupt `c6`. Lines include Nobu and the flash. The still is the plate in the snow, once.
 - A round metal disc, blank, half buried, at the edge where the fog becomes a wall. No chisel marks that could be read as letters. Empty snow in the foreground.

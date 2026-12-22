@@ -42,6 +42,11 @@ export function createGarage(paddock,launch,relics=EMPTY_RELICS,table){
     document.getElementById('tag-car').textContent=car.name.toUpperCase();
     document.getElementById('tag-driver').textContent=driver.name.toUpperCase();
   }
+  // The choices are one Tab stop: Tab leaves the list, arrow keys move inside it.
+  function rove(target){
+    for(const b of panel.querySelectorAll('[data-choice]'))b.tabIndex=b===target?0:-1;
+  }
+  panel.addEventListener('focusin',e=>{const b=e.target.closest('[data-choice]');if(b)rove(b);});
   function update(){
     const choosingDriver=step==='driver';
     const now=choosingDriver?driver:car;
@@ -86,7 +91,7 @@ export function createGarage(paddock,launch,relics=EMPTY_RELICS,table){
     const now=choosingDriver?driver:car;
     panel.innerHTML='<div class="section-heading"><h2>'+(choosingDriver?'Choose your driver':'Choose your car')+'</h2><span class="mode-counter">'+(choosingDriver?'01':'02')+' / 02</span></div>'+
       '<p class="garage-relics"></p>'+
-      '<div class="garage-choices '+(choosingDriver?'':'garage-car-choices')+'" role="group" aria-label="'+(choosingDriver?'Drivers':'Cars')+'">'+choices.map((choice,i)=>{
+      '<div class="garage-choices '+(choosingDriver?'':'garage-car-choices')+'" role="group" aria-label="'+(choosingDriver?'Drivers':'Cars')+', arrow keys to browse">'+choices.map((choice,i)=>{
         const storyLock=choiceKind==='car'&&choice.id===STORY_CAR_ID&&!pageStory.hasFlag('assembled_spacetime_car');
         const locked=storyLock||!isUnlocked(choiceKind,choice.id,owned(),table);
         const blurb=storyLock?'Win the three clocks':locked?(lockReason(choiceKind,choice.id,table)??'Locked'):choice.class?className(choice)+' · '+choice.role:(choice.role??descriptions[i]??'');
@@ -94,6 +99,7 @@ export function createGarage(paddock,launch,relics=EMPTY_RELICS,table){
       }).join('')+'</div>'+
       '<div class="garage-detail" aria-live="polite"></div><div class="garage-actions"><button class="garage-back">Back</button><button class="launch" id="garage-next"></button></div>';
     panel.querySelectorAll('[data-choice]').forEach(b=>b.onclick=()=>{
+      rove(b);
       if(b.dataset.locked==='true'){
         notice=lockReason(choiceKind,b.dataset.choice,table)??'Locked';
         update();
@@ -119,6 +125,7 @@ export function createGarage(paddock,launch,relics=EMPTY_RELICS,table){
     };
     update();
     const current=panel.querySelector('[aria-pressed=true]');
+    rove(current??panel.querySelector('[data-choice]'));
     current?.focus({preventScroll:true});
     if(!choosingDriver)current?.scrollIntoView({block:'nearest'});
   }

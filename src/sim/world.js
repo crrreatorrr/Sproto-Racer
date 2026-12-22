@@ -46,6 +46,13 @@ export const ESCAPE_STEP = 0.05;
 const STILL_STEP = 0.02;
 // blockFixture's result for a kart that was already touching the face and could not slide.
 const PINNED = 2;
+// A kart stopped by a face below this speed (m/s) is pressing on it, not crashing into it:
+// each recoil lets it roll back about a metre and it meets the face again at walking pace.
+const PRESS_SPEED = 12;
+// Forward speed (m/s) of a kart creeping sideways along a face that stops all its forward travel.
+const CREEP_SPEED = 8;
+// Sideways speed (m/s) toward the side a driver steers for, so steering off a face stays quick.
+const STEER_PUSH = 9;
 
 function legacyContactMetrics(id) {
   const geep = id === 'geep';
@@ -467,7 +474,8 @@ export function createSimWorld(options = {}) {
   function features(a, move, dt, checkHazards = true) {
     const k = a.kart, oldS = move.old;
     a.hazardCooldown = Math.max(0, a.hazardCooldown - dt);
-    const heldBefore = a.touchingMask, triedS = k.s, triedX = k.x;
+    const heldBefore = a.touchingMask, triedS = k.s, triedX = k.x, hitSpeed = k.speed;
+    let stoppedByFace = false;
     if (checkHazards) {
       const hazards = track.hazards || [];
       for (let i = 0; i < hazards.length; i++) {
@@ -485,22 +493,13 @@ export function createSimWorld(options = {}) {
           // the face. Before, a kart that met a face gently (or side-on) and then pressed on kept
           // full speed into it for ever and the HUD showed it. A kart that slides along the face
           // keeps its speed as it always has.
-          if ((!held || contact === PINNED) && Math.abs(stopped) > .04) recoil(k, stopped);
+          if ((!held || contact === PINNED) && Math.abs(stopped) > .04) {
+            recoil(k, stopped);
+            stoppedByFace = true;
+          }
           if (!held && !a.hazardCooldown) {
             play.hitHazard(a, h.type);
             a.hazardCooldown = 1.2;
-          }
-          if (held && a.isHuman && a.car === 'geep' && h.type === 'laneDivider' && k.grounded &&
-              intendedS > k.s && k.s - oldS < 0.8 * dt &&
-              Math.abs(k.x - move.oldX) < 0.8 * dt) {
-            // A bumper held against a divider cannot build forward speed in place.
-            // Preserve speed on a glancing contact or while moving away. Rivals have
-            // their own recovery (see unstick in gameplay-core.js).
-            k.speed = Math.min(k.speed, Math.max(0, (k.s - oldS) / dt));
-            if (move.controls.throttle > 0) {
-              a.notice = 'RELEASE GAS · REVERSE TO CLEAR';
-              a.noticeTime = 1.3;
-            }
           }
         }
       }
@@ -512,18 +511,44 @@ export function createSimWorld(options = {}) {
         clearFixtureOverlap(k,track.hazards);
       }
     }
-    // In a corner (two faces, such as the loading door and its post, or one face and the road
-    // edge) each face can let the kart slide while the other, or the corner fix above, puts it
-    // back. Still held there and it got nowhere this tick: take the speed into the corner away.
+    // Held: it still touches a face it touched on the tick before, and it got nowhere this tick.
+    // Judged from where the kart ended up, not from how each contact was resolved: the tiny
+    // sideways steps of a driver holding a line, or a second face, can make a pinned kart look
+    // like one sliding along the face. A real slide or a glancing contact moves, and keeps its speed.
     const held = checkHazards ? heldBefore & a.touchingMask : 0;
     if (held && Math.max(Math.abs(triedS - oldS), Math.abs(triedX - move.oldX)) > .04 &&
         Math.abs(k.s - oldS) < STILL_STEP && Math.abs(k.x - move.oldX) < STILL_STEP) {
-      let corner = (held & (held - 1)) !== 0;
-      if (!corner) {
+      // Rivals have their own recovery on a single face (see unstick in gameplay-core.js), so
+      // only a corner (two faces, or one face and the road edge) takes their speed away.
+      let stop = (a.isHuman && k.grounded) || (held & (held - 1)) !== 0;
+      if (!stop) {
         const edge = laneBounds(k, track, HALF_KART_WIDTH);
-        corner = k.x <= edge.min + .01 || k.x >= edge.max - .01;
+        stop = k.x <= edge.min + .01 || k.x >= edge.max - .01;
       }
-      if (corner) recoil(k, triedS - oldS);
+      if (stop) {
+        recoil(k, triedS - oldS);
+        stoppedByFace = true;
+      }
+    } else if (held && a.isHuman && k.grounded && triedS - oldS > .04 && k.s - oldS < STILL_STEP) {
+      // Nose on the face and creeping along it: no way forward yet, so no forward speed builds up.
+      const steer = move.controls.steer || 0;
+      k.speed = Math.min(k.speed, CREEP_SPEED);
+      if (Math.abs(steer) > .5) {
+        k.bumpVelocityX = Math.sign(steer) * STEER_PUSH;
+      } else if (move.controls.throttle > 0) {
+        a.notice = 'RELEASE GAS · REVERSE TO CLEAR';
+        a.noticeTime = 1.3;
+      }
+    }
+    if (stoppedByFace && a.isHuman && k.grounded && move.controls.throttle > 0 && (held || hitSpeed < PRESS_SPEED)) {
+      // Pressing on is a rocking at walking pace, not a string of crashes: enough to steer clear.
+      k.speed = Math.min(k.speed, 2);
+      k.bumpVelocityS = Math.max(-8, Math.min(8, k.bumpVelocityS));
+      // Only a driver who steers firmly is helped off the face, and only the way they steer.
+      const steer = move.controls.steer || 0;
+      if (Math.abs(steer) > .5) k.bumpVelocityX = Math.sign(steer) * STEER_PUSH;
+      a.notice = 'RELEASE GAS · REVERSE TO CLEAR';
+      a.noticeTime = 1.3;
     }
     const dist = k.s - oldS;
     if (dist <= 0) return;

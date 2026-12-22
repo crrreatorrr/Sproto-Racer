@@ -54,10 +54,11 @@ export function createSession(track, play, fx, records = pageRecords, onVisualCu
   let nextSample = 0;
   let ghostCursor = 0;
   let counting = false;
+  let ended = false;
 
   // Records are kept per layout of a circuit, so times set before a layout change are kept apart.
   const recordId = trialRecordId(track.id);
-  const readBest = () => acceptTrial(records.get(recordId), track.length);
+  const readBest = () => acceptTrial(records.get(recordId, track.length), track.length);
   function reloadBest() {
     best = readBest();
     ghostCursor = 0;
@@ -100,8 +101,23 @@ export function createSession(track, play, fx, records = pageRecords, onVisualCu
   function recordGhost() {
     const me = runner.localActor;
     if (state.mode !== 'trial' || (state.elapsed < nextSample && me.finish === null)) return;
-    const { s, x, y, yaw, rescues, flying } = me.kart;
-    const frame = [state.elapsed, s, x, y, yaw, rescues].map((v) => Math.round(v * 1000) / 1000);
+    let { s, x, y, yaw } = me.kart;
+    const { rescues, flying } = me.kart;
+    let time = state.elapsed;
+    if (me.finish !== null) {
+      // The run ends as the kart crosses the line, part of the way through this tick.
+      const from = runner.previousKart(runner.localSeat);
+      const line = track.length * state.laps;
+      const f = s > from.s ? Math.max(0, Math.min(1, (line - from.s) / (s - from.s))) : 1;
+      s = from.s + (s - from.s) * f;
+      x = from.x + (x - from.x) * f;
+      y = from.y + (y - from.y) * f;
+      yaw = lerpAngle(from.yaw, yaw, f);
+      time = me.finish;
+    }
+    const frame = [time, s, x, y, yaw, rescues].map((v) => Math.round(v * 1000) / 1000);
+    // The last sample may be from the tick before. Two frames cannot share a time.
+    if (rec.length && rec[rec.length - 1][0] >= frame[0]) rec.pop();
     // Local ghost pose only. The cloud leaderboard save still contains no frames.
     rec.push([...frame, flying ? 1 : 0]);
     nextSample = state.elapsed + 0.095;
@@ -136,19 +152,22 @@ export function createSession(track, play, fx, records = pageRecords, onVisualCu
       else if (input.nextPressed) select(held + 1);
     }
     counting = state.countdown > 0;
+    ended = state.done;
   }
 
   function onAfterTick() {
     const events = runner.drainEvents();
     cues.playAll(events);
     if (onEvents) { try { onEvents(events); } catch { /* audio never breaks a tick */ } }
-    if (counting) return;
+    // A tick asked for after the finish changes nothing.
+    if (counting || ended) return;
     track.setViewLap?.(skyLap());
     recordGhost();
-    if (state.done && state.mode === 'trial' && (!best || best.time >= state.elapsed)) {
-      const me = runner.localActor;
+    const me = runner.localActor;
+    // The record book keeps the better run, or adds this ghost to an equal time.
+    if (state.done && state.mode === 'trial') {
       best = noteTrial(records, recordId, best, {
-        time: state.elapsed,
+        time: me.finish,
         length: track.length,
         car: me.car,
         driver: me.driver,

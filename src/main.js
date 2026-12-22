@@ -3,7 +3,7 @@ import './style.css';
 import './race-menus.css';
 import {mountUI,MODES} from './ui.js';
 import {icon} from './icons.js';
-import {createInput,bindingName} from './input.js';
+import {createInput,bindingName,keyNames} from './input.js';
 import {driftGrade,meterBands} from './boost.js';
 import {controllerIsOpen,openController} from './controller.js';
 import {attachFeedbackSdk,createFeedbackHold,installRaceFeedback,raceBreadcrumbs} from './feedback.js';
@@ -41,9 +41,13 @@ import {lapReadout,leaveScript} from './dialogue.js';
 import {createAudio} from './audio/audio.js';
 import {volumeRowsHtml,bindVolumeRows} from './audio/volume-ui.js';
 import {restartKeyAction} from './restart-key.js';
+import {createResultsGuard} from './results-guard.js';
+import {createWrongWay} from './wrong-way.js';
+import {createTouchNotice} from './touch-notice.js';
 
 mountUI();
 const $=id=>document.getElementById(id);
+const touchNotice=createTouchNotice($('needs-keys'));
 const input=createInput();
 const perf=createPerfMonitor();
 // Graphics tier: the ?quality= override, then the saved choice, then Auto.
@@ -76,6 +80,14 @@ if(perf.enabled)window.__sprotoQuality={
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
 $('hero-canvas').append(renderer.domElement);
+// The browser can take the graphics away (a driver reset, too many tabs). The renderer rebuilds
+// itself if they come back; until then a race has nothing to show (LOAD-1).
+let graphicsLost=false;
+renderer.domElement.addEventListener('webglcontextlost',()=>{graphicsLost=true;});
+renderer.domElement.addEventListener('webglcontextrestored',()=>{
+  graphicsLost=false;
+  if(modal==='pause'&&$('reload-graphics')){if(document.hidden)pause();else closePanel();}
+});
 const paddock=createPaddock();
 const world=new THREE.Scene();
 // Like antialiasing, the shadow map is set up once: the Low tier (or ?shadows=off) starts without it.
@@ -213,9 +225,11 @@ function controller(){
     if(modal==='settings')paintMotion();
   });
 }
+function paintTitle(){
+  document.title=$('lobby').dataset.view==='main'?'Sproto Racing':'Sproto Racing — '+chosenCourse.name;
+}
 function setLobbyView(view, focus){
-  $('lobby').dataset.view=view;
-  document.title=view==='main'?'Sproto Racing':'Sproto Racing — '+chosenCourse.name;
+  $('lobby').dataset.view=view;paintTitle();touchNotice.check();
   const button=focus || (view==='main'?$('setup-race'):view==='circuits'?document.querySelector('[data-track][aria-pressed=true]'):document.querySelector('[data-mode][aria-pressed=true]'));
   button?.focus({preventScroll:true});
 }
@@ -251,7 +265,8 @@ function showPanel(name,html,back=null){
 function closePanel(){
   const closed=modal;
   modal='';panelBack=null;syncMusic();$('overlay').hidden=true;$('lobby').inert=false;$('game').inert=false;previous=performance.now();
-  if(screen==='game')$('pause').focus({preventScroll:true});
+  // The race itself, not the Pause button: Enter must not open the menu again.
+  if(screen==='game')$('game').focus({preventScroll:true});
   else if(modalOrigin?.isConnected&&modalOrigin.getClientRects().length)modalOrigin.focus({preventScroll:true});
   else if(screen==='lobby')availableControls($('lobby'))[0]?.focus({preventScroll:true});
   // Backing out of the online lobby before the race is set up leaves the match.
@@ -309,7 +324,8 @@ const feedbackHandle=installRaceFeedback({
   canvases:()=>renderer?.domElement?[renderer.domElement]:[],
   enabled:()=>!controllerIsOpen(),
 });
-let raceBest=null;
+// The best time to beat, and whether its ghost was there to race, both as the race started.
+let raceBest=null,ghostRaced=false;
 function begin(mode=selected,options=config){
   ensureTrackVisuals();
   leaveOnline();
@@ -319,12 +335,13 @@ function begin(mode=selected,options=config){
   raceBest=session.best;
   session.setLaps(pageStory.lapsFor(mode,choice.car));
   session.start(mode,{...options,...choice});
-  if(mode==='trial'&&session.best)ghostModel=syncModel(ghostModel,0,session.ghostSetup,{ghost:true});
+  ghostRaced=mode==='trial'&&session.hasGhostFrames;
+  if(ghostRaced)ghostModel=syncModel(ghostModel,0,session.ghostSetup,{ghost:true});
   if(session.state.countdown>0)audio.tone('count');
   raceReady(MODES.find(m=>m.id===mode).title);
   pageStory.beginRace({
     mode,trackId:track.id,carId:choice.car,driverId:choice.driver,countdown:session.state.countdown,
-    ghost:mode==='trial'&&session.hasGhostFrames,
+    ghost:ghostRaced,
     actors:session.state.actors.map(actor=>({id:actor.id,driver:actor.driver})),
   });
 }
@@ -375,7 +392,7 @@ const garage=createGarage(paddock,()=>{
   else if(onlineDev&&selected==='race')openOnline();
   else begin();
 },hub.relics);
-mountTrackSelector(chosenCourse,course=>{chosenCourse=course;});
+mountTrackSelector(chosenCourse,course=>{chosenCourse=course;paintTitle();});
 selectMode(selected);
 $('launch').onclick=()=>garage.open();
 $('setup-race').onclick=()=>{setLobbyView('circuits');presentPaddock();};
@@ -383,7 +400,7 @@ $('choose-mode').onclick=()=>setLobbyView('modes');
 $('circuits-back').onclick=$('modes-back').onclick=backInLobby;
 $('open-garage').onclick=()=>garage.open({inspect:true});
 setLobbyView('main');
-let hubLeaving=false;
+let hubLeaving=false,hubLeaveTimer=0,hubSessionLeft=false;
 function returnToHub(){
   if(hubLeaving)return;
   if(screen==='lobby'&&!modal&&pageStory.confirmLeave()){
@@ -396,8 +413,21 @@ function returnToHub(){
 function leaveForHubNow(){
   if(hubLeaving)return;
   hubLeaving=true;
+  hubSessionLeft=hub.link.bankable;
   hub.leaveForHub();
+  hubLeaveTimer=setTimeout(stillHere,HUB_LEAVE_MS);
 }
+// The trip to the hub did not happen: it was stopped, or the player came back to this page. Leaving
+// closed the hub session, so say so. Records stay on this browser until the next sign-in.
+// A slow trip can take a few seconds. `pageshow` tells of a return at once.
+const HUB_LEAVE_MS=5000;
+function stillHere(){
+  if(!hubLeaving)return;
+  hubLeaving=false;clearTimeout(hubLeaveTimer);
+  if(hubSessionLeft)hub.link.noteSessionError({code:'session_closed'});
+}
+window.addEventListener('pageshow',stillHere);
+window.addEventListener('pagehide',()=>clearTimeout(hubLeaveTimer));
 $('return-hub').onclick=()=>returnToHub();
 $('radio-skip').onclick=()=>{pageStory.skip();};
 $('paddock-note').onclick=()=>{$('paddock-note').hidden=true;};
@@ -460,16 +490,21 @@ function restartSection(){
 }
 function drivingControls(){
   const back=()=>pause('driving-help');
-  const pairs=[['WASD / ↑↓←→','Drive'],['Q','Hop & drift'],['E','Drift boost'],['Space','Use item'],['N N','Feedback']];
-  if(player?.car==='barrage'&&state.mode!=='trial')pairs.push(['F','Pulse blasters']);
+  const pairs=[['WASD / ↑↓←→','Drive'],[keyNames('drift'),'Hop & drift'],[keyNames('driftBoost'),'Drift boost']];
+  if(state.mode!=='trial')pairs.push([keyNames('item'),state.mode==='test'?'Use item':'Use item (hold to swap)']);
+  if(state.mode==='test')pairs.push([keyNames('prev'),'Previous item'],[keyNames('next'),'Next item']);
+  if(player?.car==='barrage'&&state.mode!=='trial')pairs.push([keyNames('blasters'),'Pulse blasters']);
+  pairs.push([keyNames('lookBack'),'Look back'],[keyNames('distance'),'Camera distance'],[keyNames('map'),'Minimap']);
+  if(!online)pairs.push([keyNames('reset'),'Restart']);
+  pairs.push([keyNames('pause'),'Pause'],['N N','Feedback']);
   showPanel('driving',boardHeading('Driving controls')+`<dl class="driving-list">${pairs.map(([key,action])=>'<div><dt>'+action+'</dt><dd>'+key+'</dd></div>').join('')}</dl>
     <p>Steer and hold drift through the hop. Press boost in the marked zone to chain up to three boosts.</p>
     <div class="timing-rows"><button id="edit-pad">Controller setup</button><button id="driving-back">Back</button></div>`,back);
   $('edit-pad').onclick=controller;$('driving-back').onclick=back;
 }
-function pause(focus='resume'){
+function pause(focus='resume',note=''){
   if(screen!=='game'||(!online&&state.done)||feedbackHold.held())return;
-  showPanel('pause',boardHeading(online?'Online race':'Race paused')+(online?'<p>This race continues while the menu is open.</p>':'')+`<div class="timing-rows">
+  showPanel('pause',boardHeading(online?'Online race':'Race paused')+(online?'<p>This race continues while the menu is open.</p>':'')+(note?`<p>${note}</p>`:'')+`<div class="timing-rows">
     <button id="resume">${online?'Return to race':'Resume race'}</button>
     <button id="pause-settings">Settings</button><button id="driving-help">Driving controls</button>
     ${state.mode==='test'?'<button id="panel-tools">Test tools</button>':''}
@@ -480,6 +515,14 @@ function pause(focus='resume'){
   if($('retry'))$('retry').onclick=()=>confirmRaceAction(true);
   $('leave-race').onclick=()=>confirmRaceAction(false);
   $(typeof focus==='string'?focus:'resume').focus({preventScroll:true});
+}
+// Shown in place of a single-player race while the graphics are lost. It is a pause as far as the
+// sound and the menus know. Closing it would leave a blank race, so Esc and B do nothing.
+function graphicsPanel(){
+  showPanel('pause',boardHeading('Race paused')+`<p>The graphics stopped. The race goes on when they come back. If they do not, reload the page.</p><div class="timing-rows">
+    <button id="reload-graphics">Reload page</button><button id="leave-race">Leave race</button></div>`,()=>{});
+  $('reload-graphics').onclick=()=>location.reload();
+  $('leave-race').onclick=()=>confirmRaceAction(false,()=>graphicsLost?graphicsPanel():pause());
 }
 // `back` is where Cancel goes: the pause menu, or straight back to the race when R asked.
 function confirmRaceAction(restart,back=()=>pause(restart?'retry':'leave-race')){
@@ -495,18 +538,21 @@ function confirmHub(){
   showPanel('hub-exit',boardHeading(copy.title)+`<p>${copy.body}</p><div class="timing-rows"><button id="stay-racing">Cancel</button><button id="confirm-hub">Return to hub</button></div>`,back);
   $('stay-racing').onclick=back;$('confirm-hub').onclick=returnToHub;
 }
+// The moment the player crossed the line, which is what the race is ranked by and what is saved.
+const raceTime=()=>player?.finish??state.elapsed;
 function finish(){
+  const time=raceTime();
   const standings=runner.world?.standings?.()||[];
   const told=pageStory.finishRace({
-    mode:state.mode,trackId:track.id,place:view.position,carId:player?.car,elapsed:state.elapsed,
-    ghost:!!session.hasGhostFrames,beat:state.mode==='trial'&&session.hasGhostFrames&&raceBest!=null&&state.elapsed<raceBest,
+    mode:state.mode,trackId:track.id,place:view.position,carId:player?.car,elapsed:time,
+    ghost:ghostRaced,beat:ghostRaced&&raceBest!=null&&time<raceBest,
     actors:standings.map(row=>({id:row.seat,driver:row.driver,place:row.place})),
   });
   const lapsTold=state.laps===1?'1 lap':state.laps+' laps';
   // A record or story flag this browser could not keep is said once (RACE-003).
   const saveNote=hub.records.takeStorageNotice?.();
   const saveLine=saveNote?`<p class="save-warning" role="status">${escapeHtml(saveNote.text)}</p>`:'';
-  audio.result({place:view.position,racers:view.racers,mode:state.mode,record:state.mode==='trial'&&(raceBest==null||state.elapsed<raceBest),flashes:told.flashes});showPanel('finish',`<h2 id="panel-title">${state.mode==='trial'?'Time trial complete':'Race complete'}</h2><p class="result-time">${timeText(state.elapsed)}</p><p>${state.mode==='trial'?'Personal best · '+timeText(session.best):'Finished '+view.position+' / '+view.racers+' · '+lapsTold}</p>${saveLine}${storyMarkup(told.lines,told.flashes)}<div class="panel-actions"><button class="primary" id="again">RACE AGAIN ${icon('arrow')}</button><button id="back-home">Return to paddock</button><button id="finish-hub" type="button">Return to hub</button></div>`);
+  audio.result({place:view.position,racers:view.racers,mode:state.mode,record:state.mode==='trial'&&(raceBest==null||time<raceBest),flashes:told.flashes});resultsGuard.open(performance.now());showPanel('finish',`<h2 id="panel-title">${state.mode==='trial'?'Time trial complete':'Race complete'}</h2><p class="result-time">${timeText(time)}</p><p>${state.mode==='trial'?'Personal best · '+timeText(session.best):'Finished '+view.position+' / '+view.racers+' · '+lapsTold}</p>${saveLine}${storyMarkup(told.lines,told.flashes)}<div class="panel-actions"><button class="primary" id="again">RACE AGAIN ${icon('arrow')}</button><button id="back-home">Return to paddock</button><button id="finish-hub" type="button">Return to hub</button></div>`);
   $('again').onclick=()=>begin(state.mode);$('back-home').onclick=home;$('finish-hub').onclick=()=>returnToHub();
   stampAccount();
 }
@@ -569,7 +615,7 @@ function storySnapshot(dt=0){
   const span=section?Math.max(0.001,section.end-section.start):1;
   const along=section?Math.max(0,Math.min(1,(local-section.start)/span)):0;
   let ghostClose=false;
-  if(state.mode==='trial'&&session.hasGhostFrames){
+  if(ghostRaced){
     const ghost=session.ghost();
     if(ghost&&kart)ghostClose=Math.abs(ghost.s-kart.s)<28;
   }
@@ -643,6 +689,7 @@ function onlineResults(){
   const results=runner.results(),report=online.report();
   const mine=results.standings.find(row=>row.seat===runner.localSeat);
   audio.result({place:mine?.place??results.standings.length,racers:results.standings.length,mode:'race',record:false});
+  resultsGuard.open(performance.now());
   showPanel('finish',`<h2 id="panel-title">Race complete</h2><p class="result-time">${mine?.finishUs!=null?timeText(mine.finishUs/1e6):'Did not finish'}</p><p>Finished ${mine?.place??'-'} / ${results.standings.length} · ${lapsText(state.laps)}</p><ol class="online-list">${results.standings.map(row=>`<li${row.seat===runner.localSeat?' class="mine"':''}><b>${row.place}. ${escapeHtml(row.name)}</b><span>${escapeHtml(carById(row.car).name)}</span><em>${row.finishUs!=null?timeText(row.finishUs/1e6):'—'}</em></li>`).join('')}</ol><p class="subtle">Compared with the server ${report.hashChecks} times: ${report.hashDifferences===0?'always the same race':report.hashDifferences+' differences'}. Corrections re-ran ${report.replayedTicksPerFrame.mean.toFixed(1)} ticks a frame on average and cost ${report.clientMs.mean.toFixed(2)} ms a frame.</p><div class="panel-actions"><button class="primary" id="again">RACE AGAIN ${icon('arrow')}</button><button id="back-home">Return to paddock</button></div>`);
   $('again').onclick=()=>{home();openOnline();};$('back-home').onclick=home;
 }
@@ -770,7 +817,8 @@ function moveFocus(list,direction,select=false){
 function menuPad(){
   const pad=input.rawPad();if(!pad){navPrev=[];return;}
   const down=padEdges(pad);
-  const edge=down.map((v,i)=>v&&!navPrev[i]);navPrev=down;
+  let edge=down.map((v,i)=>v&&!navPrev[i]);navPrev=down;
+  if(modal==='finish')edge=edge.map((v,i)=>v&&!resultsGuard.blocks('pad'+i,performance.now()));
   if(!edge.some(Boolean)||controllerOpen)return;
   const [accept,back,up,next,left,right,start]=edge;
   if(modal){
@@ -804,13 +852,25 @@ function menuPad(){
     else if(current&&action.type!=='none')current.click();
   }
 }
+// Keys that would press, leave or move about the results panel (src/results-guard.js).
+const resultsGuard=createResultsGuard();
+const resultsKeys=new Set(['Space','Enter','NumpadEnter','KeyP','Escape','ArrowLeft','ArrowUp','ArrowRight','ArrowDown']);
+let ignoredKey=null;
 window.addEventListener('keydown',e=>{
+  if(modal==='finish'&&resultsKeys.has(e.code)&&resultsGuard.blocks(e.code,performance.now(),e.repeat)){ignoredKey=e;e.preventDefault();}
+  resultsGuard.down(e.code);
+},true);
+// Some browsers press a button on the key-up of Space.
+window.addEventListener('keyup',e=>{if(resultsGuard.up(e.code)&&modal==='finish'&&resultsKeys.has(e.code))e.preventDefault();},true);
+window.addEventListener('blur',()=>resultsGuard.clear());
+window.addEventListener('keydown',e=>{
+  if(e===ignoredKey)return;
   if(controllerOpen||e.altKey||e.metaKey||e.ctrlKey)return;
   const arrows=['ArrowLeft','ArrowUp','ArrowRight','ArrowDown'];
   const action=menuKeyAction({modal,code:e.code,activeRole:document.activeElement===document.body?'body':controlRole(document.activeElement)});
   if(modal){
     const buttons=availableControls($('overlay'));
-    if(action.type!=='none'||(e.code==='KeyP'&&screen==='game')){e.preventDefault();backFromPanel();input.block(true);input.block(false);return;}
+    if(action.type!=='none'||(e.code==='KeyP'&&screen==='game')){e.preventDefault();backFromPanel();input.consume(e.code);return;}
     if(e.key==='Tab'){
       const first=buttons[0],last=buttons.at(-1);
       if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}
@@ -866,7 +926,7 @@ function syncWorld(dt){
     placeModel(models[a.id],pose,a.boost,dt);
     if(a.id===seat)k=pose;
   }
-  const ghost=state.done||online?null:session.ghost();
+  const ghost=state.done||online||!ghostRaced?null:session.ghost();
   if(ghostModel)ghostModel.visible=!!ghost;
   if(ghost)placeModel(ghostModel,ghost,{tier:0},dt);
 
@@ -1013,13 +1073,14 @@ function skyHUD(){
  if(height!==shownSkyHeight){shownSkyHeight=height;$('sky-alt-tick').style.bottom=(100*height)+'%';}
 }
 let shownSplit=null,shownSplitText='';
+const wrongWay=createWrongWay();
 function hud(){
  const a=player,k=a.kart,b=a.boost;
  const binding=input.settings.bindings.driftBoost;
  setText('boost-key',input.deviceName==='Keyboard'?'E':binding==='none'?'':bindingName(binding));
- setText('position',state.mode==='race'?view.position+' / '+view.racers:state.mode==='trial'?'GHOST':'∞ ITEMS');
- // Online, the race goes on after this player crosses the line: their clock stops there.
- setText('lap',lapReadout(view.lap,view.laps));setText('clock',timeText(online&&a.finish!=null?a.finish:state.elapsed));
+ setText('position',state.mode==='race'?view.position+' / '+view.racers:state.mode==='trial'?(ghostRaced?'GHOST':'SOLO RUN'):'∞ ITEMS');
+ // The clock stops as the player crosses the line. Online, the race goes on after that.
+ setText('lap',lapReadout(view.lap,view.laps));setText('clock',timeText(raceTime()));
  setText('sector-read',String(view.sector+1).padStart(2,'0')+' / '+track.sections[view.sector].name.toUpperCase());
  setText('speed',Math.round((k.reverseSpeed||k.speed)*3.6));
  const incoming=a.incoming||'';
@@ -1038,7 +1099,8 @@ function hud(){
  const laneS=k.s-Math.floor(k.s/track.length)*track.length;
  const crossing=lane?.layouts[lapOf(k.s,track.length)-1]?.obstacles.find(ob=>ob.type==='crossing'&&laneS>=ob.warn&&laneS<ob.s+ob.depth);
  const crossingTip=crossing?(crossing.variant==='plane'?'AIRCRAFT CROSSING':crossing.variant==='birds'?'FLOCK CROSSING':'SATELLITE CROSSING'):'';
- const feedback=k.fall?['OFF TRACK']:[notice,k.stunRemaining>0?'STUNNED':k.tumble>0?'TUMBLE':grade,crossingTip||skyTip,iceTip].filter(Boolean);
+ const backwards=wrongWay.look({elapsed:state.elapsed,s:k.s,rescues:k.rescues,flying:k.flying,falling:!!k.fall,racing:state.countdown===0&&!state.done&&a.finish==null});
+ const feedback=k.fall?['OFF TRACK']:[backwards?'WRONG WAY':'',notice,k.stunRemaining>0?'STUNNED':k.tumble>0?'TUMBLE':grade,crossingTip||skyTip,iceTip].filter(Boolean);
  const split=view.split&&view.split.at+SPLIT_SHOWN>state.elapsed?view.split:null;
  if(split!==shownSplit){shownSplit=split;shownSplitText=split?splitText(split):'';}
  setText('feedback',feedback.join('\n')||shownSplitText);
@@ -1189,6 +1251,9 @@ function frameStep(now){
    if(racingOn)raceFrame(now,dt,rawDt,null);
  }
  else if(c.pausePressed){pause();}
+ // An online race cannot pause. The keyboard can take over there, as here.
+ else if(c.padLost&&!online)pause('resume','Controller disconnected.');
+ else if(graphicsLost&&!online)graphicsPanel();
  else if(c.resetPressed&&!online){if(restartKeyAction(state.mode)==='restart')restartSection();else confirmRaceAction(true,closePanel);}
  else raceFrame(now,dt,rawDt,c);
 }

@@ -86,6 +86,8 @@ export function createKart(tuning = {speed:1, accel:1, turn:1}) {
     trickTime:0, trickCount:0, trickKind:0, trickLanded:0, trickSloppy:false,
     tumble:0, tumbleFall:false, wobble:0, towing:0, skyCarry:0, skyDive:false, skyLaunch:0, skyHurt:0,
     skyBoxKey:-1, skyBoxGot:0,
+    // The main lane and lap this kart was last knocked out of (see laneVisit). Kept through the rescue.
+    skyKnocked:-1,
     // Set at take-off and read while airborne. Listed here so restoring a snapshot clears them.
     airFloorY:null, takeoffPitch:0, takeoffRoll:0,
   };
@@ -250,8 +252,8 @@ function stepFall(kart,road,dt){
   kart.vy-=GRAVITY*dt;
   kart.roll+=Math.sign(f.across)*.75*dt;
   if(f.time>=1.25){
-    const rescues=kart.rescues+1;
-    Object.assign(kart,createKart(kart.tuning),{s:f.respawnS,speed:8,rescues});
+    const rescues=kart.rescues+1, skyKnocked=kart.skyKnocked;
+    Object.assign(kart,createKart(kart.tuning),{s:f.respawnS,speed:8,rescues,skyKnocked});
   }
 }
 
@@ -420,6 +422,11 @@ function lapBase(kart,road){
   return Math.floor(kart.s/road.length)*road.length;
 }
 
+// One number for a lane on a lap. Laps are counted from the unwrapped distance, so every lap differs.
+function laneVisit(kart,road){
+  return Math.floor(kart.s/road.length)*road.sky.lanes.length+kart.skyLane;
+}
+
 function centreLift(kart,road){
   // skyY is height above the lane's centre line; kart.y is height above the road
   // surface under the kart. The road under a main lane is gone, but its centre
@@ -505,7 +512,8 @@ function leaveFlight(kart,road){
 
 /**
  * Knocks a flying kart into a tumble; it sinks for `seconds` with no control. A
- * kart already skimming the corridor floor is knocked out of the lane instead.
+ * kart already skimming the corridor floor is knocked out of the lane instead, once
+ * per lane and lap (see stepFlight).
  */
 export function tumbleKart(kart,seconds,floor=0){
   kart.tumble=Math.max(kart.tumble,seconds);
@@ -611,9 +619,12 @@ export function stepFlight(kart,input,road,boost,dt){
     if(kart.skyVY<0)kart.skyVY=0;
     // Knocked out of the bottom of a main lane: drop into the void and respawn. Once the floor
     // tapers down onto the landing deck there is deck below, so the kart rides it in instead.
+    // Only once per lane and lap: a kart that never climbs meets the same obstacle again, and
+    // being sent back every time it could never get past. The next hit just tumbles it along.
     const runIn=floor<lane.floor-1e-6;
-    if(kart.tumble>0 && kart.tumbleFall && !lane.optional && !runIn){
+    if(kart.tumble>0 && kart.tumbleFall && !lane.optional && !runIn && kart.skyKnocked!==laneVisit(kart,road)){
       const exitS=kart.s;
+      kart.skyKnocked=laneVisit(kart,road);
       kart.flying=false;
       kart.skyLane=-1;
       kart.fall={time:0,exitS,respawnS:lapBase(kart,road)+lane.start-40,along:kart.speed*0.25,across:0};

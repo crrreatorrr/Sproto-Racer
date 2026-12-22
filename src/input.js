@@ -26,6 +26,11 @@ const keyBindings = {
   pause: ['Escape', 'KeyP'], reset: ['KeyR']
 };
 const keysOfInterest = new Set([...Object.values(keyBindings).flat(), ...Array.from({length: 10}, (_, i) => 'Digit' + i)]);
+const keyLabels = { Escape: 'Esc', ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', BracketLeft: '[', BracketRight: ']' };
+/** The keyboard keys of an action, for the help panel: 'Esc / P'. */
+export function keyNames(action) {
+  return keyBindings[action].map(code => keyLabels[code] ?? code.replace(/^Key/, '')).join(' / ');
+}
 /** True when this code already drives the kart or picks a test item. Feedback must not use one. */
 export function isDrivingKey(code) {
   return keysOfInterest.has(code);
@@ -102,6 +107,8 @@ export function createInput() {
   let keyDriftReleased=false, pendingSlot=null;
   let activePadIndex = null;
   let activeDevice = 'Keyboard';
+  // The pad that is driving, or null while the keyboard is.
+  let drivingPad = null;
   let blocked = false;
 
   function padHoldsDrift() {
@@ -114,6 +121,7 @@ export function createInput() {
     if(event.code.startsWith('Digit') && !event.repeat)pendingSlot=(Number(event.code.at(-1))+9)%10+(event.shiftKey?10:0);
     keys.add(event.code);
     activeDevice = 'Keyboard';
+    drivingPad = null;
   }
   function keyup(event) {
     if(event.code==='KeyQ' && keys.has(event.code) && !padHoldsDrift())keyDriftReleased=true;
@@ -153,6 +161,12 @@ export function createInput() {
       settings.reduceSpeedLines = false;
       api.save();
     },
+    /** Spends the key that closed a menu, so it does not act on the race. Other held keys stay down. */
+    consume(code) {
+      freshKeys.delete(code);
+      keys.add(code);
+      for (const [action] of ACTIONS) if (keyBindings[action].includes(code)) previous[action] = true;
+    },
     block(value) {
       blocked = value;
       clear();
@@ -165,10 +179,12 @@ export function createInput() {
     },
     poll() {
       const pad = blocked ? null : api.rawPad();
+      const padLost = !blocked && drivingPad !== null && !listPads().some(p => p.index === drivingPad);
+      if (padLost) drivingPad = null;
       const values = {}, pressed = {}, released = {}, padValues = {}, keyValues = {};
       for (const [action] of ACTIONS) {
         const padValue = readBinding(pad, settings.bindings[action], settings.deadzone);
-        if (padValue > 0.25) activeDevice = pad.id || 'Gamepad';
+        if (padValue > 0.25) { activeDevice = pad.id || 'Gamepad'; drivingPad = pad.index; }
         const bindings = keyBindings[action];
         const keyboardHeld = bindings.some(key => keys.has(key));
         const keyboardEdge = bindings.some(key => freshKeys.has(key));
@@ -204,7 +220,9 @@ export function createInput() {
         distancePressed:pressed.distance,lookBack:!!previous.lookBack,
         blasters:!!previous.blasters,blastersPressed:pressed.blasters,
         item: !!previous.item, itemPressed: pressed.item, prevPressed: pressed.prev,
-        nextPressed: pressed.next, pausePressed: pressed.pause, resetPressed: pressed.reset, slot
+        nextPressed: pressed.next, pausePressed: pressed.pause, resetPressed: pressed.reset, slot,
+        // True once, when the pad that was driving is gone.
+        padLost
       };
     },
     destroy() {

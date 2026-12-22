@@ -218,7 +218,7 @@ Flashes that stay: the Launch Coil (“Every GO is a reset”), the Ridge Chrono
 | --- | --- |
 | Name | Faded Grid Ticket, Survey Plate, Freight Tag |
 | Where | `secretHere` during `planObserve`. Not an item box. |
-| Volumes | Ticket: track01 sector 11, along 0.84, x −8, lap ≥ 3. Plate: track02 sector 0 along 0.62, or sector 10 along 0.78. Tag: track03 sector 9 (Eagle Traverse), along 0.46, x −8. Reach 14. Test Drive never fires them. |
+| Volumes | Ticket: track01 sector 11, along 0.84, x −8, lap ≥ 3. Plate: track02 sector 0 along 0.62, x 13.5, or sector 10 along 0.78, x 17, both reach 2.5 (the right-hand edge only). Tag: track03 sector 9 (Eagle Traverse), along 0.46, x −8. The ticket and the tag have reach 14. Test Drive never fires them. |
 | Art | No pickup mesh of their own. The radio speaks, and the same sentence can repeat on the finish card as `.story-flash`. |
 | Fit | Plan §5.5. The ticket and the plate match the live tracks. The tag’s place moved; the words “this isn’t cargo” still work if the picture is a tag on a mountain traverse, not a loading dock. The flash still says “Freight for Club HPOS10I, Nassau.” That is a place name in a knowledge line, not a caption in the art. No swap. The siding note is the line that should change (EX-03). |
 | Verdict | **EXTEND.** CS-08 (the door the ticket is past), CS-17, CS-20. |

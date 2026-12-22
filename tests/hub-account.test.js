@@ -14,7 +14,7 @@ import {
 import { nakamaServerKey } from '../src/hub/serverKey.js';
 import { createSession } from '../src/session.js';
 
-const jwt = (claims) => `h.${btoa(JSON.stringify(claims)).replace(/=+$/, '')}.s`;
+const jwt = (claims) => `h.${btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(claims)))).replace(/=+$/, '')}.s`;
 
 function memory() {
   const map = new Map();
@@ -114,6 +114,18 @@ describe('hub login', () => {
     assert.equal(guest.bankable, true);
   });
 
+  it('a guest is not shown by the random name Nakama gives a device login', async () => {
+    const guest = await startHub({ api: api(sessionFor({ token: jwt({ usn: 'dHaCjjxgpx' }) })), starting: true }).ready;
+    assert.equal(guest.status, 'guest');
+    assert.equal(guest.accountLabel, 'Guest');
+    assert.equal(guest.bankable, true);
+    for (const usn of ['abc', 'sproto_racer-01', 'a2345678901234567890']) {
+      const named = await startHub({ api: api(sessionFor({ token: jwt({ usn }) })), starting: true }).ready;
+      assert.equal(named.accountLabel, usn);
+      assert.equal(named.status, 'connected');
+    }
+  });
+
   it('a failed redeem, an expired session, or another game stays out of this account', async () => {
     const bad = await startHub({
       api: api(null, async () => { throw Object.assign(new Error('ticket_used'), { code: 'ticket_used' }); }),
@@ -137,6 +149,11 @@ describe('hub login', () => {
     assert.equal(usernameFromToken(jwt({ usn: ' ken ' })), 'ken');
     assert.equal(usernameFromToken(jwt({})), '');
     assert.equal(usernameFromToken('nope'), '');
+    assert.equal(usernameFromToken(jwt({ usn: 'Zoë 健' })), 'Zoë 健');
+    assert.equal(usernameFromToken('h.%%%.s'), '');
+    assert.equal(usernameFromToken(`h.${btoa('{"usn":"a')}.s`), '');
+    // Bytes that are not UTF-8 are replaced, not thrown.
+    assert.equal(usernameFromToken(`h.${btoa('{"usn":"a\xff"}')}.s`), 'a\ufffd');
     assert.equal(usernameFromToken(undefined), '');
   });
 
@@ -182,7 +199,10 @@ describe('the account chip', () => {
     assert.equal(hubChipText(chip({ status: 'guest', label: 'Guest', sync: 'syncing' })), 'Guest · syncing your times…');
     assert.equal(hubChipText(chip({ status: 'offline', label: '', owner: 'device', sync: 'local' })), 'Not signed in · saves on this browser');
     assert.equal(hubChipText(chip({ status: 'connecting', owner: 'pending' })), 'Signing in to the hub…');
-    assert.equal(hubChipText(chip({ status: 'error', error: 'bad_game', owner: 'device', sync: 'local' })), 'Hub: bad_game · saves on this browser');
+    assert.equal(hubChipText(chip({ status: 'error', error: 'bad_game', failure: 'other', owner: 'device', sync: 'local' })), 'Hub sign-in failed · saves on this browser');
+    assert.equal(hubChipText(chip({ status: 'error', error: 'x', owner: 'device', sync: 'local' })), 'Hub sign-in failed · saves on this browser');
+    // A session that ended keeps the account's book open here, but nothing reaches the cloud (HUB-2).
+    assert.equal(hubChipText(chip({ status: 'error', error: 'session_closed', failure: 'session' })), 'Hub session ended. Open the game from the hub again · saves on this browser');
   });
 
   it('paints the paddock chip and hides the race chip until an account is signed in', () => {
@@ -356,6 +376,6 @@ describe('boot', () => {
     assert.equal(link.code, 'bad_game');
     assert.equal(records.owner(), 'device');
     assert.equal(records.get('track01').time, 10);
-    assert.match(hubChipText(chipFrom(link, records)), /bad_game/);
+    assert.equal(hubChipText(chipFrom(link, records)), 'Hub sign-in failed · saves on this browser');
   });
 });

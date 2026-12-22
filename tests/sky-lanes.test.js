@@ -7,9 +7,9 @@ import { captureSnapshot, applySnapshot } from '../src/sim/snapshot.js';
 import { stateHash } from '../src/sim/hash.js';
 import { controlsToIntentFrame, intentFrameToControls } from '../src/sim/intent.js';
 import {
-  CRUISE_SPEED, SKY_CLIP, SKY_CRASH, SKY_MAX_SPEED, SKY_TIER_SPEED, createKart, slowFlight, startFlight, stepKart, tumbleKart,
+  CRUISE_SPEED, SKY_CLIP, SKY_CRASH, SKY_MAX_SPEED, SKY_TIER_SPEED, createKart, slowFlight, startFlight, stepKart, stunKart, tumbleKart,
 } from '../src/driving.js';
-import { createBoost, grantCell, stepBoost, stepSkyChain, SKY_TIER_CHAIN } from '../src/boost.js';
+import { createBoost, grantCell, interruptBoost, stepBoost, stepSkyChain, SKY_TIER_CHAIN } from '../src/boost.js';
 import { catapultCrossed, laneFloor, partPose, sweepCells, sweepObstacles } from '../src/sim/sky.js';
 
 const DT = 1 / 60;
@@ -27,6 +27,7 @@ function roadFor(track) {
   return { sky: track.sky, length: track.length, heightAt: track.heightAt };
 }
 
+const clampUnit = (v) => Math.max(-1, Math.min(1, v));
 const mainLane = (track) => track.sky.lanes.findIndex((lane) => !lane.optional);
 
 // Puts a kart into flight at a lane-local distance, height and lap.
@@ -222,6 +223,20 @@ describe('Boost Cells', () => {
     assert.equal(m.skyChain, 2);
     assert.ok(Math.abs(m.reserve - 1.5) < 1e-9);
     assert.equal(m.tier, 2);
+  });
+
+  it('a crowded lap thins its regular cells evenly instead of losing the end of the trail', () => {
+    // REV-4: lap 2 on Test Track 01 stopped 347 m before the end of the lane, laps 1 and 3 at 225 m.
+    for (const circuit of CIRCUITS) {
+      for (const lane of createTrackCore(circuit).sky.lanes) {
+        const ends = lane.layouts.filter((l) => l.cells.length).map((l) => lane.end - l.cells.at(-1).s);
+        assert.ok(Math.max(...ends) - Math.min(...ends) < 40, `${circuit.id} lane ${lane.index}: trails end at ${ends.map((d) => d.toFixed(0))} m`);
+        for (const layout of lane.layouts) {
+          assert.ok(layout.cells.length <= 31);
+          layout.cells.forEach((cell, i) => assert.equal(cell.index, i));
+        }
+      }
+    }
   });
 
   it('with no grab for 2.5 s the tier drops one step, never to zero', () => {
@@ -500,6 +515,49 @@ describe('Sky Lane obstacles', () => {
     assert.ok(checked > 0, 'some lane has a split plate');
   });
 
+  it('a head-on hit slides the kart to the opening over the tumble, not in one tick, and never through the leaf', () => {
+    // SIM-2: the whole push to the nearest free face landed in one tick, up to 12.8 m in a race.
+    let checked = 0;
+    for (const circuit of CIRCUITS) {
+      const world = testWorld(circuit);
+      const index = mainLane(world.track);
+      const lane = world.track.sky.lanes[index];
+      for (let lap = 1; lap <= lane.layouts.length; lap++) {
+        const layout = lane.layouts[lap - 1];
+        const all = layout.obstacles;
+        for (const ob of all.filter((o) => o.type === 'shutter' || o.type === 'squeeze')) {
+          layout.cells.length = 0;
+          layout.obstacles = [ob];
+          const gap = ob.parts[0].gx ?? (ob.parts[0].x + ob.parts[0].hx + ob.parts[1].x - ob.parts[1].hx) / 2;
+          const face = ob.parts[0].s - ob.parts[0].hs;
+          const back = ob.parts[0].s + ob.parts[0].hs;
+          world.reset();
+          const a = world.state.player;
+          const k = fly(world, a, index, face - 4, gap > 0 ? -lane.width / 2 + 2 : lane.width / 2 - 2, 14, lap);
+          const label = `${circuit.id} lap ${lap} ${ob.type}`;
+          let crashed = false;
+          let t = 0;
+          for (; t < 90 && k.s % world.track.length < back + 2; t++) {
+            const [s0, x0, y0] = [k.s, k.x, k.skyY];
+            world.step({ 0: {} });
+            crashed ||= a.notice === 'CRASH';
+            const across = Math.hypot(k.x - x0, k.skyY - y0);
+            assert.ok(across < 1.5, `${label}: moved ${across.toFixed(1)} m across in one tick`);
+            assert.ok(k.s >= s0 - 0.2, `${label}: never thrown back`);
+            const local = k.s % world.track.length;
+            const over = ob.type === 'squeeze' && k.skyY > ob.parts[0].y + ob.parts[0].hy;
+            if (local > face && local < back) assert.ok(over || Math.abs(k.x - gap) < 8, `${label}: inside the leaf at x ${k.x.toFixed(1)}, y ${k.skyY.toFixed(1)}, ${(local - face).toFixed(2)} m in, tick ${t}, gap ${gap.toFixed(1)}`);
+          }
+          assert.ok(crashed, `${label}: crashes`);
+          assert.ok(t < 60, `${label}: past it within a second`);
+          checked++;
+        }
+        layout.obstacles = all;
+      }
+    }
+    assert.ok(checked >= 18, `${checked} obstacles`);
+  });
+
   it('the chain clock stands still while a kart tumbles or climbs back to speed', () => {
     for (const state of [{ tumble: 0.5 }, { skyHurt: 1 }]) {
       const boost = createBoost();
@@ -563,6 +621,94 @@ describe('Sky Lane combat', () => {
         fell = !!k.fall;
       }
       assert.equal(fell, falls, `${where}: ${falls ? 'knocked out of the lane' : 'lands on the deck'}`);
+    }
+  });
+
+  it('a kart is knocked out of a main lane once per lap, so it always gets past in the end', () => {
+    // SIM-3: with no climb the same head-on hit sent the kart back to the lane start for ever.
+    const world = testWorld(CIRCUITS[2]);
+    const index = mainLane(world.track);
+    emptyLayouts(world.track, index);
+    const lane = world.track.sky.lanes[index];
+    const a = world.state.player;
+    const mid = (lane.start + lane.end) / 2;
+    const hitAtFloor = (lap) => {
+      const k = fly(world, world.state.player, index, mid, 0, lane.floor + 0.05, lap);
+      tumbleKart(k, 0.8, lane.floor);
+      for (let t = 0; t < 60; t++) {
+        world.step({ 0: {} });
+        if (k.fall) return true;
+      }
+      return false;
+    };
+    const land = () => { for (let t = 0; t < 120 && a.kart.fall; t++) world.step({ 0: {} }); };
+    assert.equal(hitAtFloor(1), true, 'the first hit at the floor knocks it out');
+    // The rule survives the rescue and a snapshot restored into another world.
+    land();
+    const snap = JSON.parse(JSON.stringify(captureSnapshot(world)));
+    assert.equal(hitAtFloor(1), false, 'the second only tumbles it along');
+    const copy = testWorld(CIRCUITS[2]);
+    assert.ok(applySnapshot(copy, snap));
+    assert.equal(copy.state.player.kart.skyKnocked, a.kart.skyKnocked);
+    const before = stateHash(copy);
+    copy.state.player.kart.skyKnocked = -1;
+    assert.notEqual(stateHash(copy), before, 'the state hash covers it');
+    assert.equal(hitAtFloor(2), true, 'a new lap starts afresh');
+    land();
+    world.reset();
+    assert.equal(hitAtFloor(2), true, 'and so does a new race');
+  });
+
+  it('holding a dive through a whole main lane gets past on every circuit', () => {
+    for (const circuit of CIRCUITS) {
+      const world = createSimWorld({ course: circuit, mode: 'trial', seats: [{ kind: 'local' }] });
+      world.state.countdown = 0;
+      const index = mainLane(world.track);
+      const lane = world.track.sky.lanes[index];
+      const k = world.state.player.kart;
+      Object.assign(k, { s: lane.start - 30, speed: 50 });
+      let falls = 0;
+      let wasFalling = false;
+      let t = 0;
+      for (; t < 60 * 90 && k.s < lane.end + 5; t++) {
+        const f = world.track.sample(k.s + 3 + k.speed * 0.25, k.x);
+        const steer = clampUnit((-k.x * 0.06 - k.travelYaw) * 2.2 + f.curvature * k.speed * 0.55);
+        world.step({ 0: { throttle: 1, steer, pitch: k.flying ? 1 : 0 } });
+        if (k.fall && !wasFalling) falls++;
+        wasFalling = !!k.fall;
+      }
+      assert.ok(k.s >= lane.end + 5, `${circuit.id}: past the lane, after ${falls} falls`);
+      assert.ok(falls <= 1, `${circuit.id}: knocked out ${falls} times`);
+    }
+  });
+
+  it('Express Lane is refused in flight with a notice and kept, by players and rivals', () => {
+    for (const optional of [false, true]) {
+      const world = createSimWorld({ courseId: 'track07', seats: [{ kind: 'local' }, { kind: 'ai' }] });
+      world.state.countdown = 0;
+      const index = world.track.sky.lanes.findIndex((lane) => lane.optional === optional);
+      const lane = world.track.sky.lanes[index];
+      for (const layout of lane.layouts) { layout.obstacles.length = 0; layout.boxes.length = 0; }
+      const lap = lane.openLap;
+      const [a, rival] = world.state.actors;
+      fly(world, a, index, lane.start + 40, 0, 14, lap);
+      fly(world, rival, index, lane.start + 60, 5, 14, lap);
+      a.held = 9;
+      Object.assign(rival, { held: 9, reserve: 0 });
+      world.step({ 0: { itemPressed: true } });
+      assert.equal(a.held, 9, 'kept');
+      assert.equal(a.notice, 'LAND TO USE EXPRESS LANE');
+      assert.equal(world.play.objects.filter((o) => o.type === 'strip').length, 0);
+      // The rival brings its other item forward and uses it, then keeps the strips for the road.
+      for (let t = 0; t < 150; t++) {
+        world.step({ 0: {} });
+        assert.notEqual(rival.notice, 'LAND TO USE EXPRESS LANE', 'a rival does not keep trying');
+      }
+      assert.ok(rival.kart.flying);
+      assert.equal(rival.held, 9);
+      assert.equal(rival.reserve, null, 'its second item is used meanwhile');
+      for (let t = 0; t < 60 * 30 && rival.held === 9; t++) world.step({ 0: {} });
+      assert.ok(!rival.kart.flying && rival.held !== 9, 'and lays them after landing');
     }
   });
 
@@ -700,6 +846,31 @@ describe('Ground ramp tricks', () => {
     const { b, feedback } = jump();
     assert.match(feedback, /TRICK/);
     assert.ok(b.reserve >= 0.5 - 1e-9, `boost ${b.reserve}`);
+  });
+
+  it('a hit in mid-air cancels the trick, with or without a stun', () => {
+    // REV-2: the +0.5 s was still paid when the stun ended.
+    for (const hit of ['stun', 'bump']) {
+      const k = createKart();
+      const b = createBoost();
+      k.speed = 40;
+      let landed = -1;
+      const feedback = new Set();
+      for (let t = 0; t < 300; t++) {
+        const hop = k.grounded && k.s > ramp.s - 3.5 && k.s < ramp.s - 1 && !k.trickCount && t < 30;
+        stepKart(k, { throttle: 1, driftPressed: hop }, road, b, DT);
+        stepBoost(b, k, {}, DT);
+        if (k.trickCount && !k.trickTime) {
+          if (hit === 'stun') stunKart(k, 1);
+          interruptBoost(b, k);
+        }
+        k.stunRemaining = Math.max(0, k.stunRemaining - DT);
+        if (b.feedback) feedback.add(b.feedback);
+        if (k.landed && t > 30) landed = t;
+      }
+      assert.ok(landed > 0);
+      assert.ok(![...feedback].some((f) => /TRICK|SLOPPY/.test(f)), `${hit}: ${[...feedback]}`);
+    }
   });
 
   it('landing mid-trick is sloppy: no trick boost and scrubbed speed', () => {

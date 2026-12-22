@@ -6,13 +6,18 @@ import { RELIC_NAMES, relicName } from './unlocks.js';
  * A live visit (`connected` or `guest`) is the authority: `init` returns
  * `relics` and, for an id this SDK build does not type yet, `otherRelics`.
  * That list replaces the browser cache, including when the account owns none,
- * so a Relic the hub took back locks again. With no visit, the cache from the
+ * so a Relic the hub took back locks again. When a live visit could not read
+ * the list (HUB-3), nothing is overwritten: that account's own last confirmed
+ * list applies, and never another account's. With no visit, the cache from the
  * last visit still applies, the same way Sproto Fighter keeps its copy. With
  * neither, nothing is owned and every car or character that has no row in
  * `unlocks.js` stays playable.
  */
 
-/** Browser copy of the last hub visit. A new visit replaces it. */
+/**
+ * Browser copy of the last hub visit. A new visit that reads its list replaces it.
+ * `${RELIC_CACHE_KEY}@<playerId>` is one account's own copy.
+ */
 export const RELIC_CACHE_KEY = 'sproto-racer-hub-relics';
 
 const RELIC_ID = /^[a-z0-9_]{1,48}$/;
@@ -40,19 +45,22 @@ export function relicsFromProfile(profile) {
   return out;
 }
 
-export function readRelicCache(store) {
+const cacheKey = (playerId) => (playerId ? `${RELIC_CACHE_KEY}@${playerId}` : RELIC_CACHE_KEY);
+
+/** The last visit's list, or with a `playerId` that account's own. */
+export function readRelicCache(store, playerId) {
   try {
-    const raw = store?.getItem(RELIC_CACHE_KEY);
+    const raw = store?.getItem(cacheKey(playerId));
     return relicsFromProfile({ relics: raw ? JSON.parse(raw) : [] });
   } catch {
     return [];
   }
 }
 
-export function writeRelicCache(store, relics) {
+export function writeRelicCache(store, relics, playerId) {
   if (!store) return;
   try {
-    store.setItem(RELIC_CACHE_KEY, JSON.stringify(relicsFromProfile({ relics })));
+    store.setItem(cacheKey(playerId), JSON.stringify(relicsFromProfile({ relics })));
   } catch {
     /* Storage may be blocked. This visit still uses the list in memory. */
   }
@@ -60,7 +68,8 @@ export function writeRelicCache(store, relics) {
 
 /**
  * What the paddock shows.
- * `source` is `account` (this visit), `visit` (the cache), or `unknown`.
+ * `source` is `account` (this visit), `visit` (the cache), `unread` (signed in, but the list could
+ * not be read and none is saved for this account), or `unknown`.
  * `owned` is true, false, or null when this browser has not seen an account.
  */
 export function relicView(owned, source) {
@@ -71,14 +80,16 @@ export function relicView(owned, source) {
     ? (have.size ? 'Relics on this hub account' : 'No Relics on this hub account')
     : source === 'visit'
       ? 'Relics from your last hub visit'
-      : 'Sign in through the hub to see which Relics you own';
+      : source === 'unread'
+        ? 'Could not read your Relics from the hub'
+        : 'Sign in through the hub to see which Relics you own';
   return {
     source,
     caption,
     items: ids.map((id) => ({
       id,
       name: relicName(id),
-      owned: source === 'unknown' ? null : have.has(id),
+      owned: source === 'unknown' || source === 'unread' ? null : have.has(id),
     })),
   };
 }
@@ -86,7 +97,7 @@ export function relicView(owned, source) {
 /** One line for the garage. The paddock chips are the full list. */
 export function relicSummary(view) {
   const names = view.items.filter((item) => item.owned === true).map((item) => item.name);
-  if (view.source === 'unknown' || names.length === 0) return view.caption;
+  if (names.length === 0) return view.caption;
   return `${view.caption}: ${names.join(', ')}`;
 }
 
@@ -107,12 +118,16 @@ export function paintRelics(caption, list, view) {
 }
 
 function signedIn(link) {
-  return link?.relicsFromAccount === true && (link.status === 'connected' || link.status === 'guest');
+  return link?.status === 'connected' || link?.status === 'guest';
 }
 
 export function createRelicBook(storage) {
   let fromAccount = false;
   let account = [];
+  // Signed in, but the list could not be read.
+  let unread = false;
+  // An account has signed in on this page: `cache` is that account's own from then on.
+  let visited = false;
   let cache = readRelicCache(storage);
   const listeners = new Set();
   const emit = () => {
@@ -122,7 +137,7 @@ export function createRelicBook(storage) {
   };
   return {
     owned: () => (fromAccount ? account : cache),
-    source: () => (fromAccount ? 'account' : cache.length ? 'visit' : 'unknown'),
+    source: () => (fromAccount ? 'account' : cache.length ? 'visit' : unread ? 'unread' : 'unknown'),
     view() { return relicView(this.owned(), this.source()); },
     subscribe(fn) {
       listeners.add(fn);
@@ -131,19 +146,28 @@ export function createRelicBook(storage) {
     /**
      * Apply a hub visit. Ignored until the visit has settled, so the moment
      * before `init` returns does not wipe the cache. A settled account replaces
-     * the cache, including when that account owns none. A settled miss keeps
-     * the cache. With no storage, the list from the visit stays in memory.
+     * the cache, including when that account owns none. An account whose list
+     * could not be read writes nothing. A settled miss keeps the cache. With
+     * no storage, the list from the visit stays in memory.
      */
     follow(link) {
       if (!link || link.settled === false || link.status === 'connecting') return;
-      if (signedIn(link)) {
+      visited ||= signedIn(link);
+      if (signedIn(link) && link.relicsFromAccount !== true) {
+        fromAccount = false;
+        unread = true;
+        const saved = link.playerId ? readRelicCache(storage, link.playerId) : [];
+        cache = relicsFromProfile({ relics: link.relics, otherRelics: saved });
+      } else if (signedIn(link)) {
         fromAccount = true;
+        unread = false;
         account = relicsFromProfile({ relics: link.relics });
         cache = account;
         writeRelicCache(storage, account);
+        if (link.playerId) writeRelicCache(storage, account, link.playerId);
       } else {
         fromAccount = false;
-        if (storage) cache = readRelicCache(storage);
+        if (storage && !visited) cache = readRelicCache(storage);
       }
       emit();
     },

@@ -21,6 +21,8 @@ const TRACK_ID = /^[a-z0-9][a-z0-9-]{0,31}$/;
 // Reserve a bounded namespace for the shipped Sky Lanes layouts, with and without
 // crossings. The same circuit ID can have records on both sides of the layout change.
 const LAYOUT_2_SLOT = /^(track0[123](?:-crossings)?)(-l2)?$/;
+// A second record of a circuit, set at another circuit length: `<id>-m<length in mm>` (HUB-9).
+const LENGTH_SLOT = /^(.+)-m\d{1,9}$/;
 const NAME = /^[\w .'-]{1,40}$/;
 const MAX_TIME = 60 * 60;
 const MAX_FRAMES = 20000;
@@ -99,15 +101,54 @@ export function normalizeTrial(raw) {
 
 function addStoredTrial(trials, id, raw, pack = false) {
   if (!TRACK_ID.test(id)) return;
-  const historical = LAYOUT_2_SLOT.exec(id);
-  let slot = id;
+  const base = baseSlot(id);
+  const historical = LAYOUT_2_SLOT.exec(base);
+  let slot = base;
   if (raw?.layout === 2 && TRIAL_LAYOUT !== 2 && historical) {
     slot = `${historical[1]}-l2`;
   } else if (raw?.layout !== TRIAL_LAYOUT || historical?.[2]) {
     return;
   }
   const trial = validateTrial(raw, pack);
-  if (trial) trials[slot] = betterTrial(trials[slot], trial);
+  if (trial) addTrial(trials, slot, trial);
+}
+
+function baseSlot(id) {
+  return LENGTH_SLOT.exec(id)?.[1] ?? id;
+}
+
+const millimetres = (trial) => Math.round(trial.length * 1000);
+
+/**
+ * Put a trial among the records of its circuit (HUB-9). The best run at each circuit length is
+ * kept, so a time from a build with another length cannot hide or replace this build's record.
+ * The best of them all is in the circuit's own slot, which is where older builds look, and the
+ * others are in `<id>-m<mm>`, which older builds store and sync untouched. The slots depend only
+ * on the trials, not on the order they arrive in. A layout-2 archive keeps its single best run.
+ */
+function addTrial(trials, base, trial) {
+  const main = trials[base];
+  if (!main || LAYOUT_2_SLOT.exec(base)?.[2] || millimetres(main) === millimetres(trial)) {
+    trials[base] = betterTrial(main, trial);
+    return;
+  }
+  const other = `${base}-m${millimetres(trial)}`;
+  const best = betterTrial(trials[other], trial);
+  const mainOther = `${base}-m${millimetres(main)}`;
+  if (compareTrials(main, best) >= 0) {
+    if (TRACK_ID.test(other)) trials[other] = best;
+    return;
+  }
+  delete trials[other];
+  if (TRACK_ID.test(mainOther)) trials[mainOther] = main;
+  trials[base] = best;
+}
+
+/** The record of a circuit at `length`, or its best at any length when none is given. */
+function trialAt(trials, id, length) {
+  const main = trials[id];
+  if (!main || length == null || millimetres(main) === millimetres({ length })) return main;
+  return trials[`${id}-m${millimetres({ length })}`];
 }
 
 function trialsOf(raw, pack = false) {
@@ -135,20 +176,25 @@ export function normalizeStoredRecords(raw) {
   return { trials, story: repairStory(raw?.story, Object.keys(trials)) };
 }
 
-/** Total order: a faster time, then a copy that still has its ghost, then the text. */
-function rank(trial) {
-  if (!trial) return [0, 0, 0, ''];
-  return [1, -trial.time, trial.frames ? 1 : 0, JSON.stringify(trial)];
+/**
+ * Total order: a faster time in whole milliseconds, then a copy that still has its ghost, then the
+ * exact time, then the text. The cloud keeps whole milliseconds, so its copy of a run can look a
+ * fraction faster than the run itself and must not replace the ghost (HUB-1).
+ */
+function compareTrials(a, b) {
+  if (!a || !b) return (a ? 1 : 0) - (b ? 1 : 0);
+  const order = cloudMs(b) - cloudMs(a)
+    || (a.frames ? 1 : 0) - (b.frames ? 1 : 0)
+    || b.time - a.time;
+  if (order) return order;
+  const x = JSON.stringify(a);
+  const y = JSON.stringify(b);
+  return x === y ? 0 : x < y ? -1 : 1;
 }
 
-function compareTrials(a, b) {
-  const x = rank(a);
-  const y = rank(b);
-  for (let i = 0; i < x.length; i += 1) {
-    if (x[i] < y[i]) return -1;
-    if (x[i] > y[i]) return 1;
-  }
-  return 0;
+/** A time as the cloud keeps it. */
+function cloudMs(trial) {
+  return Math.round(trial.time * 1000);
 }
 
 export function betterTrial(a, b) {
@@ -157,9 +203,8 @@ export function betterTrial(a, b) {
 
 export function mergeRecords(a, b) {
   const trials = Object.create(null);
-  for (const id of new Set([...Object.keys(a.trials), ...Object.keys(b.trials)])) {
-    const trial = betterTrial(a.trials[id], b.trials[id]);
-    if (trial) trials[id] = trial;
+  for (const side of [a, b]) {
+    for (const [id, trial] of Object.entries(side.trials)) addTrial(trials, baseSlot(id), trial);
   }
   // A cloud copy saved before the RACE-002 fix still carries the misbooked ghost flags.
   return { trials, story: repairStory(mergeStory(a?.story, b?.story), Object.keys(trials)) };
@@ -170,7 +215,7 @@ export function recordsCloudBody(value) {
   const trials = Object.create(null);
   for (const [id, trial] of Object.entries(value.trials)) {
     trials[id] = {
-      t: Math.round(trial.time * 1000),
+      t: cloudMs(trial),
       len: trial.length,
       car: trial.car,
       driver: trial.driver,
@@ -221,11 +266,13 @@ export function acceptTrial(raw, length) {
 }
 
 /**
- * Keep the faster run. An equal time is written too, so a ghost can attach to a cloud time
- * that arrived without frames. A slower run is ignored.
+ * Keep the better run, in the same order as a merge. A run in the same millisecond is written when
+ * it adds a ghost to a cloud time that arrived without frames. Any other run is ignored.
  */
 export function noteTrial(records, trackId, previous, result) {
-  if (previous && result.time > previous.time) return previous;
+  // Compared as stored, with the ghost packed.
+  const stored = (trial) => validateTrial({ ...trial, layout: TRIAL_LAYOUT }, true);
+  if (previous && compareTrials(stored(previous), stored(result)) >= 0) return previous;
   const saved = records.commit(trackId, result);
   return acceptTrial(saved, result.length) ?? previous ?? null;
 }
@@ -257,7 +304,7 @@ function legacyRows(storage, pack = false) {
 function legacyTrials(storage) {
   const trials = Object.create(null);
   for (const row of legacyRows(storage, true)) {
-    for (const [slot, trial] of Object.entries(row.trials)) trials[slot] = betterTrial(trials[slot], trial);
+    for (const [slot, trial] of Object.entries(row.trials)) addTrial(trials, slot, trial);
   }
   return { trials };
 }
@@ -315,9 +362,9 @@ function withoutGhosts(text, dropped) {
   const trials = value?.trials;
   if (!trials || typeof trials !== 'object') return text;
   let changed = false;
-  for (const [id, frames] of dropped) {
-    if (trials[id] && trials[id].frames === frames) {
-      delete trials[id].frames;
+  for (const [id, trial] of Object.entries(trials)) {
+    if (trial?.frames && dropped.get(baseSlot(id)) === trial.frames) {
+      delete trial.frames;
       changed = true;
     }
   }
@@ -413,7 +460,7 @@ export function createRecordBook(opts = {}) {
       return;
     }
     for (const row of rows) {
-      const kept = Object.entries(row.trials).every(([slot, trial]) => compareTrials(saved.trials[slot], trial) >= 0);
+      const kept = Object.entries(row.trials).every(([slot, trial]) => compareTrials(trialAt(saved.trials, slot, trial.length), trial) >= 0);
       if (!kept) continue;
       try { source.removeItem(row.key); } catch { /* read again next time */ }
     }
@@ -421,8 +468,9 @@ export function createRecordBook(opts = {}) {
   importLegacy();
 
   return {
-    get(trackId) {
-      return unpackTrial(store.get().trials[trackId]);
+    /** The record at `length`, the playable circuit's. Without it, the best at any length. */
+    get(trackId, length) {
+      return unpackTrial(trialAt(store.get().trials, trackId, length));
     },
     story() {
       return store.get().story ?? emptyStory();
@@ -440,24 +488,24 @@ export function createRecordBook(opts = {}) {
       return this.story();
     },
     commit(trackId, result) {
-      if (!TRACK_ID.test(trackId) || LAYOUT_2_SLOT.exec(trackId)?.[2]) return null;
+      if (!TRACK_ID.test(trackId) || LAYOUT_2_SLOT.exec(trackId)?.[2] || LENGTH_SLOT.test(trackId)) return null;
       // A run just driven is on the current layout.
       const trial = normalizeTrial({ ...result, layout: TRIAL_LAYOUT });
-      if (!trial) return this.get(trackId);
+      if (!trial) return this.get(trackId, result?.length);
       const frames = trial.frames ? packed(trial.frames) : null;
       committing = frames ? { id: trackId, frames } : null;
       try {
         store.update((current) => {
           const trials = Object.create(null);
           Object.assign(trials, current.trials);
-          trials[trackId] = trial;
+          addTrial(trials, trackId, trial);
           return { trials, story: current.story ?? emptyStory() };
         });
       } finally {
         committing = null;
       }
       // Only the progress store keeps the record now. The old per-circuit key is not written.
-      return this.get(trackId);
+      return this.get(trackId, trial.length);
     },
     owner() {
       return store.owner().kind;

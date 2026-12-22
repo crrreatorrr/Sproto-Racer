@@ -114,6 +114,18 @@ describe('hub login', () => {
     assert.equal(guest.bankable, true);
   });
 
+  it('a guest is not shown by the random name Nakama gives a device login', async () => {
+    const guest = await startHub({ api: api(sessionFor({ token: jwt({ usn: 'dHaCjjxgpx' }) })), starting: true }).ready;
+    assert.equal(guest.status, 'guest');
+    assert.equal(guest.accountLabel, 'Guest');
+    assert.equal(guest.bankable, true);
+    for (const usn of ['abc', 'sproto_racer-01', 'a2345678901234567890']) {
+      const named = await startHub({ api: api(sessionFor({ token: jwt({ usn }) })), starting: true }).ready;
+      assert.equal(named.accountLabel, usn);
+      assert.equal(named.status, 'connected');
+    }
+  });
+
   it('a failed redeem, an expired session, or another game stays out of this account', async () => {
     const bad = await startHub({
       api: api(null, async () => { throw Object.assign(new Error('ticket_used'), { code: 'ticket_used' }); }),

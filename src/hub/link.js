@@ -9,9 +9,16 @@ import { pageServerKey } from './serverKey.js';
  * as `#t=<ticket>`, `init` redeems it for a game session of that account (and strips it from the
  * address), or picks up the session cached for this tab. With neither, the game runs on its own.
  *
- * The username is the Nakama JWT `usn` claim. A blank name is a hub guest. Both are the same
- * account the plaza signed in; a guest is not a separate Racer profile.
+ * The username is the Nakama JWT `usn` claim. A name the hub could not have given an account is a
+ * hub guest. Both are the same account the plaza signed in; a guest is not a separate Racer profile.
  */
+
+/**
+ * The hub's rule for an account name (`USERNAME` in the hub's `rpcs.ts`). A guest signs in by device
+ * and Nakama names it with ten random letters of both cases, which this rule refuses. About one
+ * guest in a thousand gets ten small letters and is still shown by that name.
+ */
+const ACCOUNT_NAME = /^[a-z0-9_-]{3,20}$/;
 
 const DEAD_SESSION = new Set(['session_closed', 'unauthorized', 'not_game_session', 'session_expired', 'session_superseded']);
 const LOOPBACK_HOST = /^(localhost|[\w-]+\.localhost|127(?:\.\d{1,3}){3}|\[::1\]|::1)$/i;
@@ -43,7 +50,7 @@ export function failureKind(err) {
   return 'other';
 }
 
-/** Nakama puts the username in the JWT `usn` claim. A blank name is a guest. */
+/** Nakama puts the username in the JWT `usn` claim. A guest has one too; see `ACCOUNT_NAME`. */
 export function usernameFromToken(token) {
   if (typeof token !== 'string') return '';
   const part = token.split('.')[1];
@@ -187,7 +194,8 @@ export class HubLink {
   }
 
   /** `relicsRead`: `profile` holds the account's whole Relic list. */
-  adopt(session, username, profile, relicsRead = true) {
+  adopt(session, usn, profile, relicsRead = true) {
+    const username = ACCOUNT_NAME.test(usn) ? usn : '';
     this.playerId = session.playerId;
     this.bankable = true;
     this.relics = relicsFromProfile(profile);

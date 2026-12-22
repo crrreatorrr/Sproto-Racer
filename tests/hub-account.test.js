@@ -14,7 +14,7 @@ import {
 import { nakamaServerKey } from '../src/hub/serverKey.js';
 import { createSession } from '../src/session.js';
 
-const jwt = (claims) => `h.${btoa(JSON.stringify(claims)).replace(/=+$/, '')}.s`;
+const jwt = (claims) => `h.${btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(claims)))).replace(/=+$/, '')}.s`;
 
 function memory() {
   const map = new Map();
@@ -137,6 +137,11 @@ describe('hub login', () => {
     assert.equal(usernameFromToken(jwt({ usn: ' ken ' })), 'ken');
     assert.equal(usernameFromToken(jwt({})), '');
     assert.equal(usernameFromToken('nope'), '');
+    assert.equal(usernameFromToken(jwt({ usn: 'Zoë 健' })), 'Zoë 健');
+    assert.equal(usernameFromToken('h.%%%.s'), '');
+    assert.equal(usernameFromToken(`h.${btoa('{"usn":"a')}.s`), '');
+    // Bytes that are not UTF-8 are replaced, not thrown.
+    assert.equal(usernameFromToken(`h.${btoa('{"usn":"a\xff"}')}.s`), 'a\ufffd');
     assert.equal(usernameFromToken(undefined), '');
   });
 
@@ -182,7 +187,8 @@ describe('the account chip', () => {
     assert.equal(hubChipText(chip({ status: 'guest', label: 'Guest', sync: 'syncing' })), 'Guest · syncing your times…');
     assert.equal(hubChipText(chip({ status: 'offline', label: '', owner: 'device', sync: 'local' })), 'Not signed in · saves on this browser');
     assert.equal(hubChipText(chip({ status: 'connecting', owner: 'pending' })), 'Signing in to the hub…');
-    assert.equal(hubChipText(chip({ status: 'error', error: 'bad_game', owner: 'device', sync: 'local' })), 'Hub: bad_game · saves on this browser');
+    assert.equal(hubChipText(chip({ status: 'error', error: 'bad_game', failure: 'other', owner: 'device', sync: 'local' })), 'Hub sign-in failed · saves on this browser');
+    assert.equal(hubChipText(chip({ status: 'error', error: 'x', owner: 'device', sync: 'local' })), 'Hub sign-in failed · saves on this browser');
   });
 
   it('paints the paddock chip and hides the race chip until an account is signed in', () => {
@@ -356,6 +362,6 @@ describe('boot', () => {
     assert.equal(link.code, 'bad_game');
     assert.equal(records.owner(), 'device');
     assert.equal(records.get('track01').time, 10);
-    assert.match(hubChipText(chipFrom(link, records)), /bad_game/);
+    assert.equal(hubChipText(chipFrom(link, records)), 'Hub sign-in failed · saves on this browser');
   });
 });

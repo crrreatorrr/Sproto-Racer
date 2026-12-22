@@ -11,11 +11,20 @@ const SYNC_TEXT = {
   error: 'cloud save failed (kept on this browser)',
 };
 
-/** @param {{ status: string, label: string, error: string, owner: string, sync: string }} hub */
+/** What a failed visit says, by `failureKind` in `./link.js`. The code is in the console (HUB-8). */
+export const FAILURE_TEXT = {
+  link: 'Hub sign-in link expired or already used. Open the game from the hub again',
+  session: 'Hub session ended. Open the game from the hub again',
+  offline: 'Could not reach the hub',
+  hub: 'The hub had a problem. Try again later',
+  other: 'Hub sign-in failed',
+};
+
+/** @param {{ status: string, label: string, error: string, failure?: string, owner: string, sync: string }} hub */
 export function hubChipText(hub) {
   if (hub.status === 'connecting' || (hub.owner === 'pending' && hub.status !== 'error')) return 'Signing in to the hub…';
   const account = hub.status === 'error'
-    ? `Hub: ${hub.error || 'error'}`
+    ? FAILURE_TEXT[hub.failure] ?? FAILURE_TEXT.other
     : hub.status === 'offline'
       ? 'Not signed in'
       : (hub.label || 'Guest');
@@ -38,6 +47,7 @@ export function chipFrom(link, records) {
     status: link.status,
     label: link.accountLabel,
     error: link.code || '',
+    failure: link.failure || '',
     owner: records.owner(),
     sync: records.sync(),
   };

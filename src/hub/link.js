@@ -1,4 +1,4 @@
-import { createHubSdk, HubSdkError, isGameId } from '@metaverse/hub-sdk/core';
+import { createHubSdk, HubSdkError, isGameId, readTicketParam } from '@metaverse/hub-sdk/core';
 import { hubVisitStarting } from '@metaverse/hub-sdk/progress';
 import { HUB_GAME_ID } from './config.js';
 import { relicsFromProfile } from './relics.js';
@@ -24,6 +24,25 @@ export function errorCode(err) {
   return err instanceof Error ? err.message : String(err);
 }
 
+const BAD_LINK = new Set(['ticket_invalid', 'ticket_expired', 'ticket_used', 'ticket_game']);
+
+/**
+ * Why a hub visit failed, for the sentence the player reads (`FAILURE_TEXT` in `./account.js`):
+ * `link` (the ticket was refused), `session` (it ended), `offline` (no answer), `hub` (the hub
+ * answered with a fault) or `other`. The code itself goes to the console.
+ */
+export function failureKind(err) {
+  const code = errorCode(err);
+  if (DEAD_SESSION.has(code)) return 'session';
+  if (BAD_LINK.has(code)) return 'link';
+  if (code === 'timeout') return 'offline';
+  if (err?.retryable === true || err instanceof SyntaxError) return 'hub';
+  if (code === 'auth_failed') return err.status >= 400 ? 'link' : 'hub';
+  // `fetch` rejects with a TypeError when the hub cannot be reached.
+  if (err instanceof TypeError) return 'offline';
+  return 'other';
+}
+
 /** Nakama puts the username in the JWT `usn` claim. A blank name is a guest. */
 export function usernameFromToken(token) {
   if (typeof token !== 'string') return '';
@@ -31,7 +50,9 @@ export function usernameFromToken(token) {
   if (!part) return '';
   try {
     const pad = part.length % 4 === 0 ? '' : '='.repeat(4 - (part.length % 4));
-    const json = JSON.parse(atob(part.replace(/-/g, '+').replace(/_/g, '/') + pad));
+    const binary = atob(part.replace(/-/g, '+').replace(/_/g, '/') + pad);
+    // The claims are UTF-8. `atob` gives one character per byte.
+    const json = JSON.parse(new TextDecoder().decode(Uint8Array.from(binary, (c) => c.charCodeAt(0))));
     return typeof json.usn === 'string' ? json.usn.trim() : '';
   } catch {
     return '';
@@ -112,12 +133,14 @@ export class HubLink {
   playerId = null;
   /** The hub username, or `Guest`. */
   accountLabel = '';
-  /** Relic ids from this visit's `init`, including `otherRelics`. Empty unless `relicsFromAccount`. */
+  /** Relic ids from this visit's `init`, including `otherRelics`. May miss some unless `relicsFromAccount`. */
   relics = [];
-  /** True only after a settled session of this game returned a profile. */
+  /** True only after a settled session of this game read the account's whole Relic list. */
   relicsFromAccount = false;
   error = null;
   code = null;
+  /** Why the visit failed (`failureKind`), or null. */
+  failure = null;
   listeners = new Set();
 
   constructor(api = null, navigate = (url) => window.location.assign(url)) {
@@ -145,6 +168,7 @@ export class HubLink {
     this.relicsFromAccount = false;
     this.error = null;
     this.code = null;
+    this.failure = null;
     this.emit();
   }
 
@@ -156,17 +180,21 @@ export class HubLink {
     this.relics = [];
     this.relicsFromAccount = false;
     this.code = errorCode(err);
+    this.failure = failureKind(err);
+    console.warn('[hub] no hub session:', this.code, err);
     this.error = err instanceof Error ? err.message : String(err);
     this.emit();
   }
 
-  adopt(session, username, profile) {
+  /** `relicsRead`: `profile` holds the account's whole Relic list. */
+  adopt(session, username, profile, relicsRead = true) {
     this.playerId = session.playerId;
     this.bankable = true;
     this.relics = relicsFromProfile(profile);
-    this.relicsFromAccount = true;
+    this.relicsFromAccount = relicsRead;
     this.error = null;
     this.code = null;
+    this.failure = null;
     this.status = username ? 'connected' : 'guest';
     this.accountLabel = username || 'Guest';
     this.emit();
@@ -198,9 +226,31 @@ export class HubLink {
   }
 }
 
-async function settle(link, api, now) {
+/**
+ * True when `init` read the profile on the server. When that read fails, `init` still resolves
+ * for a live session, with no server clock and an empty or older Relic list (HUB-3).
+ */
+function profileRead(profile) {
+  return profile?.serverTime > 0 || Array.isArray(profile?.items) || Array.isArray(profile?.gates);
+}
+
+async function settle(link, api, now, ticket) {
   try {
-    const profile = await api.init(HUB_GAME_ID);
+    let profile = await api.init(HUB_GAME_ID);
+    let relicsRead = profileRead(profile);
+    if (ticket && relicsRead && api.getSession?.()) {
+      // hub-sdk 0.13.0 drops `otherRelics` when it redeems a ticket and lists them when it
+      // resumes the session, so read once more (HUB-4). A failed read keeps the first answer.
+      try {
+        const resumed = await api.init(HUB_GAME_ID);
+        if (!api.getSession()) throw new HubSdkError('session_closed', 'The hub session has ended');
+        relicsRead = profileRead(resumed);
+        if (relicsRead) profile = resumed;
+      } catch (err) {
+        if (!api.getSession()) throw err;
+        relicsRead = false;
+      }
+    }
     const session = api.getSession?.() ?? null;
     if (!session || !session.playerId || session.game !== HUB_GAME_ID) {
       link.markOffline();
@@ -210,11 +260,15 @@ async function settle(link, api, now) {
       link.fail(new Error('session_expired'));
       return;
     }
-    link.adopt(session, usernameFromToken(session.token), profile);
+    link.adopt(session, usernameFromToken(session.token), profile, relicsRead);
   } catch (err) {
-    console.warn('[hub] no hub session', err);
     link.fail(err);
   }
+}
+
+/** True when this page was opened with a portal ticket. Read before `init` strips it. */
+function hasTicket() {
+  return typeof location !== 'undefined' && Boolean(readTicketParam(location.hash));
 }
 
 export function visitStarting(hash) {
@@ -234,7 +288,7 @@ function browserApi() {
 
 /**
  * Start the hub visit without waiting. `ready` resolves once it is connected, a guest, offline
- * or failed, and never rejects. Pass `api` in tests. Omit it to use the vendored SDK.
+ * or failed, and never rejects. Pass `api` (and `ticket`) in tests. Omit it to use the vendored SDK.
  */
 export function startHub(opts = {}) {
   let api;
@@ -255,7 +309,7 @@ export function startHub(opts = {}) {
     link.status = 'connecting';
     link.settled = false;
   }
-  const ready = settle(link, api, opts.now ?? (() => Date.now())).then(() => {
+  const ready = settle(link, api, opts.now ?? (() => Date.now()), opts.ticket ?? hasTicket()).then(() => {
     link.settled = true;
     link.emit();
     return link;

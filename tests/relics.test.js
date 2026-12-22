@@ -36,7 +36,8 @@ function sessionFor(over = {}) {
 
 function api(session, profile = {}) {
   return {
-    init: async () => profile,
+    // A profile the hub answered carries its clock (`InitResult.serverTime`).
+    init: async () => ({ serverTime: 1, ...profile }),
     exit() {},
     getSession: () => session,
     loadSave: async () => ({ data: null, updatedAt: 0 }),
@@ -223,6 +224,47 @@ describe('relics from the hub account', () => {
     assert.equal(book.view().items.find((item) => item.id === 'breakwater_coin').owned, true);
     assert.equal(book.view().items.find((item) => item.id === 'cones_tip').owned, false);
     assert.equal(book.view().caption, 'Relics on this hub account');
+  });
+
+  it('keeps the saved list when the hub could not read the profile (HUB-3)', async () => {
+    const store = memory();
+    const visit = async (playerId, profile) => {
+      const book = createRelicBook(store);
+      const link = await bootHub({
+        force: true, bindPage: false, relics: book, records: records(), api: api(sessionFor({ playerId }), profile), starting: true,
+      }).ready;
+      return { book, link };
+    };
+    await visit('player-1', { relics: ['cones_tip'], otherRelics: ['future_relic'] });
+    // The hub SDK resolves without a server clock when `profile.get` fails.
+    const { book, link } = await visit('player-1', { relics: [], serverTime: 0 });
+    assert.equal(link.status, 'connected');
+    assert.equal(link.relicsFromAccount, false);
+    assert.deepEqual(book.owned(), ['cones_tip', 'future_relic']);
+    assert.equal(book.view().caption, 'Relics from your last hub visit');
+    assert.deepEqual(readRelicCache(store), ['cones_tip', 'future_relic']);
+
+    // Another account never sees that list, not even after its session ends.
+    const other = await visit('player-2', { relics: [], serverTime: 0 });
+    assert.deepEqual(other.book.owned(), []);
+    assert.equal(other.book.view().caption, 'Could not read your Relics from the hub');
+    assert.equal(other.book.view().items.every((item) => item.owned === null), true);
+    other.link.noteSessionError(Object.assign(new Error('closed'), { code: 'session_closed' }));
+    assert.deepEqual(other.book.owned(), []);
+    assert.deepEqual(readRelicCache(store), ['cones_tip', 'future_relic']);
+
+    // A read that says "none" still clears that account's list.
+    await visit('player-1', {});
+    assert.deepEqual((await visit('player-1', { serverTime: 0 })).book.owned(), []);
+  });
+
+  it('keeps a list saved by an older build, whose account is not known', () => {
+    const store = memory();
+    writeRelicCache(store, ['cones_tip', 'launch_coil']);
+    const book = createRelicBook(store);
+    book.follow({ settled: true, status: 'connected', relicsFromAccount: false, relics: [], playerId: 'player-1' });
+    assert.deepEqual(book.owned(), []);
+    assert.deepEqual(readRelicCache(store), ['cones_tip', 'launch_coil']);
   });
 
   it('describes a browser that has never seen an account', () => {

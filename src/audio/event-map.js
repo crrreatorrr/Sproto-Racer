@@ -104,7 +104,7 @@ const NOTICE_MAP = Object.freeze({
 
 /** Notices with no sound of their own: the cue, the state loop or the item use covers them. */
 export const NOTICE_IGNORE = Object.freeze([
-  'ITEM HIT', 'SHIELD BLOCK', 'SODA SIPHONED', 'BASS BUMP', 'SLIPPERY!', 'HOP TWICE!', 'LAND TO USE SPRINGS',
+  'ITEM HIT', 'SHIELD BLOCK', 'SODA SIPHONED', 'BASS BUMP', 'SLIPPERY!', 'HOP TWICE!', 'LAND TO USE SPRINGS', 'LAND TO USE EXPRESS LANE',
   'OBSTACLE HIT', // the hit:obstacle cue plays item.obstacle.hit
   'PULSE HIT', 'BOX POP', 'CURSOR HIT', 'BUMPER HIT', 'DISC HIT', 'CONFETTI HIT', 'JELLY BURST',
   'RING HIT', 'STATIC SHOCK', 'RELAY HIT', // item hit labels: the hit:<effect> cue plays

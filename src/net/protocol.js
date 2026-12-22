@@ -15,7 +15,8 @@ export const MATCH_KIND = 'sproto_racer';
 // it is part of the match label, the matchmaking query and the join check.
 // 3: the wire snapshot sends the reserve item as `ri` (it used to overwrite reverse speed, `rv`)
 //    and an unending item life as -1.
-export const NET_VERSION = '3';
+// 4: each kart in the wire snapshot carries `kn`, the Sky Lane it was last knocked out of.
+export const NET_VERSION = '4';
 export const DEFAULT_MAX_SEATS = 6;
 export const MAX_SEATS_LIMIT = 12;
 

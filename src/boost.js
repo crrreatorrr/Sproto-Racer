@@ -78,11 +78,16 @@ function report(boost, label) {
   return label;
 }
 
-// Impacts win over pads, items and drift rewards collected in the same tick.
+// Impacts win over pads, items and drift rewards collected in the same tick, and over a ramp
+// trick still in the air or waiting to pay out.
 export function interruptBoost(boost,kart,label) {
   Object.assign(boost,createBoost(boost.gain),{
     interrupted:true, activeSlide:kart.sliding?kart.slideId:null, chainClosed:kart.sliding
   });
+  kart.trickCount=0;
+  kart.trickTime=0;
+  kart.trickLanded=0;
+  kart.trickSloppy=false;
   if(label)report(boost,label);
 }
 

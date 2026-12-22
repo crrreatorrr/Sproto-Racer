@@ -229,11 +229,22 @@ function buildLayout(lane, programme, seed, storm, crossing, lapIndex, openingCr
   cells.sort((a, b) => a.s - b.s);
   // Drop regular cells buried inside a solid part at race start, then cap the count.
   const kept = cells.filter((cell) => cell.mega || !insideStatic(obstacles, cell));
-  kept.length = Math.min(kept.length, MAX_CELLS);
+  thinCells(kept, kept.length - MAX_CELLS);
   kept.forEach((cell, i) => { cell.index = i; });
   // About one row per 300 m, matching the item rows the lane's road used to have.
   const rows = Math.max(2, Math.round(span / 300) + (programme.length > 4 || storm ? 1 : 0));
   return { obstacles, cells: kept, boxes: boxRows(lane, obstacles, rows), sMin: lane.start, sMax: lane.end };
+}
+
+// Takes `extra` regular cells out of a sorted trail, spread evenly along it, so a crowded lap
+// keeps a trail of the same length. Mega Cells mark the risky gaps and always stay.
+function thinCells(cells, extra) {
+  if (extra <= 0) return;
+  const regular = cells.filter((cell) => !cell.mega);
+  for (let i = 0; i < extra; i++) {
+    const cell = regular[Math.floor(((i + 0.5) * regular.length) / extra)];
+    cells.splice(cells.indexOf(cell), 1);
+  }
 }
 
 // Floating item boxes: rows of three across the corridor in the open stretches

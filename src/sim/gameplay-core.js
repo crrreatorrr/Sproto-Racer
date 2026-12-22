@@ -8,6 +8,10 @@ import { GRAVITY, HALF_KART_WIDTH, SKY_CLIP, SKY_CRASH, flightCeiling, slowFligh
 import { interruptBoost, grantBoost, grantCell, dropSkyTier, stepSkyChain, clearSky } from '../boost.js';
 import { lapOf, laneCeiling, sweepCells, sweepObstacles, SKY_KART_RADIUS } from './sky.js';
 
+// How fast a kart that hit a Sky Lane obstacle slides out to its nearest free face (m/s), about
+// as fast as a carve. The longest slide, across most of a lane, still ends within the tumble.
+const SKY_SLIDE_SPEED = 42;
+
 // Per-rival Sky Lane temperament, by rival id 1-5.
 const RIVAL_SKY = [
   { skill: 0.92, bold: 0.8, aggression: 0.3, gate: true, tricks: 0.7 },
@@ -566,6 +570,11 @@ export function createGameplayCore(track, hooks = {}) {
         break;
       }
       case 9:
+        // The strips lie on the road, out of reach of a kart in a Sky Lane or above a Sky Gate.
+        if (k.flying) {
+          notify(a, 'LAND TO USE EXPRESS LANE');
+          return false;
+        }
         for (let i = 0; i < 4; i++) {
           const d = k.s + 8 + i * 12;
           const road = sampleTrack(d, k.x, sampleA);
@@ -1058,6 +1067,12 @@ export function createGameplayCore(track, hooks = {}) {
       item = a.reserve;
       defend = true;
     }
+    // Express Lane needs the road: in flight a rival keeps it for the landing and brings a
+    // second item forward meanwhile (not springs, which need the road too).
+    if (k.flying && item === 9) {
+      if (a.reserve != null && a.reserve !== 9 && a.reserve !== 16) input.itemSwapPressed = true;
+      item = null;
+    }
     if (item != null && (s.itemCooldown <= 0 || defend)) {
       input.itemPressed = true;
       if (BACKWARD_ITEMS.includes(item)) {
@@ -1075,6 +1090,28 @@ export function createGameplayCore(track, hooks = {}) {
     }
     if (a.car === 'barrage') {
       input.blasters = !!nearestAhead(a, actors, 30, onFiringLine);
+    }
+  }
+
+  // Moves a kart that meets obstacle `h` out toward the obstacle's nearest free face, starting
+  // from (x, y) and leaving `gap` metres. A crash far from the opening is a long way from clear,
+  // so the move is spread over the tumble at SKY_SLIDE_SPEED: until the kart is clear it waits
+  // at the front face (or, already alongside, where it is) and never passes through.
+  function slideClear(k, s, h, x, y, lane, base, back, gap, dt) {
+    const push = h.push + gap;
+    const most = h.head ? SKY_SLIDE_SPEED * dt : Math.max(SKY_SLIDE_SPEED * dt, SKY_KART_RADIUS + gap);
+    const step = Math.min(push, most);
+    const half = lane.width / 2 - 0.9;
+    if (h.nx) k.x = clamp(x + h.nx * step, -half, half);
+    if (h.ny) k.skyY = clamp(y + h.ny * step, lane.floor, lane.ceiling);
+    if (h.head || step < push) {
+      k.s = Math.min(k.s, base + Math.max(k.skyPrevS, h.s - SKY_KART_RADIUS - back));
+    }
+    if (step < push) {
+      // Still sliding: the same crash, not a second one. The wait counts double toward the climb
+      // back to speed, so a crash costs about the same wherever in the lane it happens.
+      s.skyHitCool = Math.max(s.skyHitCool, 2 * dt);
+      k.skyHurt = Math.max(0, k.skyHurt - 2 * dt);
     }
   }
 
@@ -1111,14 +1148,12 @@ export function createGameplayCore(track, hooks = {}) {
         // No second obstacle hit until a tumble is over: the kart cannot steer out of one.
         s.skyHitCool = h.head ? 0.6 : 0.45;
         if (h.head) tumbleKart(k, 0.6, lane.floor);
-        if (h.nx) k.x += h.nx * h.push;
-        if (h.ny) k.skyY = clamp(k.skyY + h.ny * h.push, lane.floor, lane.ceiling);
+        slideClear(k, s, h, k.x, k.skyY, lane, base, 0.2, 0, dt);
         // A hit costs time and tiers: the kart slows, then climbs back to the speed
         // of the tier it has left. A head-on crash takes two tiers, a clip one.
         if (h.head) {
           slowFlight(k, SKY_CRASH);
           dropSkyTier(a.boost, 2);
-          k.s = Math.min(k.s, base + h.s - SKY_KART_RADIUS - 0.2);
           notify(a, 'CRASH');
         } else {
           slowFlight(k, SKY_CLIP);
@@ -1134,9 +1169,7 @@ export function createGameplayCore(track, hooks = {}) {
       // wall must still slide the kart over its surface throughout the cooldown.
       const h = sweepObstacles(layout,elapsed,k.skyPrevS,k.skyPrevX,k.skyPrevY,local,k.x,k.skyY,lane,SKY_KART_RADIUS-.005);
       if (h) {
-        if (h.nx) k.x=clamp(mix(k.skyPrevX,k.x,h.at)+h.nx*(h.push+.01),-lane.width/2+.9,lane.width/2-.9);
-        if (h.ny) k.skyY=clamp(mix(k.skyPrevY,k.skyY,h.at)+h.ny*(h.push+.01),lane.floor,lane.ceiling);
-        if (h.head) k.s=Math.min(k.s,base+h.s-SKY_KART_RADIUS-.01);
+        slideClear(k, s, h, mix(k.skyPrevX, k.x, h.at), mix(k.skyPrevY, k.skyY, h.at), lane, base, 0.01, 0.01, dt);
       }
     }
     // A barrel roll that meets a kart alongside rams it: the victim wobbles, slows,

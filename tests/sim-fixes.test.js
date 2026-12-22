@@ -173,3 +173,96 @@ describe('presses sent while the AI still drives a rejoined seat', () => {
     assert.ok(used.some((u) => u.buttons & BTN_ITEM_PRESSED), 'the late press is kept for a driving player');
   });
 });
+
+describe('a kart held against a lane divider', () => {
+  // SIM-1: holding a line about 4 m off centre, tiny steering corrections made the contact count
+  // as a slide, so the kart stood still while its speed read about 200 km/h. Only the geep was
+  // covered, and only the geep's driver was told to reverse.
+  const cases = [
+    ['track03', 'apex', -1, 0.9], ['track07', 'apex', 1, -0.9], ['track08', 'apex', 1, -0.9], ['track09', 'boom-crane', 1, -0.3],
+  ];
+  const hold = (world, target) => {
+    const k = world.state.player.kart;
+    const f = world.track.sample(k.s + 3 + k.speed * 0.25, k.x);
+    const aim = Math.max(-0.6, Math.min(0.6, (target - k.x) * 0.06)) - k.travelYaw;
+    return { throttle: 1, steer: Math.max(-1, Math.min(1, aim * 2.2 + f.curvature * k.speed * 0.55)) };
+  };
+  const approach = (courseId, car, side, off = 0.9) => {
+    const world = createSimWorld({ courseId, mode: 'trial', seats: [{ kind: 'local', car }] });
+    world.state.countdown = 0;
+    const divider = world.track.hazards.find((h) => h.type === 'laneDivider' && Math.sign(h.x) === Math.sign(side));
+    Object.assign(world.state.player.kart, { s: divider.s - 30, x: divider.x + off, speed: 45 });
+    return { world, divider, a: world.state.player };
+  };
+
+  for (const [courseId, car, side, off] of cases) {
+    it(`${courseId} ${car}: reads a low speed and says how to get clear`, () => {
+      const { world, divider, a } = approach(courseId, car, side, off);
+      let fast = 0;
+      let hinted = 0;
+      // Two seconds at the face: long enough for the old code to be back at full speed.
+      for (let t = 0; t < 150; t++) {
+        const s0 = a.kart.s;
+        const x0 = a.kart.x;
+        world.step({ 0: hold(world, divider.x + off) });
+        if (a.notice === 'RELEASE GAS · REVERSE TO CLEAR' && a.noticeTime > 0) hinted++;
+        if (t > 60 && Math.hypot(a.kart.s - s0, a.kart.x - x0) < 0.02 && a.kart.speed > 12) fast++;
+      }
+      assert.equal(fast, 0, `${fast} ticks standing still above 12 m/s`);
+      assert.ok(hinted > 30, `hint shown for ${hinted} ticks`);
+      // Steering out still works.
+      let t = 0;
+      for (; t < 300 && a.kart.s < divider.s + 5; t++) world.step({ 0: { throttle: 1, steer: Math.sign(off) } });
+      assert.ok(t < 300, 'full steer drives clear within 5 s');
+    });
+  }
+
+  it('a driver who holds the gas into the middle of a divider stays there, slow and with the hint', () => {
+    const { world, a } = approach('track03', 'apex', 0, 0);
+    const divider = world.track.hazards.filter((h) => h.type === 'laneDivider' && h.x === 0).at(-1);
+    Object.assign(a.kart, { s: divider.s - 30, x: 0, speed: 45 });
+    let fastest = 0;
+    let hinted = 0;
+    for (let t = 0; t < 60 * 10; t++) {
+      world.step({ 0: hold(world, 0) });
+      if (t < 120) continue;
+      fastest = Math.max(fastest, a.kart.speed);
+      if (a.notice === 'RELEASE GAS · REVERSE TO CLEAR' && a.noticeTime > 0) hinted++;
+    }
+    assert.ok(a.kart.s < divider.s, 'the game does not steer the kart round it');
+    assert.ok(fastest < 12, `speed reached ${fastest.toFixed(1)}`);
+    assert.ok(hinted > 400, `hint shown for ${hinted} of 480 ticks`);
+  });
+
+  for (const id of ['track03', 'track07', 'track08', 'track09']) {
+    it(`${id}: speed never builds while a divider stops all forward travel, creeping sideways or not`, () => {
+      const probe = createSimWorld({ courseId: id, mode: 'trial' });
+      const dividers = probe.track.hazards.filter((h) => h.type === 'laneDivider');
+      for (const divider of dividers) {
+        for (const off of [-1.3, -1, -0.5, 0.5, 1, 1.3]) {
+          const world = createSimWorld({ courseId: id, mode: 'trial' });
+          world.state.countdown = 0;
+          const k = world.state.player.kart;
+          Object.assign(k, { s: divider.s - 30, x: divider.x + off, speed: 45 });
+          const past = [];
+          let stuckFast = 0;
+          for (let t = 0; t < 600 && k.s < divider.s + 5; t++) {
+            world.step({ 0: hold(world, divider.x + off) });
+            past.push(k.s);
+            if (t >= 60 && !k.fall && Math.abs(k.s - past[t - 60]) < 0.5 && k.speed > 15) stuckFast++;
+          }
+          assert.equal(stuckFast, 0, `divider at ${divider.s.toFixed(0)}, offset ${off}: ${stuckFast} ticks above 15 m/s and going nowhere`);
+        }
+      }
+    });
+  }
+
+  it('sliding along the side of a divider keeps the speed and shows no hint', () => {
+    const { world, divider, a } = approach('track03', 'apex', -1);
+    Object.assign(a.kart, { s: divider.s - divider.depth / 2, x: divider.x + divider.width / 2 + 0.9, travelYaw: -0.05, yaw: -0.05 });
+    for (let t = 0; t < 12; t++) world.step({ 0: { throttle: 1, steer: -0.2 } });
+    assert.ok(a.kart.s > divider.s + 2);
+    assert.ok(a.kart.speed > 35, `kept ${a.kart.speed.toFixed(1)} m/s`);
+    assert.notEqual(a.notice, 'RELEASE GAS · REVERSE TO CLEAR');
+  });
+});

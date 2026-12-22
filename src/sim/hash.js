@@ -101,6 +101,7 @@ export function stateHash(world) {
     hash.int(b.skyTier || 0);
     hash.int(k.trickCount || 0);
     hash.int(k.skyBoxGot || 0);
+    hash.int(k.skyKnocked ?? -1);
   }
 
   const objects = play.objects || [];

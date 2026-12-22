@@ -28,7 +28,7 @@ export function hubChipText(hub) {
     : hub.status === 'offline'
       ? 'Not signed in'
       : (hub.label || 'Guest');
-  const where = hub.owner === 'account' ? SYNC_TEXT[hub.sync] ?? '' : 'saves on this browser';
+  const where = hub.owner === 'account' && hub.status !== 'error' ? SYNC_TEXT[hub.sync] ?? '' : 'saves on this browser';
   return where ? `${account} · ${where}` : account;
 }
 

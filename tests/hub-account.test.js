@@ -189,6 +189,8 @@ describe('the account chip', () => {
     assert.equal(hubChipText(chip({ status: 'connecting', owner: 'pending' })), 'Signing in to the hub…');
     assert.equal(hubChipText(chip({ status: 'error', error: 'bad_game', failure: 'other', owner: 'device', sync: 'local' })), 'Hub sign-in failed · saves on this browser');
     assert.equal(hubChipText(chip({ status: 'error', error: 'x', owner: 'device', sync: 'local' })), 'Hub sign-in failed · saves on this browser');
+    // A session that ended keeps the account's book open here, but nothing reaches the cloud (HUB-2).
+    assert.equal(hubChipText(chip({ status: 'error', error: 'session_closed', failure: 'session' })), 'Hub session ended. Open the game from the hub again · saves on this browser');
   });
 
   it('paints the paddock chip and hides the race chip until an account is signed in', () => {

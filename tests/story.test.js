@@ -140,6 +140,48 @@ describe('campaign grants', () => {
   });
 });
 
+describe('the survey plate', () => {
+  const course = CIRCUITS.find((item) => item.id === 'track02');
+  const plates = SECRET_VOLUMES.filter((volume) => volume.flag === 'found_survey_plate');
+  const near = (volume, x) => secretHere({
+    mode: 'race', trackId: 'track02', sector: volume.sector, lap: 1, along: volume.along, x,
+  });
+
+  it('lies on the road edge, off the centre line (STORY-1)', () => {
+    const track = createTrackCore(course);
+    for (const volume of plates) {
+      const section = track.sections[volume.sector];
+      const edge = track.edgeAt(section.start + volume.along * (section.end - section.start), 1);
+      assert.equal(near(volume, 0), null, `${volume.id} at the centre line`);
+      assert.equal(near(volume, edge / 2), null, `${volume.id} half way to the edge`);
+      assert.equal(near(volume, edge - 1.5)?.flag, 'found_survey_plate', `${volume.id} is reachable`);
+    }
+  });
+
+  it('is missed by every rival over whole races (STORY-1)', () => {
+    for (const seed of [1, 2, 3]) {
+      const world = createSimWorld({
+        course, seed, finishRule: 'all_racers',
+        seats: Array.from({ length: 6 }, (_, i) => ({ kind: 'ai', gridIndex: i })),
+      });
+      const { sections, length } = world.track;
+      for (let tick = 0; tick < 60 * 600 && !world.state.done; tick++) {
+        world.step({});
+        for (const { id, kart } of world.state.actors) {
+          const at = ((kart.s % length) + length) % length;
+          const sector = sections.findIndex((section) => at >= section.start && at < section.end);
+          const { start, end } = sections[sector];
+          const found = secretHere({
+            mode: 'race', trackId: 'track02', sector, lap: 1, along: (at - start) / (end - start), x: kart.x,
+          });
+          assert.equal(found, null, `seed ${seed}, kart ${id} at x ${kart.x.toFixed(1)}`);
+        }
+      }
+      assert.ok(world.state.done);
+    }
+  });
+});
+
 describe('story records', () => {
   it('keeps flags beside trials and unions them in the cloud', () => {
     const memory = new Map();

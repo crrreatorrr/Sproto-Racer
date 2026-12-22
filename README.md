@@ -26,7 +26,7 @@ Testing is done muted:
 
 The paddock uses the same login as the [metaverse hub](https://github.com/crrreatorrr/metaverse-hub). A visit from the plaza arrives with `#t=<ticket>`. The game redeems it for that hub account and shows the username (a hub guest shows as Guest). Time-trial records for that account sync through the hub cloud save. Play opened on its own keeps this browser's records and does not copy them into an account.
 
-`npm test` covers the visit, the name, and the records. The vendored SDK is `@metaverse/hub-sdk` 0.13.0 in `vendor/hub-sdk`. It lists `sproto-racer`, so a plaza ticket redeems and the paddock shows the hub username instead of `Hub: bad_game`. Opened with no ticket, it stays "Not signed in".
+`npm test` covers the visit, the name, and the records. The vendored SDK is `@metaverse/hub-sdk` 0.13.0 in `vendor/hub-sdk`. It lists `sproto-racer`, so a plaza ticket redeems and the paddock shows the hub username. A failed sign-in says why in one plain sentence; the code is in the browser console. Opened with no ticket, it stays "Not signed in".
 
 For a local hub, run the plaza and Nakama from metaverse-hub, then in this repo:
 
@@ -44,7 +44,7 @@ Open the game from the plaza (the address has `#t=`). The paddock then shows the
 
 A signed-in visit reads that account's Relics from `init` (`relics`, plus `otherRelics` when the hub sends an id this SDK build does not type). The paddock lists each Relic as owned or not. The garage locks a car or character only when [`src/hub/unlocks.js`](src/hub/unlocks.js) names the Relic that unlocks it. That file is the only reward table. Its rows are empty placeholders until Ken fills one. A car or character with no filled row stays selectable, including when nobody is signed in, so a race can still start.
 
-The last confirmed list is kept in this browser. A later launch with no ticket still shows that visit. A new sign-in replaces the list, including when the account owns none. With no visit and no saved list, the paddock says to sign in and the free cars and characters still race.
+The last confirmed list is kept in this browser. A later launch with no ticket still shows that visit. A new sign-in replaces the list, including when the account owns none. If the hub cannot read the list, the saved one is kept, and only that account sees it while signed in. With no visit and no saved list, the paddock says to sign in and the free cars and characters still race.
 
 This game does not grant a Relic. `npm test` covers the table, the account read, the saved list, and the locked garage buttons.
 
@@ -87,6 +87,9 @@ Each circuit has a **main Sky Lane**, a long flight section that replaces a stre
 | Crown & Cloister | Gargoyle Gorge, about 1.42 km | Longbow Meadow, about 0.47 km, right-hand catapult |
 | Selene Station | Debris Run, about 1.44 km | Aurora Gate, right-hand catapult |
 | Neon Grid | Photon Flyway, about 1.43 km | Battery Causeway, right-hand catapult |
+| Breakwater Sound | Beacon Reach to Leeward Landing, about 1.39 km | Buoy Channel to the Tide Gauge, about 0.64 km, right-hand catapult |
+| Ceiba Run | Mist Launch to the Orchid Falls Tunnel, about 1.43 km | Floodplain Cut to the Fern Terrace, about 0.64 km, left-hand catapult |
+| Seven Wonders Rally | Mutianyu Ascent to Watchtower Ridge, about 1.23 km | Terrace Approach to the Sun Gate Switchbacks, about 0.61 km, right-hand catapult |
 
 Every lane ends on straight road. The corridor funnels down onto the landing deck, so the kart touches down between the rails at flight speed and eases back to ground speed over about 1.5 s.
 
@@ -95,7 +98,7 @@ Every lane ends on straight road. The corridor funnels down onto the landing dec
 - **Laps change.** Lap 1 teaches the line. Lap 2 adds sweepers and shutters, and splits the lane into a high Cell trail and a low line with Mega Cells. Lap 3 is the storm: every obstacle type, with faster cycles.
 - **Floating treasure chests** hang in rows of three in the open stretches between obstacle clusters, about one row per 300 m, with an extra row on laps 2 and 3. They draw from the same item roulette as the road. Each kart can take one from each row, and the chest you open is unavailable only to you.
 - **The Sky Gate** is a side catapult that opens from lap 2. It flies above the road, cuts the corner, and has its own obstacles.
-- **Moves:** carve for tight turns, barrel-roll to dodge any item hit or ram a kart alongside, and draft in a rival's wake for a +15% tow, still capped at 2.2×. Pitch down onto the landing deck to keep your speed; a flat landing scrubs it to 85%. Traps dropped in the air fall away harmlessly. A tumble only drops you out of the lane if you were already skimming its floor.
+- **Moves:** carve for tight turns, barrel-roll to dodge any item hit or ram a kart alongside, and draft in a rival's wake for a +15% tow, still capped at 2.2×. Pitch down onto the landing deck to keep your speed; a flat landing scrubs it to 85%. Traps dropped in the air fall away harmlessly. A tumble only drops you out of the lane if you were already skimming its floor. A kart is knocked out of a main lane at most once per lap; later hits at the floor only tumble it along.
 
 | | Keyboard | Gamepad |
 | --- | --- | --- |
@@ -118,7 +121,7 @@ Item boxes start about 42 m from the line on every circuit. Each row has two or 
 ## Modes
 
 - **Quick Race** runs three laps against five AI karts with item pickups.
-- **Time Trial** records the fastest completed three-lap run. On this browser the ghost is saved with it, packed to about a quarter of its old size (`src/hub/ghost-pack.js`), so ghosts for all nine circuits take well under a megabyte. If the browser's storage is full, the time is still saved without its ghost, and the finish panel says "Ghost not saved: this browser's storage is full" once. Ghost keys from older builds (`sproto.<circuit>.ghost.v1`) are moved into the record store and deleted. Signed in to the hub, the time follows that account to other devices; the ghost stays on the browser that set it. A subsequent run shows the saved ghost when this browser still has it. Records carry the circuit layout they were set on. Sky Lanes started layout 2 and car classes layout 3, so earlier runs do not appear as current records. Recognized layout-2 times (and local ghost frames) are preserved in separate archive slots. The first run on the current layout sets the active record.
+- **Time Trial** records the fastest completed three-lap run. On this browser the ghost is saved with it, packed to about a quarter of its old size (`src/hub/ghost-pack.js`), so ghosts for all nine circuits take well under a megabyte. If the browser's storage is full, the time is still saved without its ghost, and the finish panel says "Ghost not saved: this browser's storage is full" once. Ghost keys from older builds (`sproto.<circuit>.ghost.v1`) are moved into the record store and deleted. Signed in to the hub, the time follows that account to other devices; the ghost stays on the browser that set it. A subsequent run shows the saved ghost when this browser still has it. Times are compared in whole milliseconds, and a copy with its ghost wins a tie. Records carry the circuit layout they were set on. Sky Lanes started layout 2 and car classes layout 3, so earlier runs do not appear as current records. Recognized layout-2 times (and local ghost frames) are preserved in separate archive slots. The first run on the current layout sets the active record.
 - **Test Drive** offers all twenty items with unlimited supply. Select a section, entry speed, rivals, and lap state before driving. Test tools can reload those conditions during play. Choose a full pack to try area attacks or one rival ahead to practice aimed shots.
 
 ## Garage
@@ -131,12 +134,14 @@ Every car belongs to one of six classes, and the class sets its five stats. Each
 
 | Class | Speed | Accel | Turning | Boost | Luck | Cars |
 | --- | --- | --- | --- | --- | --- | --- |
-| All-rounder | 5 | 5 | 5 | 5 | 6 | Apex, Crestline Eight, Mud Marauder, Amber Beetle, Quarry Dumper, Sky Mixer |
+| All-rounder | 5 | 5 | 5 | 5 | 6 | Apex, Space-Time Car, Crestline Eight, Mud Marauder, Amber Beetle, Quarry Dumper, Sky Mixer |
 | Speedster | 6 | 3 | 5 | 6 | 6 | Needle, Ironhide, Manta Speedster, Pepper Seed, Glass Dart, Windskiff, Rail Ghost, Market Dragster |
 | Sprinter | 5 | 9 | 6 | 3 | 3 | Pogo, Geep, Shopping Cart, Ringrunner, Tarmac Press, Ramp Tug, Bumper Bolt, Vermilion Loader, Forklift Rat |
 | Drifter | 5 | 4 | 9 | 5 | 3 | Gecko, Skipper, Golden Switchback, Violet Drift, Arctic Skip, Twin Current, Groove Racer, Reed Skimmer, Mint Digger |
 | Booster | 5 | 5 | 4 | 9 | 3 | Relay, Barrage, Whitewall Wasp, Twin-Plug, Volt Fork, Solar Cushion, Steam Sprint, Bone Wyrm |
 | Lucky | 6 | 6 | 5 | 3 | 6 | Hexshift, Silver Saucer, Bamboo Trike, Violet Orbit, Sunny Sidecar, Tiki Barrel, Ice-Cream Van, Bronze Bell, Violet Marble, Boom Crane |
+
+The Space-Time Car is the story reward: win a Quick Race on Test Track 01, Crestline Ridge and Switchback Summit, then return to the paddock.
 
 - **Speed:** top speed on the ground and in the Sky Lanes, from −2.4% at 1 bar to +3% at 10. A Speed bar is worth the most lap time, so it moves the least.
 - **Acceleration:** engine thrust, from −24% to +30%.
@@ -168,6 +173,8 @@ The numbers live in `src/car-classes.js`. `qa/car-classes.mjs` races AI-only pac
 
 The paddock has a hub portal on the grid, beside the preview kart. **Return to hub** leaves for the plaza (`#from=sproto-racer`), from that button, from the results screen, or from the pause menu. Leaving mid-race asks first. **Keep racing** stays selected. Esc, B / Circle, and Menu / Options return to the pause menu. Set `VITE_HUB_URL` when the hub is not same-origin `/hub/`.
 
+Unplugging the controller you are driving with pauses a single-player race. **WRONG WAY** shows after about 2.5 seconds of driving backwards. The game has no touch controls: on a touch-only device the mode screen says it needs a keyboard or controller, and the race can still be started.
+
 Press N twice within a moment to send feedback. One N does nothing. N is ignored while you are typing in a text field or while Controller setup is waiting for a button, and the race does not treat N as a driving key. The window pauses the race, including gamepad steering, until it closes. Sending needs a signed-in visit from the hub. Opened on its own, the game shows a one-line message instead. The pad does not open the window: every gamepad button is already a driving or menu control.
 
 On the grid, press the accelerator late enough to reach the launch window as the light turns green. In a corner, steer and hold the drift button through the hop. The steering direction sets the slide. Countersteer to open the arc. Keep holding drift and tap the boost control when the meter reaches the marked zone. The **Drift Boost** button under the meter also accepts a click or tap. A charge of 70% earns Good, and 90% earns Perfect. Press again in each new window to chain up to three boosts in one slide. You can also release drift in the window and quickly hold it again to continue the chain.
@@ -192,7 +199,7 @@ In Test Drive all twenty unlimited items are available simultaneously. Cycle thr
 
 Quick Race uses the same pickup odds for drivers and AI. Leaders get more traps and defensive items. Each position farther back improves the odds of pursuit items and stronger boosts, with some extra help across a large gap. The HUD cycles through item icons for 1.5 seconds of race time, then reveals the item. Press Use after the reveal to fire it. Triple Soda takes three presses to empty.
 
-Firing a targeting item spends it even if there is no eligible rival. Homing Cursor and Relay Rocket fire unguided without a lock. Tow Cable and Soda Siphon miss and give no boost. Test Drive keeps its unlimited supply.
+Firing a targeting item spends it even if there is no eligible rival. Homing Cursor and Relay Rocket fire unguided without a lock. Tow Cable and Soda Siphon miss and give no boost. Express Lane cannot be used in flight; the kart keeps it. Test Drive keeps its unlimited supply.
 
 | Slot | Item | Use | Slot | Item | Use |
 | --- | --- | --- | --- | --- | --- |

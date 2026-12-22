@@ -192,7 +192,7 @@ NEGATIVE: no text, no letters, no numbers, no captions, no subtitles, no speech 
 
 **Lead: the Freight Tag.**
 
-**Story beat.** A tag on Eagle Traverse, not a freight siding. Someone was shipping a way out. Plan: C8, `freight_tag`. The live volume is track03 sector 9, along 0.46, x −8. The flash may name Club HPOS10I. The tag in the picture is blank.
+**Story beat.** A tag on Eagle Traverse, not a freight siding. Someone was shipping a way out. Plan: C8, `freight_tag`. The live volume is track03 sector 9, along 0.24, x −13, reach 3. The flash may name Club HPOS10I. The tag in the picture is blank.
 
 **Where it is implemented.**
 

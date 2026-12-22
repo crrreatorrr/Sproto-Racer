@@ -124,6 +124,7 @@ export function resolveFeedbackSdk() {
 /**
  * Standalone play answers `standalone`. The session is read on each call, so a hub login that
  * arrives after the window was installed is used. `feedback.can` / `feedback.submit` are forwarded.
+ * `author` is the account an unsent note is kept for.
  */
 export function raceFeedbackTransport() {
   return {
@@ -136,6 +137,10 @@ export function raceFeedbackTransport() {
       const sdk = resolveFeedbackSdk();
       if (!sdk?.submitFeedback) throw Object.assign(new Error('Feedback needs a hub session'), { code: 'standalone' });
       return feedbackTransportFromSdk(sdk).submit(input);
+    },
+    author() {
+      const sdk = resolveFeedbackSdk();
+      return sdk ? feedbackTransportFromSdk(sdk).author() : null;
     },
   };
 }

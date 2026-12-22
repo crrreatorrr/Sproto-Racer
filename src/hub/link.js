@@ -1,4 +1,4 @@
-import { createHubSdk, HubSdkError, isGameId, readTicketParam } from '@metaverse/hub-sdk/core';
+import { createHubSdk, HubSdkError, isGameId } from '@metaverse/hub-sdk/core';
 import { hubVisitStarting } from '@metaverse/hub-sdk/progress';
 import { HUB_GAME_ID } from './config.js';
 import { relicsFromProfile } from './relics.js';
@@ -242,23 +242,10 @@ function profileRead(profile) {
   return profile?.serverTime > 0 || Array.isArray(profile?.items) || Array.isArray(profile?.gates);
 }
 
-async function settle(link, api, now, ticket) {
+async function settle(link, api, now) {
   try {
-    let profile = await api.init(HUB_GAME_ID);
-    let relicsRead = profileRead(profile);
-    if (ticket && relicsRead && api.getSession?.()) {
-      // hub-sdk 0.13.0 drops `otherRelics` when it redeems a ticket and lists them when it
-      // resumes the session, so read once more (HUB-4). A failed read keeps the first answer.
-      try {
-        const resumed = await api.init(HUB_GAME_ID);
-        if (!api.getSession()) throw new HubSdkError('session_closed', 'The hub session has ended');
-        relicsRead = profileRead(resumed);
-        if (relicsRead) profile = resumed;
-      } catch (err) {
-        if (!api.getSession()) throw err;
-        relicsRead = false;
-      }
-    }
+    // One read is enough: from hub-sdk 0.16.1 `init` fills `otherRelics` on a ticket visit too (HUB-4).
+    const profile = await api.init(HUB_GAME_ID);
     const session = api.getSession?.() ?? null;
     if (!session || !session.playerId || session.game !== HUB_GAME_ID) {
       link.markOffline();
@@ -268,15 +255,10 @@ async function settle(link, api, now, ticket) {
       link.fail(new Error('session_expired'));
       return;
     }
-    link.adopt(session, usernameFromToken(session.token), profile, relicsRead);
+    link.adopt(session, usernameFromToken(session.token), profile, profileRead(profile));
   } catch (err) {
     link.fail(err);
   }
-}
-
-/** True when this page was opened with a portal ticket. Read before `init` strips it. */
-function hasTicket() {
-  return typeof location !== 'undefined' && Boolean(readTicketParam(location.hash));
 }
 
 export function visitStarting(hash) {
@@ -296,7 +278,7 @@ function browserApi() {
 
 /**
  * Start the hub visit without waiting. `ready` resolves once it is connected, a guest, offline
- * or failed, and never rejects. Pass `api` (and `ticket`) in tests. Omit it to use the vendored SDK.
+ * or failed, and never rejects. Pass `api` in tests. Omit it to use the vendored SDK.
  */
 export function startHub(opts = {}) {
   let api;
@@ -317,7 +299,7 @@ export function startHub(opts = {}) {
     link.status = 'connecting';
     link.settled = false;
   }
-  const ready = settle(link, api, opts.now ?? (() => Date.now()), opts.ticket ?? hasTicket()).then(() => {
+  const ready = settle(link, api, opts.now ?? (() => Date.now())).then(() => {
     link.settled = true;
     link.emit();
     return link;

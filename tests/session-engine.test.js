@@ -10,6 +10,7 @@ import { controlsToIntentFrame } from '../src/sim/intent.js';
 import { CIRCUITS, createTrackCore } from '../src/sim/track-core.js';
 import { createGameplayCore } from '../src/sim/gameplay-core.js';
 import { createSession } from '../src/session.js';
+import { TRIAL_LAYOUT } from '../src/hub/config.js';
 
 const tickControls = (tick) => ({
   throttle: 1,
@@ -136,9 +137,72 @@ describe('single-player session on the shared engine', () => {
     session.tick({ throttle: 1 }, 1 / 60);
     assert.equal(state.done, true);
     assert.ok(saved?.frames?.length > 2);
-    assert.equal(saved.time, state.elapsed);
+    // The moment the kart crossed the line, not the end of that tick (REV-3).
+    const { finish } = state.player;
+    assert.ok(finish < state.elapsed && finish > state.elapsed - 1 / 60);
+    assert.equal(saved.time, finish);
+    // The ghost ends at that moment too, on the line.
+    const last = saved.frames.at(-1);
+    assert.ok(Math.abs(last[0] - finish) <= 0.0005 + 1e-9);
+    assert.ok(Math.abs(last[1] - track.length * 3) <= 0.0005 + 1e-9);
     session.tick({ throttle: 1 }, 1 / 60);
-    assert.equal(saved.time, state.elapsed, 'a finished session kept running');
+    assert.equal(saved.time, finish, 'a finished session kept running');
+  });
+
+  it('takes the record for its own circuit length, not a faster one from another (HUB-9)', () => {
+    const { track } = makeSession(CIRCUITS[0]);
+    const row = (time, length) => ({ time, length, car: 'apex', driver: 'sproto', layout: TRIAL_LAYOUT });
+    const records = {
+      get: (_id, length) => (length === track.length ? row(300, track.length) : row(100, 6620)),
+      commit: () => null,
+    };
+    assert.equal(makeSession(CIRCUITS[0], records).session.best, 300);
+  });
+
+  it('a finished run reaches the record book once, and the book decides (HUB-1)', () => {
+    const run = (best) => {
+      const saved = [];
+      const records = {
+        get: (_id, length) => (best ? { time: best, length, car: 'apex', driver: 'sproto', layout: TRIAL_LAYOUT } : null),
+        commit: (_id, value) => { saved.push(value); return { ...value, layout: TRIAL_LAYOUT }; },
+      };
+      const { session, track } = makeSession(CIRCUITS[0], records);
+      const state = session.start('trial', {});
+      state.countdown = 0;
+      for (let i = 0; i < 30; i++) session.tick({ throttle: 1 }, 1 / 60);
+      Object.assign(state.player.kart, { s: track.length * 3 - 0.05, x: 0, y: 0, speed: 38, grounded: true, fall: null });
+      session.tick({ throttle: 1 }, 1 / 60);
+      for (let i = 0; i < 3; i++) session.runner.tick({ throttle: 1 });
+      return { session, saved, finish: state.player.finish };
+    };
+    const { finish, saved } = run(null);
+    assert.equal(saved.length, 1);
+    // The cloud's copy of the same run, rounded down and without its ghost: the ghost attaches.
+    const rounded = Math.round(finish * 1000) / 1000 - 0.00049;
+    assert.ok(rounded < finish);
+    const same = run(rounded);
+    assert.equal(same.saved.length, 1);
+    assert.equal(same.session.hasGhostFrames, true);
+    // A slower run keeps the old best.
+    const slower = run(finish - 0.1);
+    assert.equal(slower.saved.length, 0);
+    assert.equal(slower.session.best, finish - 0.1);
+  });
+
+  it('keeps a ghost whose last sample fell right before the line', () => {
+    // Every place in the sampling rhythm: the finish frame must never repeat a time, which would
+    // make the record book refuse the whole ghost.
+    for (let ticks = 24; ticks < 36; ticks++) {
+      let saved = null;
+      const { session, track } = makeSession(CIRCUITS[0], { get: () => null, commit: (_id, value) => (saved = value) });
+      const state = session.start('trial', {});
+      state.countdown = 0;
+      for (let i = 0; i < ticks; i++) session.tick({ throttle: 1 }, 1 / 60);
+      Object.assign(state.player.kart, { s: track.length * 3 - 0.0001, x: 0, y: 0, speed: 38, grounded: true, fall: null });
+      session.tick({ throttle: 1 }, 1 / 60);
+      assert.equal(state.done, true);
+      for (let i = 1; i < saved.frames.length; i++) assert.ok(saved.frames[i][0] > saved.frames[i - 1][0], `after ${ticks} ticks`);
+    }
   });
 });
 

@@ -496,6 +496,12 @@ describe('racing the same group again', () => {
     expect(document.activeElement).toBe($('#race-again'));
   });
 
+  it('does not send the group to a new room while online racing is switched off', () => {
+    show(after({ state: 'closed', text: 'Online racing is switched off right now.', off: true }));
+    expect(text()).toContain('switched off');
+    expect(text()).not.toContain('makes a new room');
+  });
+
   it('goes back to the other ways on when it is no longer possible', () => {
     show(after({ state: 'open', text: '' }));
     patchOnlineScreen(root, after({ state: 'closed', text: 'This room has closed.' }));

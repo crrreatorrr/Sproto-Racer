@@ -1404,6 +1404,7 @@ describe('racing the same group again', () => {
       assert.equal(t.view.screen, 'results');
       assert.equal(t.view.rematch.state, 'closed');
       assert.match(t.view.rematch.text, text);
+      assert.equal(!!t.view.rematch.off, reason === 'online_off', 'whether a new room is worth a word');
       t.flow.raceAgain();
       assert.equal(t.view.rematch.state, 'closed', 'nothing to press any more');
       t.flow.again();
@@ -1583,6 +1584,7 @@ describe('a page that was loaded again', () => {
     const { t, race } = await reloaded((page_) => { page_.hub.status.enabled = false; });
     await t.on('race');
     assert.equal(t.match.runner.localSeat, 1);
+    assert.equal(t.view.note, 'You are back.');
     await t.play(1);
     assert.equal(race.host.seats[1].human, true);
     assert.equal(t.view.room.code, 'ABC234');

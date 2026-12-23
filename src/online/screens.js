@@ -143,7 +143,7 @@ const SCREENS = {
       return `<div class="online-split"><div class="online-own" data-key="own"><p class="result-time">${esc(time || 'Did not finish')}</p>${
         results ? `<p>${time ? 'Finished' : 'Placed'} ${esc(place ?? '-')} / ${esc(racers)} · ${lapsText(laps)}</p>` : ''}</div>
         <div class="online-people" data-key="people"><ol class="online-list" role="list" aria-label="Results">${list}</ol></div>
-        ${closed && !offered ? '<p data-key="hint">To race this group again, one player makes a new room and shares its code.</p>' : ''}
+        ${closed && !offered && !rematch?.off ? '<p data-key="hint">To race this group again, one player makes a new room and shares its code.</p>' : ''}
         <div class="online-actions is-results" data-key="actions"><p class="online-status" role="status">${
           asked ? 'Getting the next race ready.' : esc(rematch?.text)}</p>${
           offered ? button('raceAgain', 'Race again', main({ id: 'race-again', attrs: `aria-disabled="${asked}"` })) : ''}${

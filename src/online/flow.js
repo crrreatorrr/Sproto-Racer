@@ -368,7 +368,7 @@ export function createOnlineFlow(options) {
       // Until the server has said no, the place may still be kept: also for a page that is loaded again.
       remember(place, shut === 'race_gone');
       try {
-        return { ...(await lobby.rejoin(place.matchId)), code: place.code, next: place.next };
+        return { ...(await lobby.rejoin(place.matchId)), code: place.code, next: place.next, back: shut === 'race_gone' };
       } catch (err) {
         if (!ROOM_SHUT.has(codeOf(err))) throw err;
         memory.clear();
@@ -386,7 +386,7 @@ export function createOnlineFlow(options) {
     memory.write({ matchId, code, kind: way.kind, inRace });
   }
 
-  function moveIn({ transport, code, next = false }) {
+  function moveIn({ transport, code, next = false, back = false }) {
     const { car, driver } = racer();
     const hello = { car, driver };
     const live = createLiveMatch({
@@ -396,7 +396,7 @@ export function createOnlineFlow(options) {
     });
     room = {
       code: code ?? null, matchId: transport.matchId, hello, courseAsked: false, seen: -1, asked: 0, waited: 0, heard: 0, quiet: 0, asking: false,
-      next, wanted: false, unanswered: false,
+      next, back, wanted: false, unanswered: false,
     };
     match = live;
     remember(room, false);
@@ -584,7 +584,8 @@ export function createOnlineFlow(options) {
       match.roster.takeNews();
       const { connection } = view;
       show('race', { kind: way.kind, connection, room: roomShown(), players: players(), courseReady: true, saidReady: true });
-      patch({ note: standingNote() });
+      if (room.back) note('You are back.');
+      else patch({ note: standingNote() });
       return;
     }
     if (room.seen === match.roster.version) return;
@@ -628,7 +629,7 @@ export function createOnlineFlow(options) {
 
   // ---- Racing again ----
 
-  /** What the result screen says about racing this group again: { state, text }, or null. */
+  /** What the result screen says about racing this group again: { state, text, off? }, or null. */
   function offer() {
     const { rematch, closed } = match;
     const no = (text) => ({ state: 'closed', text });
@@ -639,6 +640,8 @@ export function createOnlineFlow(options) {
     }
     // Not now, but the room still offers it.
     if (!closed && RACE_AGAIN_LATER.has(rematch.reason)) return { state: room.wanted ? 'asked' : 'open', text: messageFor(rematch.reason).text };
+    // `off`: online racing itself is off, so another room is no way on either.
+    if (!closed && rematch.reason === 'online_off') return { ...no(messageFor('online_off').text), off: true };
     if (closed || rematch.phase !== 'open') {
       return no(!closed && rematch.reason && rematch.reason !== 'timeout' ? messageFor(rematch.reason).text : 'This room has closed.');
     }

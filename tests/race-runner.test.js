@@ -215,7 +215,7 @@ describe('online race runner', () => {
 });
 
 describe('race results', () => {
-  const ROW = ['car', 'driver', 'finishUs', 'human', 'name', 'place', 'seat'];
+  const ROW = ['car', 'drivenTicks', 'driver', 'finishUs', 'human', 'name', 'place', 'raceTicks', 'seat'];
 
   function assertResultsShape(results, racers) {
     assert.deepEqual(Object.keys(results).sort(), ['hash', 'standings', 'tick']);
@@ -231,6 +231,9 @@ describe('race results', () => {
       assert.equal(typeof row.human, 'boolean');
       assert.equal(typeof row.name, 'string');
       assert.ok(row.finishUs === null || Number.isInteger(row.finishUs));
+      const ticks = row.finishUs === null ? null : Math.ceil(row.finishUs * 60 / 1e6);
+      assert.ok(row.raceTicks === ticks || (ticks === null && row.raceTicks > 0));
+      assert.equal(row.drivenTicks, row.human ? row.raceTicks : 0);
     });
   }
 

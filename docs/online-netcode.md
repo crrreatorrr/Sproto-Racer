@@ -127,7 +127,7 @@ Saved states are `captureSnapshot` checkpoints, taken every 4 new ticks and at t
 - **A re-join that is too slow.** The SDK reports `rejoin_failed` both for a refusal and for an answer that took over 10 s. The page asks once more by itself; only a refusal means that the race or the room is gone.
 - **A player who goes quiet.** A running page sends an input for every tick, even with nothing pressed. When a connected player's inputs stop for `awayTicks` (180, 3 s) the AI takes the seat, the roster shows the player as not connected, and the next input takes the wheel back, like a rejoin without the hello. The seat change is sent as `SEAT` kind 2 (away), and the race still waits for that kart at the finish like for a human's; a player whose connection is gone (kind 0) is not waited for.
 - **Late join.** The same, taking a free AI seat (switchable with `allowLateJoin`). The car stays the one the seat started with.
-- **Results.** A row in `RESULT` has `human: true` and the player's name only if the player was driving when it was decided: as the kart crossed the line, or at the end for a kart that did not finish. A finish the AI drove after the player left is reported as `human: false`, named `"<player> (CPU)"`.
+- **Results.** A row in `RESULT` has `human: true` and the player's name only if the player was driving when it was decided: as the kart crossed the line, or at the end for a kart that did not finish. A finish the AI drove after the player left is reported as `human: false`, named `"<player> (CPU)"`. `raceTicks` counts from GO to the kart's finish (or to the end of the race), and `drivenTicks` how many of those the player drove: ticks with an input of theirs in force. Silence does not count, neither while the kart rolls on nor while the AI drives. A player who comes back goes on counting.
 
 ## When a race ends
 
@@ -162,7 +162,7 @@ Opcodes 1 to 13 are unchanged from `src/net/protocol.js`. JSON for rare messages
 | 3 | READY | client to host | JSON `{ready}` |
 | 4 | START | host to client | JSON `{serverTick, you, race: {courseId, laps, seed, startTick, seats, ...}}` |
 | 5 | INPUT | client to host | `[u8 seat][u8 count][count × 12-byte intent frame]`, newest first (the existing frame from `src/sim/intent.js`) |
-| 7 | RESULT | host to clients | JSON `{tick, hash, standings: [{place, seat, car, driver, finishUs, human, name}]}` |
+| 7 | RESULT | host to clients | JSON `{tick, hash, standings: [{place, seat, car, driver, finishUs, human, name, raceTicks, drivenTicks}]}` |
 | 9 | LOBBY | host to clients | JSON `{phase, players}` |
 | 10 | PING | client to host | `[u32 token]` |
 | 11 | PONG | host to client | `[u32 token][u32 serverTick]` |
@@ -393,7 +393,7 @@ The budget is 16.7 ms a tick. The 12-kart match has single ticks over it (the wo
 - Reconnection is the hub SDK's: the page gives it 25 seconds, then says the connection was lost. A page that is loaded again finds its race only in the same browser tab.
 - To do: after the device slept, the page does not set its clock to the server's again. The picture can stand still for up to about 10 seconds until the page has caught up.
 - To do: what a tab remembers of its room (`src/online/room-memory.js`) does not say that the room is a rematch. After a reload the lobby shows the hint of an ordinary room.
-- To do, before an online result ever pays a reward: count how much of the race the player drove. `human` in a result row only says who drove as the kart crossed the line.
+- To do on the hub, before an online result ever pays a reward: ask for a share of `drivenTicks` in `raceTicks`. `human` in a result row only says who drove as the kart crossed the line. An open page with hands off counts as driving, so the share alone does not show that somebody raced.
 
 ## Defects found in existing code
 

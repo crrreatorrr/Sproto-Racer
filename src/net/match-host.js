@@ -140,7 +140,7 @@ export function createSeatInputQueue(options = {}) {
       future.set(tick, { a: packFrameA(frame), b: packFrameB(frame), buttons: frame.buttons, frame });
       return 'ok';
     },
-    /** The input to use for `tick`, written into `out` as { a, b, margin }. */
+    /** The input to use for `tick`, written into `out` as { a, b, margin, driven }; `driven`: it is the player's, not silence. */
     take(tick, out) {
       const exact = future.get(tick);
       if (exact) {
@@ -156,7 +156,8 @@ export function createSeatInputQueue(options = {}) {
           edges |= 1 << bit;
         }
       }
-      if (heldTick < 0 || tick - heldTick > maxHoldTicks) {
+      out.driven = heldTick >= 0 && tick - heldTick <= maxHoldTicks;
+      if (!out.driven) {
         out.a = 0;
         out.b = (edges << 8) >>> 0;
       } else {
@@ -214,7 +215,7 @@ export function createMatchHost(options = {}) {
   let keyframeId = 0;
   let pendingHash = null;
   const batcher = createInputsBatcher(MAX_SEATS_LIMIT);
-  const takeScratch = { a: 0, b: 0, margin: 0 };
+  const takeScratch = { a: 0, b: 0, margin: 0, driven: false };
   const frameScratch = [];
   for (let i = 0; i < MAX_SEATS_LIMIT; i++) frameScratch.push({ tick: 0, steer: 0, throttle: 0, brake: 0, reverse: 0, buttons: 0 });
   const seatInputs = Object.create(null);
@@ -336,6 +337,9 @@ export function createMatchHost(options = {}) {
         gridIndex: order[i],
         // Whether a human was driving when this seat crossed the line (null: not yet).
         finishedByHuman: null,
+        // Ticks from GO to this kart's finish, and how many of them its player drove.
+        raceTicks: 0,
+        drivenTicks: 0,
         lastKeyframeTick: -1e9,
         // Race ticks since this player's last input.
         quietTicks: 0,
@@ -687,7 +691,12 @@ export function createMatchHost(options = {}) {
       // A result is the owner's only if they were driving when it was decided: over the line,
       // or at the end for a kart that did not finish. Otherwise the AI drove it home.
       const credited = seat.owner != null && (finished ? seat.finishedByHuman === true : seat.human);
-      return { human: credited, name: seat.owner != null && !credited ? `${seat.name} (CPU)` : seat.name };
+      return {
+        human: credited,
+        name: seat.owner != null && !credited ? `${seat.name} (CPU)` : seat.name,
+        raceTicks: seat.raceTicks,
+        drivenTicks: seat.drivenTicks,
+      };
     });
     phase = 'finished';
     broadcast(NET_OP.RESULT, encodeJson(results));
@@ -709,11 +718,14 @@ export function createMatchHost(options = {}) {
     batcher.beginTick(tick, mask);
     for (let i = 0; i < seats.length; i++) {
       const seat = seats[i];
+      const racing = world.state.countdown === 0 && world.state.actors[i].finish === null;
+      if (racing) seat.raceTicks++;
       if (!seat.human) {
         delete seatInputs[i];
         continue;
       }
       seat.queue.take(tick, takeScratch);
+      if (racing && takeScratch.driven) seat.drivenTicks++;
       if (takeScratch.margin < 0) stats.heldTicks++;
       batcher.add(i, takeScratch.a, takeScratch.b, takeScratch.margin);
       seatInputs[i] = unpackFrame(takeScratch.a, takeScratch.b, tick, frameScratch[i]);

@@ -7,9 +7,10 @@ import { describe, it } from 'node:test';
 import { CARS, DRIVERS } from '../src/roster.js';
 import { RACER_SIM_VERSION, NET_VERSION } from '../src/net/protocol.js';
 import { createMatchHost } from '../src/net/match-host.js';
-import { NET_OP } from '../src/net/wire.js';
+import { NET_OP, encodeClientInput } from '../src/net/wire.js';
 import { decodeKeyframe, encodeKeyframe } from '../src/net/keyframe.js';
 import { stateHash } from '../src/sim/hash.js';
+import { controlsToIntentFrame } from '../src/sim/intent.js';
 import { applySnapshot, captureSnapshot } from '../src/sim/snapshot.js';
 import { createSimWorld } from '../src/sim/world.js';
 import { createTestMatch } from './net-harness.js';
@@ -206,6 +207,64 @@ describe('a player who goes silent while still connected', () => {
     assert.ok(m.runRace(240), 'the race ends');
     assert.ok(m.host.results.standings.every((row) => row.finishUs !== null), 'every kart came home');
     assert.ok(m.host.results.standings.every((row) => !row.human), 'the computer drove them');
+  });
+});
+
+describe('how much of the race a player drove', () => {
+  /** One lap with two players and a computer kart. `during(m, p, seat)` is what happens to one of them, whose row it returns. */
+  function lap(during) {
+    const m = createTestMatch({ humans: 2, seatCount: 3, laps: 1, conditions: { latencyMs: 40, jitterMs: 10 } });
+    m.start();
+    const [p, other] = m.players;
+    while (m.host.phase === 'lobby') m.net.runFor(1000 / 60);
+    const seatOf = (id) => m.host.seats.find((s) => s.owner === id).id;
+    during(m, p, seatOf(p.id));
+    assert.ok(m.runRace(240));
+    const row = (id) => m.host.results.standings.find((r) => r.seat === seatOf(id));
+    for (const { finishUs, raceTicks } of m.host.results.standings) {
+      const ticks = finishUs === null ? m.host.world.state.elapsed * 60 : Math.ceil(finishUs * 60 / 1e6);
+      assert.equal(raceTicks, Math.round(ticks), 'from GO to the line, or to the end of the race');
+    }
+    agree({ players: [other] });
+    assert.deepEqual([row(other.id).human, row(other.id).drivenTicks], [true, row(other.id).raceTicks], 'the other player drove all of it');
+    assert.deepEqual([row(null).human, row(null).drivenTicks], [false, 0], 'nobody drove the computer kart');
+    return row(p.id);
+  }
+  const missed = (row) => (row.raceTicks - row.drivenTicks) / 60;
+
+  it('is almost nothing when the computer drove and one input came just before the line', () => {
+    const row = lap((m, p, seat) => {
+      p.ep.frame.pause(1e9);
+      const { state, track } = m.host.world;
+      while (state.actors[seat].kart.s < track.length - 5) m.net.runFor(1000 / 60);
+      m.host.receive(p.id, NET_OP.INPUT, encodeClientInput(seat, [controlsToIntentFrame(m.host.raceTick, { throttle: 1 })]));
+    });
+    assert.equal(row.human, true, 'they were at the wheel at the line');
+    assert.ok(row.drivenTicks > 0 && row.drivenTicks < 30, `${row.drivenTicks} of ${row.raceTicks}`);
+  });
+
+  it('leaves out the time a phone was locked, also while the kart only rolled on', () => {
+    const row = lap((m, p) => { m.net.runFor(20000); p.ep.frame.pause(6000); });
+    assert.equal(row.human, true);
+    assert.ok(missed(row) > 5 && missed(row) < 6.5, `${missed(row)} s`);
+  });
+
+  it('goes on counting for a player who comes back after a reload', () => {
+    const row = lap((m, p) => {
+      m.net.runFor(20000);
+      p.ep.disconnect();
+      p.ep.frame.stop();
+      m.net.runFor(5000);
+      m.match.connect(p.id, { latencyMs: 40 }, { hello: { car: 'apex', driver: 'sproto', name: 'Player 0' }, controls: p.driver.controls });
+    });
+    assert.equal(row.human, true);
+    assert.ok(row.drivenTicks > 60 * 60, 'before and after');
+    assert.ok(missed(row) > 4.5 && missed(row) < 7, `${missed(row)} s`);
+  });
+
+  it('is nothing for a player who was ready and never drove', () => {
+    const row = lap((m, p) => p.ep.frame.pause(1e9));
+    assert.deepEqual([row.human, row.name, row.drivenTicks], [false, 'Player 0 (CPU)', 0]);
   });
 });
 

@@ -17,4 +17,8 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run test:qa
+      # With a made-up key, so that the build checks its own output for practice credentials
+      # (refuseDevValues in vite.config.js).
       - run: npm run build
+        env:
+          VITE_NAKAMA_SERVER_KEY: ci-made-up-key-not-a-server-key

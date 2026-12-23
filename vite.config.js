@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { defineConfig } from 'vite';
 
 // Same-origin `/v2` reaches a local Nakama when VITE_NAKAMA_URL is empty, and a production build
@@ -16,8 +18,40 @@ export function resolveBase(command, isPreview = false, envBase = process.env.VI
   return command === 'build' || isPreview ? PRODUCTION_BASE : '/';
 }
 
+// The practice credentials that the hub's deploy/scripts/check-dist-secrets.sh (DEV_VALUES)
+// refuses anywhere in a published build.
+const DEV_VALUES = [
+  'defaultkey', 'localdb', 'localhttpkey', 'defaulthttpkey', 'defaultencryptionkey',
+  'defaultrefreshencryptionkey', 'dev-ticket-hmac-key', 'dev-recovery-pepper', 'dev-audit-key',
+];
+
+/** One `file: value` line for each practice credential in the files under `dir`. */
+function devValuesIn(dir) {
+  return fs.readdirSync(dir, { recursive: true }).flatMap((file) => {
+    const full = path.join(dir, file);
+    if (!fs.statSync(full).isFile()) return [];
+    const bytes = fs.readFileSync(full);
+    return DEV_VALUES.filter((value) => bytes.includes(value)).map((value) => `${file}: ${value}`);
+  });
+}
+
+// A build that is given a server key is meant for the hub, so it fails here instead of at publishing.
+export function refuseDevValues() {
+  let serverKey;
+  return {
+    name: 'refuse-dev-values',
+    apply: 'build',
+    configResolved(config) { serverKey = config.env.VITE_NAKAMA_SERVER_KEY; },
+    writeBundle({ dir }) {
+      const found = serverKey ? devValuesIn(dir) : [];
+      if (found.length) throw new Error(`This build has a server key but still contains a practice credential:\n${found.join('\n')}`);
+    },
+  };
+}
+
 export default defineConfig(({ command, isPreview }) => ({
   base: resolveBase(command, isPreview),
+  plugins: [refuseDevValues()],
   server: {
     proxy: {
       '/v2': { target: 'http://127.0.0.1:7350', changeOrigin: true },

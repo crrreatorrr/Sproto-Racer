@@ -1,0 +1,178 @@
+// Coming back in the middle of a race: a phone that locks, a hidden tab, a connection that stops
+// carrying anything while the server still believes in it. And what the server says a player owns.
+
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+
+import { CARS, DRIVERS } from '../src/roster.js';
+import { RACER_SIM_VERSION, NET_VERSION } from '../src/net/protocol.js';
+import { createMatchHost } from '../src/net/match-host.js';
+import { NET_OP } from '../src/net/wire.js';
+import { createTestMatch } from './net-harness.js';
+
+const agree = (m) => {
+  for (const p of m.players) {
+    assert.equal(p.ep.client.stats.hashMismatches, 0, `${p.id}: the same race as the server`);
+    assert.ok(p.hashChecks.length > 5);
+  }
+};
+
+describe('a player who goes silent while still connected', () => {
+  it('is driven by the computer after three seconds and gets the same kart back with the first input', () => {
+    const m = createTestMatch({ humans: 2, seatCount: 6, conditions: { latencyMs: 60, jitterMs: 10 } });
+    m.start();
+    m.net.runFor(9000);
+    const [locked, other] = m.players;
+    const seat = locked.ep.client.localSeat;
+    const kart = () => m.host.world.state.actors[seat].kart;
+
+    // The phone locks: the page stops, the socket does not.
+    locked.ep.frame.pause(12000);
+    m.net.runFor(2500);
+    assert.equal(m.host.seats[seat].human, true, 'a short pause is only a pause');
+    m.net.runFor(1500);
+    assert.equal(m.host.seats[seat].human, false, 'the computer drives');
+    assert.equal(m.host.seats[seat].owner, locked.id, 'the seat stays theirs');
+    assert.equal(m.host.seats[seat].connected, true);
+    const from = kart().s;
+    m.net.runFor(5000);
+    assert.ok(kart().s > from + 100, 'and it races on instead of standing on the track');
+    assert.equal(other.ep.client.world.state.actors[seat].kind, 'ai');
+
+    // Unlocked.
+    m.net.runFor(3000 + 4000);
+    assert.equal(m.host.seats[seat].human, true, 'theirs again');
+    assert.equal(locked.ep.client.localSeat, seat, 'the same kart');
+    assert.equal(other.ep.client.world.state.actors[seat].kind, 'remote');
+    assert.equal(m.host.playerCount, 2);
+    m.net.runFor(4000);
+    m.settle();
+    agree(m);
+  });
+
+  it('leaves no input held: what they were pressing stops with them', () => {
+    const m = createTestMatch({ humans: 2, seatCount: 6, conditions: { latencyMs: 60, jitterMs: 10 } });
+    m.start();
+    m.net.runFor(9000);
+    const [locked] = m.players;
+    const seat = locked.ep.client.localSeat;
+    // Flat out, with a button going down on every tick they still send.
+    locked.ep.controls = () => ({ throttle: 1, steer: 1, itemPressed: true });
+    m.net.runFor(500);
+    const presses = { ...m.hostPresses[seat] };
+    locked.ep.frame.pause(10000);
+    m.net.runFor(200);
+    const settled = { ...m.hostPresses[seat] };
+    assert.ok(settled.item >= presses.item);
+    m.net.runFor(9000);
+    assert.deepEqual(m.hostPresses[seat], settled, 'no press is made up while they are away');
+  });
+
+  it('does not take the kart from someone who is there and does nothing', () => {
+    const m = createTestMatch({ humans: 2, seatCount: 6, conditions: { latencyMs: 60, jitterMs: 10 } });
+    m.start();
+    m.net.runFor(5000);
+    for (const p of m.players) p.driver.state.quiet = true;
+    m.net.runFor(10000);
+    assert.deepEqual(m.host.seats.slice(0, 2).map((s) => s.human), [true, true]);
+  });
+
+  it('keeps the kart through the stalls of a bad line', () => {
+    const m = createTestMatch({ humans: 2, seatCount: 6, conditions: { latencyMs: 250, jitterMs: 60, stallChance: 0.004, stallMinMs: 300, stallMaxMs: 1200 } });
+    m.start();
+    let switches = 0;
+    let before = [true, true];
+    for (let i = 0; i < 300; i++) {
+      m.net.runFor(100);
+      if (m.host.phase !== 'race') continue;
+      const now = m.host.seats.slice(0, 2).map((s) => s.human);
+      if (now.join() !== before.join()) switches++;
+      before = now;
+    }
+    assert.equal(switches, 0);
+    m.settle();
+    agree(m);
+  });
+
+  it('finishes a race that nobody drives any more', () => {
+    // Both pages hidden for good: the race still ends with a result, and nobody is credited with it.
+    const m = createTestMatch({ humans: 2, seatCount: 6, laps: 1, conditions: { latencyMs: 40 } });
+    m.start();
+    m.net.runFor(6000);
+    for (const p of m.players) p.ep.frame.pause(1e9);
+    assert.ok(m.runRace(240), 'the race ends');
+    assert.ok(m.host.results.standings.every((row) => row.finishUs !== null), 'every kart came home');
+    assert.ok(m.host.results.standings.every((row) => !row.human), 'the computer drove them');
+  });
+});
+
+describe('what the server says a player owns', () => {
+  const car = CARS[1].id;
+  const driver = DRIVERS[1].id;
+  const unlockTable = [
+    { relic: 'cones_tip', kind: 'car', id: car },
+    { relic: 'dragon_scale', kind: 'character', id: driver },
+  ];
+  const free = { car: CARS[0].id, driver: DRIVERS[0].id };
+
+  function room(options = {}) {
+    const sent = [];
+    const host = createMatchHost({ courseId: 'track01', unlockTable, send: (id, op, data) => sent.push([id, op, data]), ...options });
+    const hello = (id, choice) => {
+      sent.length = 0;
+      host.receive(id, NET_OP.HELLO, JSON.stringify({ v: NET_VERSION, sim: RACER_SIM_VERSION, ...free, ...choice }));
+      const answer = sent.find(([to, op]) => to === id && (op === NET_OP.WELCOME || op === NET_OP.ERROR));
+      return answer[1] === NET_OP.WELCOME ? 'welcome' : JSON.parse(answer[2]).error;
+    };
+    return { host, hello };
+  }
+
+  it('lets the owner race a locked car and driver, and nobody else', () => {
+    const { host, hello } = room();
+    host.join('owner', { name: 'Owner', relics: ['dragon_scale', 'cones_tip'] });
+    host.join('half', { name: 'Half', relics: ['cones_tip'] });
+    host.join('none', { name: 'None', relics: [] });
+    host.join('unsaid', { name: 'Unsaid' });
+    assert.equal(hello('owner', { car, driver }), 'welcome');
+    assert.equal(hello('half', { car }), 'welcome');
+    assert.equal(hello('half', { driver }), 'locked_driver');
+    assert.equal(hello('none', { car }), 'locked_car');
+    assert.equal(hello('unsaid', { car }), 'locked_car');
+    assert.equal(hello('none', {}), 'welcome', 'the free ones stay free');
+  });
+
+  it('never takes the player at their word', () => {
+    const { host, hello } = room();
+    host.join('p', { name: 'P', relics: [] });
+    assert.equal(hello('p', { car, relics: ['cones_tip'] }), 'locked_car');
+    assert.equal(hello('p', { car, ownedRelics: ['cones_tip'] }), 'locked_car');
+  });
+
+  it('survives a list that is not one', () => {
+    const { host, hello } = room();
+    for (const [i, relics] of [null, 'cones_tip', { 0: 'cones_tip' }, [null, 7, {}]].entries()) {
+      host.join('p' + i, { relics });
+      assert.equal(hello('p' + i, { car }), 'locked_car');
+    }
+  });
+
+  it('lets an owner whose connection dropped back into the race in that car', () => {
+    const { host, hello } = room();
+    host.join('owner', { relics: ['cones_tip'] });
+    assert.equal(hello('owner', { car }), 'welcome');
+    host.receive('owner', NET_OP.READY, '{"ready":true}');
+    for (let i = 0; i < 300; i++) host.tick();
+    assert.equal(host.phase, 'race');
+    host.leave('owner');
+    // The car was checked when it was chosen. Coming back does not ask again.
+    host.join('owner');
+    assert.equal(hello('owner', { car }), 'welcome');
+    assert.equal(host.seats[0].car, car);
+  });
+
+  it('checks against the shipped table, where nothing is locked yet', () => {
+    const { host, hello } = room({ unlockTable: undefined });
+    host.join('p');
+    assert.equal(hello('p', { car, driver }), 'welcome');
+  });
+});

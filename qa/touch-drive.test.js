@@ -151,7 +151,8 @@ describe('the buttons under the right thumb', () => {
   });
 
   it('takes a finger that lands just beside a button', () => {
-    finger(1).down([DRIFT[0], PLACES.drift[1] - 10]);
+    // Between DRIFT and Drift boost, which starts 8 pixels higher.
+    finger(1).down([DRIFT[0], PLACES.drift[1] - 5]);
     expect(input.poll().driftHeld).toBe(true);
   });
 
@@ -181,6 +182,21 @@ describe('the buttons under the right thumb', () => {
     expect([c.driftHeld, c.driftPressed]).toEqual([true, false]);
     right.to(ON_BOOST);
     expect(input.poll().driftBoostPressed).toBe(true);
+  });
+
+  it('slides down to DRIFT from a greyed-out Drift boost, whichever element gets the finger', () => {
+    expect($('drift-boost').disabled).toBe(true);
+    // The button itself, or the layer behind it: the stylesheet lets the finger through.
+    for (const [id, element] of [[1, $('drift-boost')], [2, layer()]]) {
+      const thumb = finger(id).down([780, 262], element);
+      let c = input.poll();
+      expect([c.driftHeld, c.driftPressed, c.driftBoostPressed, c.steer]).toEqual([false, false, false, 0]);
+      thumb.to(DRIFT);
+      c = input.poll();
+      expect([c.driftHeld, c.driftPressed]).toEqual([true, true]);
+      thumb.up();
+      input.poll();
+    }
   });
 
   it('leaves the item and pause buttons to themselves', () => {
@@ -350,6 +366,30 @@ describe('which controls are on the screen', () => {
     expect([root.dataset.touch, input.poll().driftHeld]).toEqual([undefined, false]);
     finger(2).down(DRIFT);
     expect([root.dataset.touch, input.poll().driftHeld]).toEqual(['on', true]);
+  });
+
+  it('stays hidden on a computer when the finger only taps a HUD button, and the kart stays with the keys', () => {
+    for (const id of ['pause', 'item-hud', 'drift-boost']) {
+      start(TOUCH_LAPTOP);
+      input.poll();
+      finger(1).down([780, 20], $(id)).up();
+      const c = input.poll();
+      expect([id, root.dataset.touch, c.throttle, c.steer, input.deviceName]).toEqual([id, undefined, 0, 0, 'Keyboard']);
+    }
+    // Once a finger drives, the item button does not take that away.
+    finger(1).down(DRIFT);
+    finger(2).down([780, 190], $('item-hud'));
+    expect([root.dataset.touch, input.poll().driftHeld]).toEqual(['on', true]);
+  });
+
+  it('comes back on a phone with a tap on a HUD button', () => {
+    for (const id of ['pause', 'item-hud', 'drift-boost']) {
+      key('keydown', 'KeyA');
+      key('keyup', 'KeyA');
+      expect(root.dataset.touch).toBe(undefined);
+      finger(1).down([780, 20], $(id)).up();
+      expect([id, root.dataset.touch, input.poll().throttle]).toEqual([id, 'on', 1]);
+    }
   });
 
   it('gives way to a gamepad, and does not call it lost when a thumb takes over', () => {

@@ -222,6 +222,13 @@ describe('the race screen under two thumbs', () => {
     expect(value($('boost-key'), ['display'], screen).raw).toBe('none');
   });
 
+  it('lets a finger through a greyed-out Drift boost to the controls behind it', () => {
+    const rule = rules.find(({ selector }) => selector === '#game[data-touch="on"] #drift-boost:disabled');
+    expect(rule?.declarations.get('pointer-events')).toBe('none');
+    // The HUD row it stands in lets fingers through as well.
+    expect(value(document.querySelector('.race-bottom'), ['pointer-events'], SIDEWAYS[0]).raw).toBe('none');
+  });
+
   it('keeps the usual HUD while the touch controls are away', () => {
     // A copy: happy-dom remembers which rules matched an element, also after the attribute has gone.
     const away = $('game').cloneNode(true), [screen] = TABLET;

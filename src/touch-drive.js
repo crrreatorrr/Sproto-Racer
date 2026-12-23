@@ -145,7 +145,10 @@ export function createTouchDrive({ root, input, state, win = window, device = re
     }
     return rects;
   }
-  const onBoost = (x, y) => !!boost && !boost.disabled && buttonAt({ boost: boost.getBoundingClientRect() }, x, y) !== null;
+  const overBoost = (x, y) => buttonAt({ boost: boost.getBoundingClientRect() }, x, y) !== null;
+  const onBoost = (x, y) => !!boost && !boost.disabled && overBoost(x, y);
+  // Not every browser tells of a finger on a disabled button, so src/touch.css lets it through to this layer.
+  const onGreyBoost = (x, y) => !!boost?.disabled && overBoost(x, y);
 
   function press(finger, name) {
     if (name === 'drift' && !live.counting && !holds('drift')) taps.drift = true;
@@ -175,13 +178,16 @@ export function createTouchDrive({ root, input, state, win = window, device = re
     seen = true;
     sync();
     if (!live.driving) return;
-    show();
     const { pointerId: id, clientX: x, clientY: y } = event;
+    const pressed = event.target?.closest?.('button,#radio');
+    const hud = pressed && !layer.contains(pressed) ? pressed : null;
+    // On a computer a tap on Pause or the item is not driving: the keys keep the kart.
+    if (hud && !on && !touchFirst) return;
+    show();
     end(id);
-    const hud = event.target?.closest?.('button,#radio');
-    if (hud && !layer.contains(hud)) {
+    if (hud || onGreyBoost(x, y)) {
       // The HUD's own buttons act by themselves. From Drift boost the thumb may slide back to DRIFT.
-      if (hud === boost) { fingers.set(id, { button: null }); take(id); }
+      if (!hud || hud === boost) { fingers.set(id, { button: null }); take(id); }
       return;
     }
     measure();

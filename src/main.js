@@ -1320,7 +1320,9 @@ function frameStep(now){
  // The paddock always renders at the tier's full resolution; only a race is scaled.
  const ratio=basePixelRatio(gfx,dpr,area)*(screen==='game'?scaler.scale:1),resized=W&&H&&(W!==w||H!==h);
  // An online race runs on whatever this page shows; only the feedback tool's frozen frame stops it.
- const racingOn=online&&screen==='game';
+ // Asked each time: a gamepad press in a panel can end the race in the middle of this frame, and the
+ // single-player race behind it must not run then.
+ const racingOn=()=>online&&screen==='game';
  if(resized||ratio!==pixelRatio){
    if(ratio!==pixelRatio){pixelRatio=ratio;renderer.setPixelRatio(ratio);}
    if(resized){w=W;h=H;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();scaler.restart();}
@@ -1329,13 +1331,13 @@ function frameStep(now){
    if(screen==='game'&&w&&h&&(modal||controllerOpen||feedbackHold.held())){track.drawVisuals(player?.kart?.s,camera);renderer.render(world,camera);}
  }
  // Frames outside a running race only teach the scaler how fast this screen refreshes.
- if(screen!=='game'||feedbackHold.held()||(!racingOn&&(modal||controllerOpen)))scaler.observe(rawDt*1000);
+ if(screen!=='game'||feedbackHold.held()||(!racingOn()&&(modal||controllerOpen)))scaler.observe(rawDt*1000);
  // The in-page server and the other players keep going whatever this page is doing.
  if(online)online.pump(now);
  if(feedbackHold.held())return;
  if(onlineHeld)paintOnline(onlineHeld.shown);
  const c=input.poll();
- if(controllerOpen){menuPad();if(racingOn)raceFrame(now,dt,rawDt,null);return;}
+ if(controllerOpen){menuPad();if(racingOn())raceFrame(now,dt,rawDt,null);return;}
  if(screen==='lobby'){
    menuPad();if(garage.active&&w&&h)paddock.render(renderer,animation,w,h);
    perf.recordFrame(rawDt*1000,renderer,now);
@@ -1352,7 +1354,7 @@ function frameStep(now){
    else if(online)onlineLobbyFrame(dt);
  }else if(modal){
    menuPad();
-   if(racingOn)raceFrame(now,dt,rawDt,null);
+   if(racingOn())raceFrame(now,dt,rawDt,null);
  }
  else if(c.pausePressed){pause();}
  // An online race cannot pause. The keyboard can take over there, as here.

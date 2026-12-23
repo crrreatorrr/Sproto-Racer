@@ -7,12 +7,13 @@ import { createLoopbackRace } from '../src/online-dev.js';
 // next is the flow's business (tests/online-flow.test.js), so a stand-in flow says it here. The race
 // itself is real: the match host and this player's rollback client, inside the page.
 
-const flow = vi.hoisted(() => ({ calls: [], options: null, feedback: null }));
+// `flow.on` holds what the real flow would do inside a call, by name.
+const flow = vi.hoisted(() => ({ calls: [], on: {}, options: null, feedback: null }));
 vi.mock('../src/online/flow.js', () => ({
   createOnlineFlow(options) {
     flow.options = options;
     const names = ['open', 'close', 'frame', 'find', 'showCreate', 'create', 'showCode', 'join', 'cancel', 'ready', 'leave', 'back', 'retry', 'again'];
-    return Object.fromEntries(names.map((name) => [name, (...args) => { if (name !== 'frame' && name !== 'close') flow.calls.push([name, ...args]); }]));
+    return Object.fromEntries(names.map((name) => [name, (...args) => { if (name !== 'frame' && name !== 'close') flow.calls.push([name, ...args]); flow.on[name]?.(...args); }]));
   },
 }));
 
@@ -149,6 +150,32 @@ function startOnlineRace(courseId = 'track02') {
   return match;
 }
 
+/** The gamepad's A button, down for one frame, on whatever has the focus. */
+let pads = [];
+function pressA() {
+  const pad = (down) => ({
+    id: 'Pad', index: 0, connected: true, axes: [0, 0, 0, 0],
+    buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: down && i === 0, value: down && i === 0 ? 1 : 0 })),
+  });
+  navigator.getGamepads = () => pads;
+  pads = [pad(false)]; step(1);
+  pads = [pad(true)]; step(1);
+  pads = [pad(false)];
+}
+/** Back in the paddock, and one frame there without the gamepad: losing it in a race would pause that race. */
+function unplug() {
+  dismissStory();
+  pads = [];
+  step(1);
+}
+/** Up to the "Leave race?" panel, with the button that leaves in focus. */
+function askToLeave() {
+  key('Escape');
+  step(1);
+  $('leave-race').click();
+  $('back-home').focus();
+}
+
 describe('online races on the page', () => {
   it('opens from the main menu and closes again', () => {
     dismissStory();
@@ -268,6 +295,20 @@ describe('online races on the page', () => {
     dismissStory();
   });
 
+  it('leaves the race by gamepad when no single-player race was ever driven', () => {
+    startOnlineRace('track01');
+    step(20);
+    const errors = vi.spyOn(console, 'error');
+    askToLeave();
+    pressA();
+    expect(window.__sprotoRace.online).toBe(null);
+    expect($('lobby').hidden).toBe(false);
+    step(5);
+    expect(errors.mock.calls.map((call) => call.map(String).join(' '))).toEqual([]);
+    errors.mockRestore();
+    unplug();
+  }, 60_000);
+
   it('leaves the results for the main menu, and single player still starts on its own circuit', async () => {
     startOnlineRace('track02');
     show({ screen: 'results', kind: 'quick', room: ROOM, results: RESULTS });
@@ -290,5 +331,68 @@ describe('online races on the page', () => {
     step(20);
     expect(pageLoops()).toBe(1);
     expect(network).toEqual([]);
+  }, 60_000);
+
+  // From here on there is a finished single-player race on the same circuit behind the online ones.
+  it('does not bring up the old single-player result when a gamepad leaves the race', () => {
+    for (let i = 0; i < 400 && race().countdown > 0; i += 1) step(1);
+    const { runner } = window.__sprotoRace;
+    Object.assign(runner.localActor.kart, { s: runner.world.track.length * race().laps - 10, x: 0, y: 0, yaw: 0, travelYaw: 0, speed: 38, reverseSpeed: 0, grounded: true, fall: null });
+    for (let i = 0; i < 120 && overlay() !== 'finish'; i += 1) step(1);
+    expect(overlay()).toBe('finish');
+    $('back-home').click();
+    dismissStory();
+
+    startOnlineRace('track01');
+    step(20);
+    askToLeave();
+    pressA();
+    expect(window.__sprotoRace.online).toBe(null);
+    expect($('lobby').hidden).toBe(false);
+    expect(overlay()).not.toBe('finish');
+    step(30);
+    expect(overlay()).not.toBe('finish');
+    unplug();
+  }, 60_000);
+
+  it('opens a new private room from the results by gamepad, not the old single-player result', async () => {
+    const match = startOnlineRace('track01');
+    step(20);
+    show({ screen: 'results', kind: 'private', room: ROOM, results: RESULTS });
+    // The results ignore presses at first; the guard reads the real clock.
+    await new Promise((resolve) => setTimeout(resolve, 900));
+    flow.on.again = () => { match.dispose(); flow.options.onMatch(null); show({ screen: 'create' }); };
+    sent();
+    $('again').focus();
+    pressA();
+    expect(sent()).toEqual([['again']]);
+    expect(shown()).toBe('create');
+    step(30);
+    expect(shown()).toBe('create');
+    flow.on = {};
+    show(null);
+    unplug();
+  }, 60_000);
+
+  it('misses no frame of a race that goes on when a gamepad closes the pause menu', () => {
+    startOnlineRace('track01');
+    step(20);
+    key('Escape');
+    step(1);
+    expect(overlay()).toBe('pause');
+    const advance = vi.spyOn(window.__sprotoRace.runner, 'advance');
+    step(1);
+    expect(advance).toHaveBeenCalledTimes(1);
+    $('resume').focus();
+    pressA();
+    expect(overlay()).toBe('');
+    expect(advance).toHaveBeenCalledTimes(3);
+    step(1);
+    expect(advance).toHaveBeenCalledTimes(4);
+    advance.mockRestore();
+    askToLeave();
+    $('back-home').click();
+    unplug();
+    expect(window.__sprotoRace.online).toBe(null);
   }, 60_000);
 });

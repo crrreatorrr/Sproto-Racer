@@ -82,6 +82,8 @@ html:has(#game:not([hidden])) {overscroll-behavior:none}
 #game[data-touch="on"] .speedbox {min-width:62px;padding:5px 9px}
 #game[data-touch="on"] .speedbox b {font-size:32px}
 #game[data-touch="on"] #drift-boost {position:absolute;right:var(--right);bottom:var(--boost-row);justify-content:center;width:var(--drift);min-height:48px;margin:0;padding:2px;border-radius:8px;font-size:18px;text-align:center}
+/* Greyed out, it lets the finger through to the layer: not every browser sends events for a disabled button. */
+#game[data-touch="on"] #drift-boost:disabled {pointer-events:none}
 #game[data-touch="on"] #boost-key {display:none}
 
 @media(min-width:481px){

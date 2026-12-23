@@ -35,6 +35,7 @@ import {createSimWorld} from './sim/world.js';
 import {bootHub} from './hub/boot.js';
 import {chipFrom,paintAccount} from './hub/account.js';
 import {paintRelics} from './hub/relics.js';
+import {holdButton,secondFingerTap} from './hud-touch.js';
 import {controlRole,hubConfirmCopy,lobbyPadAction,menuKeyAction,modalPadAction,padEdges} from './hub/portal.js';
 import {pageStory} from './story.js';
 import {lapReadout,leaveScript} from './dialogue.js';
@@ -217,6 +218,7 @@ function updateSound(){
   }
 }
 function controller(){
+  releaseHudTouches();
   controllerOpen=true;
   syncMusic();
   openController(input,()=>{
@@ -248,7 +250,11 @@ function backFromPanel(){
 function availableControls(root){
   return [...root.querySelectorAll('button:not(:disabled),select:not(:disabled),input[type=range]:not(:disabled)')].filter(el=>el.getClientRects().length);
 }
+// Forget fingers on the HUD when the page takes the race away from them.
+function releaseHudTouches(){itemTouch.cancel();pauseTouch.cancel();}
+window.addEventListener('blur',releaseHudTouches);
 function showPanel(name,html,back=null){
+  releaseHudTouches();
   const overlay=$('overlay');
   if(!modal)modalOrigin=document.activeElement;
   panelBack=back;
@@ -312,7 +318,7 @@ function renderFeedbackFrame(){
   else{ensureTrackVisuals();track.drawVisuals(player?.kart?.s,camera);sceneLight.focus(track,player?.kart,animation,true);renderer.render(world,camera);}
 }
 const feedbackHandle=installRaceFeedback({
-  hold(){pendingEdges={};pendingSlot=null;return feedbackHold.hold();},
+  hold(){releaseHudTouches();pendingEdges={};pendingSlot=null;return feedbackHold.hold();},
   release(token){
     feedbackHold.release(token);syncMusic();
     const pad=input.rawPad();
@@ -696,19 +702,25 @@ function onlineResults(){
 $('game').addEventListener('keydown',e=>{
   if(e.code==='Space'&&!modal)e.preventDefault();
 });
-$('pause').onclick=pause;$('test-tools').onclick=()=>testTools();
+$('pause').onclick=pause;
+// A second finger sends no click, so Pause watches for it itself.
+const pauseTouch=secondFingerTap($('pause'),()=>{if(screen==='game'&&!modal&&!controllerOpen)pause();});
+$('test-tools').onclick=()=>testTools();
 // The item button: a tap uses the front item; with two items, holding it swaps them.
 const ITEM_HOLD_SWAP=.3;
 let itemHold=-1,hudItemDown=false,hudItemPressed=false;
 const itemHudLive=()=>screen==='game'&&!modal&&!controllerOpen&&!state.countdown;
 const itemHud=$('item-hud');
-itemHud.onpointerdown=event=>{
-  if(event.button!==0||!event.isPrimary||!itemHudLive())return;
-  event.preventDefault();
-  itemHud.setPointerCapture?.(event.pointerId);
-  hudItemDown=true;hudItemPressed=true;
-};
-itemHud.onpointerup=itemHud.onpointercancel=itemHud.onlostpointercapture=()=>{hudItemDown=false;};
+const itemTouch=holdButton(itemHud,{
+  press(event){
+    if(!itemHudLive())return false;
+    event.preventDefault();
+    hudItemDown=true;hudItemPressed=true;
+  },
+  release(){hudItemDown=false;},
+  // Taken away by a blur or a pause: it must not count as a tap when the race carries on.
+  abort(){hudItemDown=false;hudItemPressed=false;itemHold=-1;},
+});
 itemHud.onclick=event=>{if(event.detail===0&&itemHudLive())hudItemPressed=true;};
 function itemGesture(c,dt){
   const pressed=c.itemPressed||hudItemPressed,down=c.item||hudItemDown;
@@ -733,7 +745,8 @@ function requestDriftBoost(){
   if(screen==='game' && !modal && !controllerOpen && !boostButton.disabled)pendingEdges.driftBoostPressed=true;
 }
 boostButton.onpointerdown=event=>{
-  if(event.button!==0 || !event.isPrimary)return;
+  // Boost is a tap, not a hold: any finger, and the primary mouse or pen as before.
+  if(event.button!==0 || (!event.isPrimary && event.pointerType!=='touch'))return;
   event.preventDefault();
   requestDriftBoost();
 };
@@ -889,7 +902,7 @@ window.addEventListener('keydown',e=>{
   }else if(action.type==='launch')availableControls($('lobby'))[0]?.click();
 });
 // An online race cannot pause: a hidden page stops, and catches up when it is shown again.
-document.addEventListener('visibilitychange',()=>{syncMusic();if(document.hidden&&screen==='game'&&!modal&&!controllerOpen&&!online)pause();});
+document.addEventListener('visibilitychange',()=>{syncMusic();if(document.hidden)releaseHudTouches();if(document.hidden&&screen==='game'&&!modal&&!controllerOpen&&!online)pause();});
 function placeModel(model,k,b,dt){
   const f=track.sampleInto(k.s,k.x,placeSample);
   model.visible=true;

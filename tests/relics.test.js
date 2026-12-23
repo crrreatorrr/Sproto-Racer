@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { CARS, DRIVERS } from '../src/roster.js';
+import { PARTS } from '../src/story-flags.js';
+import { RELIC_IDS } from '../vendor/hub-sdk/dist/types.js';
 import { HUB_GAME_ID } from '../src/hub/config.js';
 import { bootHub } from '../src/hub/boot.js';
 import { startHub } from '../src/hub/link.js';
@@ -9,7 +11,7 @@ import {
   writeRelicCache,
 } from '../src/hub/relics.js';
 import {
-  RELIC_UNLOCKS, activeUnlocks, isUnlocked, lockReason, playableId, relicName,
+  RELIC_NAMES, RELIC_UNLOCKS, activeUnlocks, isUnlocked, lockReason, playableId, relicName,
 } from '../src/hub/unlocks.js';
 
 const jwt = (claims) => `h.${btoa(JSON.stringify(claims)).replace(/=+$/, '')}.s`;
@@ -115,6 +117,15 @@ describe('unlock table', () => {
     assert.equal(playableId('car', 'apex', [], table), null);
     assert.equal(playableId('car', 'needle', ['cones_tip'], table), 'needle');
     assert.equal(playableId('character', 'rook', [], table), 'rook');
+  });
+
+  it('names exactly the Relics the vendored hub SDK defines', () => {
+    assert.deepEqual(Object.keys(RELIC_NAMES).sort(), [...RELIC_IDS].sort());
+  });
+
+  it('does not list a story clock part as a hub Relic', () => {
+    const listed = relicView([], 'account').items.map((item) => item.id);
+    for (const part of PARTS) assert.equal(listed.includes(part.id), false, part.id);
   });
 
   it('names the hub Relics and leaves an unknown id as itself', () => {

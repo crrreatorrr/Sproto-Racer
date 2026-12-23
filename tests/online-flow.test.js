@@ -673,6 +673,18 @@ describe('finding a race', () => {
     assert.equal(t.line.state, 'open', 'trying again connects again');
     assert.equal(t.view.screen, 'searching');
   });
+
+  it('offers another search when the room it was given is full', async () => {
+    const t = await openMenu();
+    t.flow.find();
+    await settle();
+    await t.hub.match(t.hub.room({ crowded: true }));
+    await settle();
+    assert.deepEqual([t.view.screen, t.view.message.code, t.view.message.action], ['error', 'match_full', 'retry']);
+    t.flow.retry();
+    await settle();
+    assert.equal(t.view.screen, 'searching');
+  });
 });
 
 describe('a private room', () => {
@@ -864,6 +876,20 @@ describe('the lobby', () => {
     assert.equal(t.view.note, '');
   });
 
+  it('says who came in after this player, and nobody else', async () => {
+    const t = await inRoom();
+    assert.equal(t.view.note, 'Rook joined.');
+    t.room.guest('Wren');
+    await t.play(0.1);
+    assert.equal(t.view.note, 'Wren joined.');
+    await t.play(5);
+    assert.equal(t.view.note, '');
+    assert.ok(t.views.every((view) => !/Nova/.test(view?.note ?? '')));
+
+    const later = await inQuickRoom();
+    assert.ok(later.views.every((view) => !view.note), 'Rook was there first');
+  });
+
   it('does not tell a player about people who left before they came', async () => {
     const t = await openMenu();
     const room = t.hub.room({ code: 'ABC234' });
@@ -873,6 +899,24 @@ describe('the lobby', () => {
     await t.on('lobby');
     await t.play(0.2);
     assert.ok(t.views.every((view) => !view.note));
+
+    // Nor about who came or went before the room was on their screen.
+    const early = await openMenu();
+    const other = early.hub.room({ code: 'ABC234' });
+    const moss = other.guest('Moss');
+    early.flow.join('ABC234');
+    await settle();
+    for (let i = 0; i < 3; i++) early.hub.tick();
+    assert.equal(early.match.roster.people().length, 2, 'welcomed, though no frame has drawn it');
+    moss.leave();
+    other.guest('Wren');
+    early.hub.tick();
+    await early.on('lobby');
+    await early.play(0.2);
+    assert.deepEqual([names(early.view).sort(), early.view.note], [['Nova', 'Wren'], '']);
+    other.guest('Finn');
+    await early.play(0.2);
+    assert.deepEqual([...new Set(early.views.map((view) => view.note).filter(Boolean))], ['Finn joined.']);
   });
 
   it('leaves on request, and the others see it', async () => {
@@ -941,23 +985,55 @@ describe('losing the connection in the lobby', () => {
   it('comes back by itself and asks for Ready again', async () => {
     const t = await inRoom();
     t.flow.ready(true);
-    await t.play(0.1);
+    await t.play(6);
     t.line.drop();
-    assert.deepEqual([t.view.connection, t.view.note], ['reconnecting', 'When you are back, press Ready again.']);
+    assert.deepEqual([t.view.connection, t.view.note], ['reconnecting', ''], 'nobody knows yet whether Ready will hold');
     const asked = t.room.host.lobby().length;
     t.flow.ready(true);
-    await t.play(6);
-    assert.equal(t.view.note, 'When you are back, press Ready again.', 'it stays while the connection is away');
-    assert.equal(t.room.host.lobby().length, asked);
+    await t.play(20);
+    assert.deepEqual([t.view.screen, t.view.connection, t.view.note, t.room.host.lobby().length], ['lobby', 'reconnecting', '', asked]);
     t.line.back();
+    assert.equal(t.view.connection, 'reconnecting', 'connected, but not in the room yet');
+    // The hub took this player off the list. Rook's row is all it has until this page has said hello.
+    t.rook.ready();
     await t.play(0.2);
     assert.deepEqual([t.view.screen, t.view.connection, t.view.note], ['lobby', 'ok', 'You are back. Press Ready again.']);
-    // The server took this player off the list and put them back at its end, not ready.
-    assert.deepEqual(t.view.players.map((p) => [p.name, p.me, p.ready]), [['Rook', false, false], ['Nova', true, false]]);
+    assert.deepEqual(t.view.players.map((p) => [p.name, p.me, p.ready]), [['Rook', false, true], ['Nova', true, false]]);
+    assert.ok(t.views.every((view) => !view?.players.length || mine(view)?.name === 'Nova'), 'nobody else’s row is ever shown as this player’s');
     assert.equal(t.view.saidReady, false);
     t.flow.ready(true);
+    await t.on('race');
+  });
+
+  it('does not ask for Ready when the hub never missed this player', async () => {
+    const t = await inRoom();
+    t.flow.ready(true);
     await t.play(0.1);
-    assert.equal(t.view.saidReady, true);
+    t.line.drop({ noticed: false });
+    await t.play(1);
+    t.line.back();
+    await t.play(0.2);
+    assert.deepEqual([t.view.connection, t.view.note, t.view.saidReady, mine(t.view).ready], ['ok', 'You are back.', true, true]);
+    assert.ok(t.views.every((view) => !/Ready/.test(view?.note ?? '')));
+
+    // Nor when this player had not pressed it.
+    const other = await inRoom();
+    other.line.drop();
+    other.line.back();
+    await other.play(0.2);
+    assert.deepEqual([other.view.note, other.view.saidReady], ['You are back.', false]);
+  });
+
+  it('asks once more when the answer to the re-join was too slow', async () => {
+    const t = await inRoom();
+    t.line.drop();
+    t.line.back({ slow: true });
+    assert.equal(t.view.screen, 'connecting');
+    await t.on('lobby');
+    assert.deepEqual([t.view.connection, t.view.room.code, names(t.view)], ['ok', 'ABC234', ['Rook', 'Nova']]);
+    assert.ok(!t.screens.includes('error'));
+    t.flow.leave();
+    assert.deepEqual(t.room.host.lobby().map((row) => row.name), ['Rook'], 'in the room once, not twice');
   });
 
   it('goes back into the same room by hand when it was away for too long', async () => {
@@ -979,7 +1055,7 @@ describe('losing the connection in the lobby', () => {
     await settle();
     t.line.drop();
     assert.deepEqual([t.view.screen, t.view.connection], ['connecting', 'reconnecting']);
-    await t.play(1);
+    await t.play(20);
     t.line.back();
     await t.on('lobby');
     assert.equal(t.view.connection, 'ok');
@@ -1002,6 +1078,7 @@ describe('losing the connection in the lobby', () => {
       soon.line.drop();
       soon.room.gone = true;
       soon.line.back();
+      await settle();
       assert.deepEqual([soon.view.screen, soon.view.message.code, soon.view.message.action], ['error', 'lobby_gone', action]);
 
       const late = await enter();
@@ -1135,6 +1212,9 @@ describe('the race', () => {
     t.line.drop();
     t.line.giveUp();
     assert.deepEqual([t.view.screen, t.view.message.code, t.view.message.action, t.match], ['error', 'connection_lost', 'retry', null]);
+    // Switched off since: that is about new rooms, not about this one.
+    t.clock.advance(61000);
+    t.hub.status.enabled = false;
     t.flow.retry();
     await t.on('race');
     assert.equal(t.match.runner.localSeat, 1);
@@ -1146,9 +1226,33 @@ describe('the race', () => {
     t.flow.retry();
     await t.until('an answer', () => t.view.screen !== 'connecting');
     assert.deepEqual([t.view.screen, t.view.message.code, t.view.message.action], ['error', 'race_gone', 'retry']);
+    t.hub.status.enabled = true;
     t.flow.retry();
     await settle();
     assert.equal(t.view.screen, 'searching');
+  });
+
+  it('goes back to its seat when the answer to the re-join was too slow', async () => {
+    const t = await start(await inQuickRoom({}, { raceTimeLimitSeconds: 30 }));
+    await t.play(1);
+    t.line.drop();
+    await t.play(0.5);
+    t.hub.refuse.set('join', 'rt_timeout');
+    t.line.back({ slow: true });
+    await settle();
+    assert.deepEqual([t.view.screen, t.view.message.code, t.view.message.action], ['error', 'rt_timeout', 'retry'], 'slow again: not a word about the race being over');
+    t.hub.refuse.clear();
+    t.flow.retry();
+    await t.on('race');
+    assert.equal(t.match.runner.localSeat, 1);
+
+    t.line.drop();
+    t.line.back({ slow: true });
+    await t.on('race');
+    assert.equal(t.view.connection, 'ok');
+    await t.play(1);
+    assert.equal(t.room.host.seats[1].human, true, 'this player drives again');
+    assert.equal(t.screens.filter((screen) => screen === 'error').length, 1);
   });
 
   it('stops for another tab, a closed room and a word from the server', async () => {
@@ -1171,6 +1275,7 @@ describe('the race', () => {
     away.line.drop();
     away.room.gone = true;
     away.line.back();
+    await settle();
     assert.deepEqual([away.view.screen, away.view.message.code], ['error', 'race_gone']);
   });
 
@@ -1201,6 +1306,142 @@ describe('the race', () => {
     await t.on('error');
     assert.equal(t.view.message.code, 'world_failed');
     assert.equal(t.hub.details('join').length, 2);
+  });
+});
+
+describe('a room that goes silent', () => {
+  const asked = (t) => t.hub.details(VERSION_RPC).length;
+  const long = { raceTimeLimitSeconds: 60 };
+  const racing = async () => start(await inQuickRoom({}, long));
+
+  it('leaves when another tab has taken the place, and tells the player where they may be', async () => {
+    for (const [enter, screen] of [[inRoom, 'lobby'], [inQuickRoom, 'lobby'], [racing, 'race']]) {
+      const t = await enter();
+      await t.play(6);
+      t.room.takeOver();
+      t.flow.ready(true);
+      await t.play(2);
+      assert.deepEqual([t.view.screen, t.view.note], [screen, ''], 'a hiccup is not worth a word');
+      await t.play(2);
+      assert.deepEqual([t.view.screen, t.view.note], [screen, 'Waiting for the race server.']);
+      await t.play(5);
+      assert.equal(t.view.screen, screen);
+      await t.play(2);
+      assert.deepEqual([t.view.screen, t.view.message.code, t.view.message.action, t.match], ['error', 'match_silent', 'retry', null]);
+      assert.equal(t.line.handles.size, 0, 'the SDK has no match left to join again');
+      t.line.drop();
+      t.line.back();
+      await t.play(1);
+      const { host } = t.room;
+      assert.ok(host.phase === 'lobby' ? host.lobby().some((row) => row.name === 'Nova') : host.seats[1].connected, 'the other tab keeps the place');
+      assert.equal(t.view.screen, 'error');
+
+      t.flow.retry();
+      await t.on(screen);
+      await t.play(12);
+      assert.deepEqual([t.view.screen, t.view.connection, t.view.note], [screen, 'ok', ''], 'and here it goes on');
+    }
+  });
+
+  it('leaves a room that died without a word, also when it dies while this player is away', async () => {
+    const t = await racing();
+    t.room.dead = true;
+    await t.play(11);
+    assert.equal(t.view.message?.code, 'match_silent');
+    t.room.gone = true;
+    t.flow.retry();
+    await settle();
+    assert.equal(t.view.message.code, 'race_gone');
+
+    const away = await inRoom();
+    away.line.drop();
+    away.room.dead = true;
+    away.line.back();
+    await away.play(9);
+    assert.deepEqual([away.view.screen, away.view.connection], ['lobby', 'reconnecting']);
+    await away.play(2);
+    assert.equal(away.view.message?.code, 'match_silent');
+  });
+
+  it('takes a refusal as a sign that only the room is silent', async () => {
+    const t = await inRoom();
+    t.hub.refuse.set(VERSION_RPC, 'version_mismatch');
+    t.room.dead = true;
+    await t.play(11);
+    assert.equal(t.view.message?.code, 'match_silent');
+  });
+
+  it('never takes a quiet but healthy room for a silent one', async () => {
+    const t = await inRoom();
+    await t.play(6);
+    const before = asked(t);
+    const shown = t.views.length;
+    await t.play(60);
+    // A hidden tab draws no frames, so it sends no pings and hears nothing back.
+    t.clock.advance(120000);
+    await t.play(1);
+    // Timers and frames slowed to one a second; the page passes at most a tenth of a second.
+    for (let i = 0; i < 40; i++) { t.clock.advance(1000); t.hub.tick(); t.flow.frame(0.1); t.hub.tick(); }
+    // Frames that hang, whatever length the page says they had.
+    for (let i = 0; i < 5; i++) { t.clock.advance(12000); t.flow.frame(12); t.frame(); t.frame(); }
+    await settle();
+    assert.deepEqual([t.view.screen, t.view.connection, t.view.note], ['lobby', 'ok', '']);
+    assert.deepEqual([t.views.length, asked(t)], [shown, before], 'nothing shown, nothing asked');
+  });
+
+  it('does not count the time without a connection', async () => {
+    const t = await racing();
+    const before = asked(t);
+    await t.play(1);
+    t.line.drop();
+    await t.play(20);
+    assert.deepEqual([t.view.screen, t.view.note], ['race', 'Connection lost. Reconnecting.']);
+    t.line.back();
+    await t.play(3);
+    assert.deepEqual([t.view.screen, t.view.connection, asked(t)], ['race', 'ok', before]);
+  });
+
+  it('keeps the place when the whole connection is dead and the SDK has yet to notice', async () => {
+    const t = await racing();
+    const release = t.hub.hold(VERSION_RPC);
+    const once = asked(t) + 1;
+    t.room.dead = true;
+    await t.play(20);
+    assert.deepEqual([t.view.screen, t.view.note, asked(t)], ['race', 'Waiting for the race server.', once]);
+    t.hub.refuse.set(VERSION_RPC, 'rt_disconnected');
+    t.line.drop({ noticed: false });
+    await release();
+    assert.deepEqual([t.view.screen, t.view.note], ['race', 'Connection lost. Reconnecting.']);
+    t.room.dead = false;
+    t.hub.refuse.clear();
+    t.line.back();
+    await t.play(1);
+    assert.deepEqual([t.view.screen, t.view.connection, t.view.note], ['race', 'ok', 'You are back.']);
+
+    // Asked, no answer in time, still silent: it asks again, and does not take the line off the screen.
+    const slow = await racing();
+    slow.hub.refuse.set(VERSION_RPC, 'rt_timeout');
+    slow.room.dead = true;
+    const before = asked(slow);
+    await slow.play(11);
+    assert.deepEqual([slow.view.screen, slow.view.note, asked(slow)], ['race', 'Waiting for the race server.', before + 1]);
+    await slow.play(8);
+    assert.deepEqual([slow.view.screen, slow.view.note, asked(slow)], ['race', 'Waiting for the race server.', before + 2]);
+    slow.room.dead = false;
+    await slow.play(0.5);
+    assert.deepEqual([slow.view.screen, slow.view.note], ['race', '']);
+  });
+
+  it('stays when the room speaks again before the answer', async () => {
+    const t = await inRoom();
+    const release = t.hub.hold(VERSION_RPC);
+    t.room.dead = true;
+    await t.play(11);
+    t.room.dead = false;
+    await t.play(1.5);
+    await release();
+    await t.play(1);
+    assert.deepEqual([t.view.screen, t.view.note], ['lobby', '']);
   });
 });
 
@@ -1241,6 +1482,13 @@ describe('closing', () => {
       assert.ok(t.view.note);
     }],
     'race, away': ['race', async (t) => { await ways.race[1](t); t.line.drop(); }],
+    'race, asking about the silence': ['race', async (t) => {
+      await ways.race[1](t);
+      pending(VERSION_RPC)(t);
+      t.room.takeOver();
+      await t.play(11);
+      assert.equal(t.view.note, 'Waiting for the race server.');
+    }],
     results: ['results', async (t) => { await ways.race[1](t); await t.on('results'); }],
     error: ['error', async (t) => { t.flow.open(); await settle(); t.flow.find(); await settle(); await t.hub.match(null); }],
   };
@@ -1405,15 +1653,34 @@ describe('who is in the room', () => {
 
   it('moves this player up when someone in front leaves, and not for someone behind', () => {
     const f = follow();
+    f.lobby(row('Ash'));
     f.welcome([row('Ash'), row('Nova')], 1);
+    assert.deepEqual(f.news(), [], 'Ash was there first');
     f.lobby(row('Ash'), row('Nova'), row('Wren'));
     assert.deepEqual(f.names(), ['Ash', '[Nova]', 'Wren']);
     const [, nova, wren] = f.keys();
     f.lobby(row('Nova'), row('Wren'));
-    assert.deepEqual([f.names(), f.keys(), f.news()], [['[Nova]', 'Wren'], [nova, wren], ['Ash left']]);
+    assert.deepEqual([f.names(), f.keys(), f.news()], [['[Nova]', 'Wren'], [nova, wren], ['Wren joined', 'Ash left']]);
     f.lobby(row('Nova'));
     assert.deepEqual([f.names(), f.keys(), f.news()], [['[Nova]'], [nova], ['Wren left']]);
     assert.equal(f.asked, 0);
+  });
+
+  it('waits for the welcome after the connection was away', () => {
+    const f = follow();
+    f.welcome([row('Nova'), row('Ash')], 0);
+    f.lobby(row('Nova', true), row('Ash'));
+    f.roster.rejoined();
+    assert.equal(f.roster.waiting, true);
+    const { version } = f.roster;
+    // The hub took Nova off the list, so there is nobody of this page on it.
+    f.lobby(row('Ash'));
+    f.lobby(row('Ash'), row('Wren'));
+    assert.deepEqual([f.names(), f.news(), f.roster.version, f.asked], [['[Nova]', 'Ash'], [], version, 0]);
+    f.welcome([row('Ash'), row('Wren'), row('Nova')], 2);
+    assert.deepEqual([f.names(), f.news(), f.roster.waiting], [['Ash', 'Wren', '[Nova]'], [], false]);
+    f.lobby(row('Ash'), row('Wren'), row('Nova'), row('Moss'));
+    assert.deepEqual(f.news(), ['Moss joined']);
   });
 
   it('keeps rows and their keys through Ready and a change of car', () => {
@@ -1549,7 +1816,7 @@ describe('what it says', () => {
     INVALID_ROOM_CODE room_not_found ROOM_NOT_FOUND room_closed match_not_found ended match_full room_full race_started
     not_admitted rejected bad_mode bad_json bad_game malformed bad_hello locked_car locked_driver invalid_car invalid_driver
     invalid_choice empty lobby_timeout race_timeout abandoned race_over server_error server_shutdown match_ended match_kicked
-    lobby_gone race_gone world_failed course_failed connection_lost rt_connect_failed rt_disconnected rt_closed timeout
+    match_silent lobby_gone race_gone world_failed course_failed connection_lost rt_connect_failed rt_disconnected rt_closed timeout
     rt_timeout rest_failed rpc_failed rt_unavailable`.trim().split(/\s+/);
 
   it('has plain words for every reason', (test) => {
@@ -1567,6 +1834,11 @@ describe('what it says', () => {
       assert.doesNotMatch(text, /\.\./, code);
     }
     assert.equal(warn.mock.callCount(), 0);
+  });
+
+  it('tells a player with a code that the race may have begun', () => {
+    // The hub answers the same for a wrong code and for a room that has started.
+    assert.match(messageFor('room_not_found').text, /already started/);
   });
 
   it('still says something about a reason it does not know, and leaves a note for the developer', (test) => {

@@ -233,6 +233,24 @@ describe('online races on the page', () => {
     expect($('online-note').hidden).toBe(true);
   }, 60_000);
 
+  it('drops the old race and draws the new one when the player has to go back in by another door', () => {
+    const old = window.__sprotoRace.online;
+    old.dispose();
+    flow.options.onMatch(null);
+    show({ screen: 'connecting', kind: 'private', connection: 'reconnecting' });
+    expect(window.__sprotoRace.online).toBe(null);
+    expect($('game').hidden).toBe(true);
+    expect(shown()).toBe('connecting');
+    step(3);
+    startOnlineRace('track01');
+    expect(overlay()).toBe('');
+    expect($('game').hidden).toBe(false);
+    expect(window.__sprotoRace.online).not.toBe(old);
+    expect(window.__sprotoRace.runner.world.track.id).toBe('track01');
+    step(30);
+    expect(window.__sprotoRace.runner.localActor).toBeTruthy();
+  }, 60_000);
+
   it('shows the result, then goes back to the paddock for another race', () => {
     show({ screen: 'results', kind: 'private', room: ROOM, results: RESULTS });
     expect(overlay()).toBe('finish');

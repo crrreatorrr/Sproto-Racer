@@ -14,6 +14,7 @@ const open = [];
 before(async () => { serverUrl = `http://127.0.0.1:${await stand.listen(0)}`; });
 after(async () => {
   for (const realtime of open) realtime.disconnect();
+  await until('everyone has hung up', () => stand.connections === 0);
   await stand.close();
 });
 
@@ -43,6 +44,8 @@ function sit(player, transport) {
   const timer = setInterval(() => runner.advance(1 / 60, controls), 1000 / 60);
   return { ...player, runner, checks, stop() { clearInterval(timer); runner.dispose?.(); } };
 }
+/** One of the stand-in's switches. The reply has to be read, or Node keeps the connection open. */
+const tell = async (path) => (await fetch(serverUrl + path)).json();
 const code = (reason) => (error) => { assert.match(String(error.code), reason); return true; };
 
 test('two players share a private room, race in step, and one comes back after a dropped connection', async () => {
@@ -67,7 +70,7 @@ test('two players share a private room, race in step, and one comes back after a
 
     const room = stand.rooms.get(made.matchId);
     const seatOf = (name) => room.host.seats.find((seat) => seat.name === name);
-    await fetch(serverUrl + '/stand-in/drop?name=rook');
+    await tell('/stand-in/drop?name=rook');
     await until('the computer takes over', () => seatOf('rook')?.connected === false);
     await until('rook is back', () => seatOf('rook')?.connected === true);
     const before = seats[1].checks.length;
@@ -84,9 +87,12 @@ test('the queue puts two players in one room, and the switch stops new races', a
   assert.equal(a.matchId, b.matchId);
   a.leave?.();
   b.leave?.();
-  await fetch(serverUrl + '/stand-in/switch?on=0');
+  await tell('/stand-in/switch?on=0');
   assert.equal(statusProblem(await ash.lobby.serverStatus()), 'online_off');
   await assert.rejects(ash.lobby.createRoom({}), code(/online_off/));
-  await assert.rejects(ash.lobby.quickMatch(), code(/online_off/));
-  await fetch(serverUrl + '/stand-in/switch?on=1');
+  // The hub looks at the switch when it makes a room, not when a player enters an open one, so the
+  // search has to ask for a circuit that no open room has.
+  const { courseId } = stand.rooms.get(a.matchId);
+  await assert.rejects(ash.lobby.quickMatch({ courseId: courseId === 'track01' ? 'track02' : 'track01' }), code(/online_off/));
+  await tell('/stand-in/switch?on=1');
 });

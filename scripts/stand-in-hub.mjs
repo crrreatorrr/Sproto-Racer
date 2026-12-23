@@ -410,6 +410,7 @@ export function createStandInHub({ enabled = true, laps = 3, latencyMs = 0, queu
   return {
     server, rooms,
     get on() { return on; },
+    get connections() { return sockets.size; },
     listen(port = 0) {
       return new Promise((resolve, reject) => {
         server.once('error', reject);

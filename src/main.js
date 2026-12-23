@@ -543,7 +543,7 @@ function graphicsPanel(){
 }
 // `back` is where Cancel goes: the pause menu, or straight back to the race when R asked.
 function confirmRaceAction(restart,back=()=>pause(restart?'retry':'leave-race')){
-  showPanel(restart?'restart':'race-exit',boardHeading(restart?'Restart?':'Leave race?')+`<p>This attempt will end.</p><div class="timing-rows">
+  showPanel(restart?'restart':'race-exit',boardHeading(restart?'Restart?':'Leave race?')+`<p>${online?'You leave the race, and the computer drives on for you.':'This attempt will end.'}</p><div class="timing-rows">
     <button id="stay-racing">Cancel</button>${restart?'<button id="confirm-restart">Restart</button>':'<button id="back-home">Return to paddock</button><button id="pause-hub">Return to hub</button>'}</div>`,back);
   $('stay-racing').onclick=back;
   if(restart)$('confirm-restart').onclick=restartSection;

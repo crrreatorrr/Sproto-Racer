@@ -27,6 +27,14 @@ function seatPlayers(h, ids) {
   for (const id of ids) h.receive(id, NET_OP.READY, ready);
 }
 
+/** Ticks in which `id` sends an input each time, as a page that runs does: the AI takes a silent player's kart. */
+function drive(h, seat, id, ticks, controls = {}) {
+  for (let i = 0; i < ticks; i++) {
+    if (h.phase === 'race') h.receive(id, NET_OP.INPUT, encodeClientInput(seat, [controlsToIntentFrame(h.raceTick, controls)]));
+    h.tick();
+  }
+}
+
 describe('race time limit', () => {
   // An online race where every seat is a human and nobody crosses the line never started
   // the finish grace, so it never ended: no results, only the hub's room timeout.
@@ -103,7 +111,7 @@ describe('results for a seat the AI took over', () => {
   it('does not credit a player who left with the finish the AI drove', () => {
     const { h } = host({ seatCount: 2, laps: 1 });
     seatPlayers(h, ['a', 'b']);
-    for (let i = 0; i < 400; i++) h.tick();
+    drive(h, 1, 'b', 400);
     assert.equal(h.phase, 'race');
     h.leave('a');
     h.tick();
@@ -165,7 +173,8 @@ describe('presses sent while the AI still drives a rejoined seat', () => {
       onTick: (tick, events, inputs) => { if (inputs[0]) used.push({ tick, buttons: inputs[0].buttons }); },
     });
     seatPlayers(h, ['a']);
-    for (let i = 0; i < 400; i++) h.tick();
+    drive(h, 0, 'a', 390);
+    for (let i = 0; i < 10; i++) h.tick();
     const now = h.raceTick;
     used.length = 0;
     h.receive('a', NET_OP.INPUT, encodeClientInput(0, [controlsToIntentFrame(now - 2, { throttle: 1, itemPressed: true })]));

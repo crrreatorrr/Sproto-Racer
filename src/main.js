@@ -730,7 +730,7 @@ function paintOnline(shown){
     audio.result({place:shown.results.place,racers:shown.results.racers,mode:'race',record:false});
     resultsGuard.open(performance.now());
   }else if(screen==='game')showPaddock();
-  showPanel(name,onlineScreenHtml(shown,{heading:onlineHeading}),finished?home:()=>onlineFlow.back());
+  showPanel(name,onlineScreenHtml(shown,finished?{}:{heading:onlineHeading}),finished?home:()=>onlineFlow.back());
   bindOnlineScreen(root,shown,onlineActions);
 }
 async function openOnline(){

@@ -8,6 +8,10 @@ import { CARS, DRIVERS } from '../src/roster.js';
 import { RACER_SIM_VERSION, NET_VERSION } from '../src/net/protocol.js';
 import { createMatchHost } from '../src/net/match-host.js';
 import { NET_OP } from '../src/net/wire.js';
+import { decodeKeyframe, encodeKeyframe } from '../src/net/keyframe.js';
+import { stateHash } from '../src/sim/hash.js';
+import { applySnapshot, captureSnapshot } from '../src/sim/snapshot.js';
+import { createSimWorld } from '../src/sim/world.js';
 import { createTestMatch } from './net-harness.js';
 
 const agree = (m) => {
@@ -151,6 +155,40 @@ describe('a player who goes silent while still connected', () => {
     agree({ players: [other] });
     assert.equal(other.ep.client.world.state.done, true, 'and the other page ended on the same tick');
     assert.equal(other.ep.client.world.state.tick, m.host.world.state.tick);
+  });
+
+  // Someone who comes back meanwhile is sent the state of the race. It has to say which karts are
+  // waited for: otherwise that page ends the race while everybody else is still racing.
+  it('is waited for on a page that gets the state of the race now, too', () => {
+    const race = () => {
+      const world = createSimWorld({ courseId: 'track01', seed: 7, laps: 1, finishRule: 'all_humans', seats: [{ kind: 'remote' }, { kind: 'ai' }] });
+      world.state.countdown = 0;
+      return world;
+    };
+    const sent = (world) => decodeKeyframe(encodeKeyframe(captureSnapshot(world)));
+    const toTheEnd = (world) => {
+      for (let i = 0; i < 60 * 30 && !world.state.done; i++) world.step({});
+      assert.equal(world.state.done, true);
+      return [world.state.tick, stateHash(world)];
+    };
+    const host = race();
+    const [here, silent] = host.state.actors;
+    silent.awaited = true;
+    for (const [actor, metres] of [[here, 1], [silent, 60]]) Object.assign(actor.kart, { s: host.track.length - metres, x: 0, speed: 30 });
+    while (here.finish === null) host.step({});
+    assert.equal(host.state.done, false, 'the race waits');
+
+    const page = race();
+    applySnapshot(page, sent(host));
+    const later = race();
+    later.state.actors[1].awaited = true;
+    silent.awaited = false; // Their connection went as well: nobody waits any more.
+    applySnapshot(later, sent(host));
+    silent.awaited = true;
+    const end = toTheEnd(host);
+    assert.notEqual(silent.finish, null, 'until that kart is home');
+    assert.deepEqual(toTheEnd(page), end, 'and the page ends on the same tick');
+    assert.ok(toTheEnd(later)[0] < end[0], 'a page that waited stops waiting when it is told so');
   });
 
   it('does not hold the race up once the connection is gone', () => {

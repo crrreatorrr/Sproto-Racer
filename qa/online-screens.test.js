@@ -512,7 +512,8 @@ describe('racing the same group again', () => {
 
   it('tells the lobby of the next race what it waits for', () => {
     show(lobby({ room: { ...ROOM, again: true } }));
-    expect(text()).toContain('when everyone from the last race is here and ready, or after a short wait');
+    // Not "or after a short wait": after the wait the race still needs everyone here to be ready.
+    expect(text()).toContain('The race waits a short time for everyone from the last race. Then it starts when everyone here is ready.');
   });
 });
 

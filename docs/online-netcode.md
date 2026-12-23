@@ -39,7 +39,7 @@ Every room goes through the hub, so a player has to come from the hub, as a gues
 2. **Find a race** joins an open quick race or waits in the queue. **Create a private room** makes a room on a chosen circuit and shows its code. **Join with a code** takes one.
 3. **The room** lists up to six players with Ready or Not ready. The circuit loads while they wait, and Ready unlocks when it is there. A private race starts when everyone is ready; a quick race also starts by itself 45 seconds after its first player.
 4. **The race** says when somebody drops out (the computer drives their kart) and when they are back. If this player's own connection drops, the page tries to get back for 25 seconds; the hub closes an empty race after 30. A page that sends nothing for 3 seconds (a locked phone) loses the wheel to the computer and gets it back with its next input. A page that is loaded again during a race goes back into it by itself: the tab remembers its room for 15 minutes (`src/online/room-memory.js`).
-5. **The result**, then **Race again**, another search or a new room. The offer to race again stands for a minute. The first player who takes it makes a new match with the same circuit, code and players; the others see who asked and join with the same button. That match starts when everyone who was still in the room when it was made is there and ready (somebody else with the code does not count for them), or 30 seconds later with those who are ready. Every race is a match of its own, so its result and its rewards are counted once.
+5. **The result**, then **Race again**, another search or a new room. The offer to race again stands for a minute. The first player who takes it makes a new match with the same circuit, code and players; the others see who asked and join with the same button. That match starts when everyone who was still in the room when it was made is there and ready (somebody else with the code does not count for them), or, once 30 seconds have passed, when everyone who came is ready. Every race is a match of its own, so its result and its rewards are counted once.
 
 To try it on one machine, in three terminals or tabs:
 
@@ -173,7 +173,7 @@ Opcodes 1 to 13 are unchanged from `src/net/protocol.js`. JSON for rare messages
 | 18 | SEAT | host to clients | `[u8 seat][u8 kind][u32 tick]`; `kind` is 0 (AI), 1 (human) or 2 (AI, for a player who is connected but silent) |
 | 19 | ERROR | host to client | JSON `{error}` |
 | 20 | REMATCH | client to hub | JSON `{yes: true}`. Answered by the hub's match handler, not by the match host |
-| 21 | REMATCH_STATE | hub to clients | JSON `{phase, waitS, matchId, name, reason}`; `phase` is `open`, `started` (with the next match and who asked) or `closed` |
+| 21 | REMATCH_STATE | hub to clients | JSON `{phase, waitS, matchId, name, reason}`; `phase` is `open` (`waitS`: how long the offer stands), `started` (with the next match, who asked, and in `waitS` how long that match still waits for the group) or `closed`. `open` can follow `started`: the next match closed because nobody stayed in it |
 
 ## One interface for both modes
 
@@ -382,7 +382,7 @@ The budget is 16.7 ms a tick. The 12-kart match has single ticks over it (the wo
 
 ## Not covered yet
 
-- No race on the production hub: the `racer_online` switch is off there. The screens were tried in two browsers against `scripts/stand-in-hub.mjs`, not against Nakama. There is no car change inside a room, nor between two races of the same group.
+- No race on the production hub: the `racer_online` switch is off there. The screens were tried in up to four browsers against a real Nakama on one machine, and against `scripts/stand-in-hub.mjs`. There is no car change inside a room, nor between two races of the same group.
 - Not measured on a real network or on the production server: the one real-Nakama race ran with server and clients on one machine. Bandwidth figures count the JSON envelope, base64 and the WebSocket frame header; they do not count TCP/IP headers or TLS framing.
 - Cues the game works out from what is on screen rather than from events (the crash sound, the place change pop-up, the Sky Lane sounds) follow the predicted race. They cannot fire twice for one change, but a change that a correction undoes and then makes again is announced again.
 - One or two frames of 57 to 89 ms in a 12-kart race, from `main`'s new scenery and shadows (see "Frame cost in the real game"), and one shader compiled mid-race in some online races.
@@ -391,6 +391,9 @@ The budget is 16.7 ms a tick. The 12-kart match has single ticks over it (the wo
 - A late joiner drives the car the AI seat already had.
 - The host does not verify inputs for plausibility beyond range and rate, and does not write a replay log (`createLogRecorder` could be fed from the host's `onTick`).
 - Reconnection is the hub SDK's: the page gives it 25 seconds, then says the connection was lost. A page that is loaded again finds its race only in the same browser tab.
+- To do: after the device slept, the page does not set its clock to the server's again. The picture can stand still for up to about 10 seconds until the page has caught up.
+- To do: what a tab remembers of its room (`src/online/room-memory.js`) does not say that the room is a rematch. After a reload the lobby shows the hint of an ordinary room.
+- To do, before an online result ever pays a reward: count how much of the race the player drove. `human` in a result row only says who drove as the kart crossed the line.
 
 ## Defects found in existing code
 

@@ -124,7 +124,7 @@ const SCREENS = {
       return `<div class="online-split">${share}
         <div class="online-people" data-key="people"><p class="online-course">${room ? `${esc(room.courseName)} · ${lapsText(room.laps)}` : ''}</p>${playersList(players, room?.seats)}</div>
         <p data-key="hint">${kind !== 'private' ? 'The race starts when everyone is ready, or after a short wait.'
-          : room?.again ? 'The race starts when everyone from the last race is here and ready, or after a short wait.'
+          : room?.again ? 'The race waits a short time for everyone from the last race. Then it starts when everyone here is ready.'
           : players.length < 2 ? 'Wait for your friends before you press Ready. If you are the only one here, the race starts without them.'
           : 'The race starts when everyone here is ready.'}</p>
         <div class="online-actions" data-key="actions"><p class="online-status" role="status">${connection === 'reconnecting' ? 'The connection dropped. Reconnecting.' : ''}</p><p class="online-note" aria-live="polite">${esc(note)}</p>${readyButton(view)}${button('leave', 'Leave room', LEAVE)}</div></div>`;

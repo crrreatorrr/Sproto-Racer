@@ -7,7 +7,7 @@ import { createLoopbackRace } from '../src/online-dev.js';
 // next is the flow's business (tests/online-flow.test.js), so a stand-in flow says it here. The race
 // itself is real: the match host and this player's rollback client, inside the page.
 
-const flow = vi.hoisted(() => ({ calls: [], options: null }));
+const flow = vi.hoisted(() => ({ calls: [], options: null, feedback: null }));
 vi.mock('../src/online/flow.js', () => ({
   createOnlineFlow(options) {
     flow.options = options;
@@ -15,6 +15,12 @@ vi.mock('../src/online/flow.js', () => ({
     return Object.fromEntries(names.map((name) => [name, (...args) => { if (name !== 'frame' && name !== 'close') flow.calls.push([name, ...args]); }]));
   },
 }));
+
+// The feedback window takes a picture of the page, which this environment cannot. Its hold on the page is enough here.
+vi.mock('../src/feedback.js', async (importOriginal) => {
+  const real = await importOriginal();
+  return { ...real, installRaceFeedback(host) { flow.feedback = host; return real.installRaceFeedback(host); } };
+});
 
 vi.mock('three', async (importOriginal) => {
   const THREE = await importOriginal();
@@ -194,6 +200,20 @@ describe('online races on the page', () => {
     expect(list.textContent).toContain('Nova');
     show({ screen: 'blocked', message: { code: 'online_off', title: 'Online racing is off', text: 'It is switched off for now.', action: null } });
     expect($('overlay').textContent).toContain('It is switched off for now.');
+    show(null);
+  });
+
+  it('keeps what happens online out of the way of a feedback note being written', () => {
+    show({ screen: 'menu' });
+    const focused = document.activeElement, held = flow.feedback.hold();
+    show({ screen: 'error', message: { code: 'connection_lost', title: 'No connection', text: 'The line went down.', action: null } });
+    step(5);
+    expect(shown()).toBe('menu');
+    expect(document.activeElement).toBe(focused);
+    flow.feedback.release(held);
+    step(1);
+    expect(shown()).toBe('error');
+    expect($('overlay').textContent).toContain('The line went down.');
     show(null);
   });
 

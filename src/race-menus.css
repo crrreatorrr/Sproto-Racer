@@ -5,29 +5,28 @@
 #lobby[data-view="circuits"]:not(.garage-open) .race-setup {display:flex}
 #lobby[data-view="modes"]:not(.garage-open) .mode-section {display:block}
 #lobby.garage-open #hero,#lobby.garage-open .paddock-info {display:block}
-#lobby.garage-open {padding:clamp(12px,2.5vw,42px); max-width:1500px; margin:auto}
+#lobby.garage-open {padding:clamp(12px,2.5vw,42px) max(clamp(12px,2.5vw,42px),env(safe-area-inset-right)) max(clamp(12px,2.5vw,42px),env(safe-area-inset-bottom)) max(clamp(12px,2.5vw,42px),env(safe-area-inset-left)); max-width:1500px; margin:auto}
 #lobby.garage-open #hero {height:39svh; min-height:155px}
 #lobby .paddock-info {margin-top:20px}
 .paddock-info .hub-relics {margin:8px 0}
-#lobby[data-view="main"]:not(.garage-open) .paddock-info {display:block;position:absolute;top:12px;left:12px;max-width:40vw;margin:0;background:#10191cee;padding:6px 12px;font-size:14px}
+#lobby[data-view="main"]:not(.garage-open) .paddock-info {display:block;position:absolute;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));max-width:40vw;margin:0;background:#10191cee;padding:6px 12px;font-size:14px}
 #lobby:not(.garage-open) .paddock-info :is(.hub-relic-caption,.hub-relics){display:none}
-#lobby:not(.garage-open) .paddock-info .hub-account {font:700 12px/1.4 var(--mono)}
+#lobby:not(.garage-open) .paddock-info .hub-account {font:700 13px/1.4 var(--mono)}
 #lobby:not(.garage-open) .paddock-info p {margin:6px 0 0}
 .start-line {position:relative;min-height:100svh;background:#17282c url('/circuits/track07.webp') center center/cover no-repeat}
-.race-logo {position:absolute;top:2.4%;right:0;display:grid;grid-template-columns:1fr auto;align-items:center;color:var(--paper);margin:0;padding:12px 3vw 18px 7vw;clip-path:polygon(17% 0,100% 0,100% 100%,0 100%);background:#10191cf0;font:italic 900 clamp(54px,8.5vw,155px)/.77 var(--display);letter-spacing:-.035em;text-align:right}
+.race-logo {position:absolute;top:max(2.4%,env(safe-area-inset-top));right:0;display:grid;grid-template-columns:1fr auto;align-items:center;color:var(--paper);margin:0;padding:12px max(3vw,env(safe-area-inset-right)) 18px 7vw;clip-path:polygon(17% 0,100% 0,100% 100%,0 100%);background:#10191cf0;font:italic 900 clamp(54px,8.5vw,155px)/.77 var(--display);letter-spacing:-.035em;text-align:right}
 .race-logo strong {grid-column:1;color:var(--lime);font:inherit;margin-top:3px}
 .race-logo i {grid-column:2;grid-row:1/3;align-self:end;color:var(--orange);font:italic 900 .78em/.9 var(--display);margin-left:.13em}
 .start-actions {position:absolute;bottom:0;inset-inline:0}
-.start-actions p {display:table;margin:0 0 12px;padding:5px 30px 5px 22px;clip-path:polygon(0 0,100% 0,96% 100%,0 100%);background:var(--bg);color:var(--paper);font:700 clamp(13px,1.8vw,25px)/1.3 var(--mono)}
-.start-actions nav {display:flex;gap:4px;background:var(--bg);border-top:3px solid var(--orange);padding:5px 8px}
+.start-actions p {display:table;margin:0 0 12px;padding:5px 30px 5px max(22px,env(safe-area-inset-left));clip-path:polygon(0 0,100% 0,96% 100%,0 100%);background:var(--bg);color:var(--paper);font:700 clamp(13px,1.8vw,25px)/1.3 var(--mono)}
+.start-actions nav {display:flex;flex-wrap:wrap;gap:4px;background:var(--bg);border-top:3px solid var(--orange);padding:5px max(8px,env(safe-area-inset-right)) max(5px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
 .start-actions nav button,.race-setup footer button,.launch-row #modes-back {min-height:48px;background:var(--bg);color:var(--paper);border:0;font:italic 800 clamp(23px,3.1vw,54px)/1 var(--display)}
-.start-actions nav button {position:relative;flex:1 1 22%;padding:.28em .25em .38em;clip-path:polygon(5% 0,100% 0,95% 100%,0 100%)}
-.start-actions nav button:first-child {flex-basis:30%}
+.start-actions nav button {position:relative;flex:1 1 auto;padding:.28em .25em .38em;white-space:nowrap;clip-path:polygon(5% 0,100% 0,95% 100%,0 100%)}
 .start-actions nav button::before {content:'';display:inline-block;vertical-align:middle;width:.14em;height:.85em;margin-right:.35em;background:var(--orange);transform:skewX(-23deg)}
 .start-actions nav button:focus {color:#121b1c;background:var(--lime);outline:none}
 .start-actions nav button:focus::before {content:'❯';width:auto;height:auto;background:none;transform:none}
 .start-actions #return-hub {position:static;display:block;width:auto;border:0;border-radius:0}
-.race-setup {min-height:100svh;padding:clamp(10px,2vw,28px);gap:12px;flex-direction:column;background:linear-gradient(#15222aa8,#111a1df5),url('/circuits/track07.webp') center/cover}
+.race-setup {min-height:100svh;padding:max(clamp(10px,2vw,28px),env(safe-area-inset-top)) max(clamp(10px,2vw,28px),env(safe-area-inset-right)) max(clamp(10px,2vw,28px),env(safe-area-inset-bottom)) max(clamp(10px,2vw,28px),env(safe-area-inset-left));gap:12px;flex-direction:column;background:linear-gradient(#15222aa8,#111a1df5),url('/circuits/track07.webp') center/cover}
 .race-setup header {display:flex;align-items:center;justify-content:space-between;gap:16px}
 .race-setup h2,.mode-section h2 {margin:0;font:italic 900 clamp(38px,5.2vw,80px)/1 var(--display)}
 .race-setup header span {font:italic 900 clamp(19px,2.1vw,36px)/1 var(--display);text-transform:uppercase}
@@ -44,18 +43,18 @@
 .route-sheet {display:grid;grid-template-rows:auto minmax(90px,1fr) minmax(100px,1.15fr);min-height:0;border-left:5px solid var(--orange);background:#101b20}
 .route-head {display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 16px}
 .route-head h3 {margin:0;font:italic 900 clamp(24px,3.3vw,56px)/1 var(--display)}
-.route-head span {font:700 clamp(12px,1.32vw,23px)/1.2 var(--mono);text-align:right}
+.route-head span {font:700 clamp(13px,1.32vw,23px)/1.2 var(--mono);text-align:right}
 #course-image {display:block;width:100%;height:100%;max-height:31svh;object-fit:cover}
 .route-chart {min-height:0;display:grid;place-items:center;background-color:#101c20;background-image:linear-gradient(#24343b 1px,transparent 1px),linear-gradient(90deg,#24343b 1px,transparent 1px);background-size:24px 24px}
 #course-map {display:block;max-height:32svh;max-width:100%;height:100%;width:100%;object-fit:contain}
 .race-setup footer,.mode-section .launch-row {display:flex;align-items:center;justify-content:space-between;padding:5px 0;border-top:2px solid #657372}
 .race-setup footer button,.launch-row #modes-back {padding:6px 18px;border:1px solid #9ba9a6;font-size:clamp(20px,2.1vw,39px)}
 .race-setup footer button:focus,.mode-section button:focus {outline:3px solid var(--lime);outline-offset:1px}
-.mode-section {min-height:100svh;padding:8vh 4.5vw;background:linear-gradient(90deg,#10191cf5,#10191cc9),url('/circuits/track07.webp') center/cover}
+.mode-section {min-height:100svh;padding:max(8svh,env(safe-area-inset-top)) max(4.5vw,env(safe-area-inset-right)) max(8svh,env(safe-area-inset-bottom)) max(4.5vw,env(safe-area-inset-left));background:linear-gradient(90deg,#10191cf5,#10191cc9),url('/circuits/track07.webp') center/cover}
 .mode-course {font:700 17px var(--mono);color:var(--lime)}
 .mode-section .inputs-summary {margin-top:20px}
-#overlay.timing {display:flex;justify-content:flex-start;align-items:center;isolation:isolate;background:#172c30 var(--course-photo) center/cover;padding:clamp(8px,2vw,32px)}
-#overlay.timing .panel {position:relative;width:clamp(390px,49vw,770px);max-width:100%;max-height:96dvh;overflow:auto;padding:clamp(22px,3vw,50px);border:6px ridge #a1a6a5;border-radius:3px;background:linear-gradient(112deg,#18282e,#10191c 70%);box-shadow:0 4px 14px #0008}
+#overlay.timing {display:flex;justify-content:flex-start;align-items:center;isolation:isolate;background:#172c30 var(--course-photo) center/cover;padding:max(clamp(8px,2vw,32px),env(safe-area-inset-top)) max(clamp(8px,2vw,32px),env(safe-area-inset-right)) max(clamp(8px,2vw,32px),env(safe-area-inset-bottom)) max(clamp(8px,2vw,32px),env(safe-area-inset-left))}
+#overlay.timing .panel {position:relative;width:clamp(390px,49vw,770px);max-width:100%;max-height:min(96dvh,100%);overflow:auto;padding:clamp(22px,3vw,50px);border:6px ridge #a1a6a5;border-radius:3px;background:linear-gradient(112deg,#18282e,#10191c 70%);box-shadow:0 4px 14px #0008}
 #overlay.timing .panel::before,#overlay.timing .panel::after {content:'';position:absolute;left:5px;top:5px;width:8px;height:8px;border:2px solid #808886;border-radius:50%;background:#111}
 #overlay.timing .panel::after {top:auto;bottom:5px}
 #overlay.timing h2 {font:italic 900 clamp(36px,5.1vw,82px)/.98 var(--display);margin:0;color:var(--paper)}
@@ -74,6 +73,7 @@
 .driving-list {margin:14px 0}.driving-list div {display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--line)}
 @media(max-width:680px){
   .start-actions nav {display:grid;grid-template-columns:1fr 1fr}
+  .start-actions #return-hub {grid-column:1/-1}
   .start-line {background-position:35% center}
   .race-logo {font-size:clamp(50px,13vw,82px)}
   /* Under the logo, which takes the full width here. */
@@ -88,15 +88,79 @@
   #overlay.timing .panel {width:min(94%,500px)}
 }
 @media(max-height:520px) and (min-width:620px){
-  .race-setup {padding:5px 12px;gap:4px}
+  .race-setup {min-height:0;height:100svh;padding-block:5px max(5px,env(safe-area-inset-bottom));gap:4px}
   .race-setup header h2 {font-size:28px}
-  #circuits button {min-height:28px;font-size:18px}
-  .race-setup footer button {min-height:35px;font-size:20px}
+  .race-setup footer {padding:3px 0 0}
+  .race-setup footer button {min-height:44px;font-size:20px}
+  /* Nine circuits a fingertip high do not fit in one column, so they stand in two. */
+  .setup-body {grid-template-columns:minmax(0,58%) minmax(0,1fr)}
+  #circuits {grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(5,minmax(44px,1fr));grid-auto-flow:column;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+  #circuits button {padding:2px 5% 3px 8px;gap:7px;font-size:18px}
+  .route-head {display:block;padding:5px 10px}
+  .route-head span {display:block;text-align:left}
+  .route-sheet {grid-template-rows:auto minmax(60px,1fr) minmax(60px,1fr)}
   #overlay.timing .panel {padding:14px 22px}
   #overlay.timing h2 {font-size:32px}
   #overlay.timing .race-context {font-size:16px;margin:3px 0 7px}
-  .timing-rows {gap:2px}.timing-rows button,.timing-rows .setting-row {min-height:36px;font-size:22px;padding:3px 6px}
-  .mode-section {padding:10px 4vw}
+  .timing-rows {gap:2px}.timing-rows button,.timing-rows .setting-row {min-height:44px;font-size:22px;padding:3px 6px}
+  /* The long lists use the width there is, so less of them is below the edge. */
+  #overlay.timing:is([data-panel="settings"],[data-panel="driving"]) .panel {width:min(100%,780px)}
+  #overlay.timing:is([data-panel="settings"],[data-panel="driving"]) .timing-rows {grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 18px}
+  #overlay.timing[data-panel="settings"] .setting-note {grid-column:1/-1}
+  #overlay .timing-rows .volume-row .volume-value {min-width:2.4em}
+  #overlay.timing .timing-rows .section-break {margin-top:2px}
+  .driving-list {display:grid;grid-template-columns:1fr 1fr;gap:0 22px;margin:6px 0}
+  .mode-section {padding-block:8px max(8px,env(safe-area-inset-bottom))}
+  .mode-section .section-heading {margin:0 0 4px}
+  .mode-section .mode-course {margin:4px 0 8px}
+  .mode-section .launch-row {margin-top:8px}
+  .mode-section .inputs-summary {margin-top:8px}
+  /* The garage: the car on the left, everything to choose on the right with its buttons in view. */
+  #lobby.garage-open {display:grid;grid-template-columns:minmax(0,40%) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:6px 14px;height:100svh;min-height:0;padding-block:8px max(8px,env(safe-area-inset-bottom))}
+  #lobby.garage-open #hero {height:auto;min-height:0}
+  #lobby.garage-open .paddock-info {max-height:34svh;margin:0;overflow-y:auto}
+  #lobby.garage-open #garage {display:flex;flex-direction:column;grid-column:2;grid-row:1/-1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+  #garage .section-heading {margin:0 0 4px}
+  #garage .garage-relics {margin:0 0 6px}
+  #garage .garage-choices {flex:1 0 auto;align-content:start}
+  #garage .garage-car-choices {flex:1 1 104px;min-height:104px;max-height:none}
+  #garage .garage-detail {gap:4px 14px;margin:8px 0}
+  #garage .garage-stats {gap:2px 12px}
+  #garage .garage-actions {position:sticky;bottom:0;z-index:1;margin-top:auto;padding-top:6px;background:var(--bg)}
+}
+/* The title on any phone held sideways: a logo that leaves room, and one row of buttons. */
+@media(max-height:520px) and (orientation:landscape){
+  .race-logo {font-size:clamp(40px,15svh,72px)}
+  .start-actions p {margin-bottom:6px;font-size:13px}
+  .start-actions nav {display:flex}
+  .start-actions nav button {font-size:clamp(16px,3vw,30px)}
+  #lobby[data-view="main"]:not(.garage-open) .paddock-info {top:max(12px,env(safe-area-inset-top));max-width:34vw}
+}
+/* Upright, the garage is longer than the screen: its buttons stay at the bottom edge. */
+@media(max-width:680px) and (orientation:portrait){
+  #garage .garage-actions {position:sticky;bottom:0;z-index:1;padding:8px 0 max(8px,env(safe-area-inset-bottom));background:var(--bg)}
+}
+/* For fingers: nothing to tap under 44 pixels, nothing to read under 13. */
+@media(any-pointer:coarse){
+  #lobby :is(.mode-counter,.hub-relic-caption,.hub-relics li,.garage-relics,.garage-class,.stat-row small,.garage-detail small,#device-info,#driving-keys,#driving-keys kbd) {font-size:13px!important}
+  #lobby :is(.mode-body small,.garage-choices small) {font-size:13px}
+  #turn-model,.garage-back,.garage-actions .launch,.launch-row button {min-height:44px}
+  :where(.panel) :is(button,select) {min-height:44px}
+  .panel label,.panel .hub-line,.panel .story-line b,.online-list li,.online-list em {font-size:13px}
+  .timing-rows .volume-row input[type="range"] {min-height:44px}
+  dialog.ctrl-panel :is(button,.ctrl-row button,select) {min-height:44px;font-size:16px}
+  dialog.ctrl-panel .ctrl-header .ctrl-close {width:44px;height:44px;font-size:24px}
+  dialog.ctrl-panel :is(.ctrl-check,.ctrl-tools input[type="range"]) {min-height:44px}
+  dialog.ctrl-panel .ctrl-check input {width:22px;height:22px;margin:0}
+  dialog.ctrl-panel :is(.ctrl-tools label,.ctrl-row label,.ctrl-help,.ctrl-sky,.ctrl-kicker,.ctrl-rowhead,.ctrl-device) {font-size:13px}
+  dialog.ctrl-panel :is(.ctrl-row,.ctrl-rowhead) {grid-template-columns:minmax(80px,1fr) minmax(96px,1.1fr) 72px}
+}
+/* Controller setup sideways: a thinner head and foot leave the list more than half the height. */
+@media(max-height:520px){
+  dialog.ctrl-panel {width:min(720px,calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)));max-height:96dvh}
+  dialog.ctrl-panel .ctrl-kicker {display:none}
+  dialog.ctrl-panel :is(.ctrl-header,.ctrl-footer) {padding-block:5px}
+  dialog.ctrl-panel .ctrl-device {padding-block:4px}
 }
 
 .start-actions nav button:hover:not(:focus),.timing-rows button:hover:not(:focus) {background:#26383f;color:var(--paper)}

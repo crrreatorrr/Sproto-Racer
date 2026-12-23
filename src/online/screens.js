@@ -78,7 +78,7 @@ const SCREENS = {
   menu: {
     title: () => 'Race online',
     body({ racer, playersOnline, message }) {
-      const online = playersOnline > 0 ? `<b>${playersOnline === 1 ? '1 player' : playersOnline + ' players'} online now.</b> ` : '';
+      const online = playersOnline > 0 ? `<b>${playersOnline === 1 ? '1 player' : playersOnline + ' players'} racing online now.</b> ` : '';
       return `<div class="online-racer"><p>Racing as <b>${esc(racer.driver)}</b> in <b>${esc(racer.car)}</b></p>${button('changeRacer', 'Change driver and car')}</div>`
         + `<p>${online}Up to six players in each race.</p>`
         + inlineMessage(message)
@@ -105,10 +105,10 @@ const SCREENS = {
   },
   searching: {
     title: () => 'Finding a race',
-    body({ seconds }) {
-      const slow = seconds >= SLOW_SEARCH;
-      return `<p class="online-clock" role="timer">${clockText(seconds)}</p><p>Looking for other players.</p>`
-        + `<p role="status">${slow ? 'Nobody else is looking right now. You can keep waiting, or race friends in a private room.' : ''}</p>`
+    body({ seconds, connection }) {
+      const slow = seconds >= SLOW_SEARCH, away = connection === 'reconnecting';
+      return `<p class="online-clock" role="timer">${clockText(seconds)}</p><p>${away ? 'The connection dropped. Reconnecting.' : 'Looking for other players.'}</p>`
+        + `<p role="status">${slow ? 'No race yet. You can keep waiting, or race friends in a private room.' : ''}</p>`
         + rows(button('cancel', 'Cancel', first(BACK)), slow ? button('showCreate', 'Create a private room instead') : '');
     },
   },
@@ -121,7 +121,9 @@ const SCREENS = {
         <p>Share this code with up to five friends.</p><span class="online-sr" id="copy-said" role="status" data-keep></span></div>` : '';
       return `<div class="online-split">${share}
         <div class="online-people" data-key="people"><p class="online-course">${room ? `${esc(room.courseName)} · ${lapsText(room.laps)}` : ''}</p>${playersList(players, room?.seats)}</div>
-        <p data-key="hint">The race starts when everyone is ready${kind === 'private' ? '' : ', or after a short wait'}.</p>
+        <p data-key="hint">${kind !== 'private' ? 'The race starts when everyone is ready, or after a short wait.'
+          : players.length < 2 ? 'Wait for your friends before you press Ready. If you are the only one here, the race starts without them.'
+          : 'The race starts when everyone here is ready.'}</p>
         <div class="online-actions" data-key="actions"><p class="online-status" role="status">${connection === 'reconnecting' ? 'The connection dropped. Reconnecting.' : ''}</p><p class="online-note" aria-live="polite">${esc(note)}</p>${readyButton(view)}${button('leave', 'Leave room', LEAVE)}</div></div>`;
     },
   },
@@ -200,7 +202,13 @@ function wireCode(form, actions) {
   field.addEventListener('compositionend', upper);
   // The page's menu keys (arrows, P) are letters and caret moves in here. It still gets the ones that leave the field.
   field.onkeydown = (e) => { if (!['Escape', 'Tab', 'ArrowUp', 'ArrowDown'].includes(e.key)) e.stopPropagation(); };
-  form.onsubmit = (e) => { e.preventDefault(); upper(); actions.join(field.value); };
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    upper();
+    // Emptied first, so the same mistake made twice is also read out twice.
+    form.querySelector('#room-code-error').textContent = '';
+    actions.join(field.value);
+  };
 }
 
 const copyTimers = new WeakMap();

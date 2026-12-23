@@ -24,6 +24,12 @@ const COUNT_EVERY_MS = 15000;
 const RESULT_WAIT_S = 3;
 // How long a room may take to answer the first hello, in seconds.
 const HELLO_WAIT_S = 15;
+// A match that can hear this page says something every second, if only the answer to a ping. After
+// this long without a word, in seconds, the player is told, and then the hub is asked about it.
+const STILL_S = 3;
+const SILENT_S = 10;
+// Only time in which pings went out counts: a hidden tab or a frame that hangs sends none.
+const LONGEST_FRAME_S = 0.1;
 
 // Online racing itself is not possible now, whatever the player was doing.
 const NO_RACING = new Set(['online_off', 'maintenance', 'version', 'server_older', 'rt_unavailable']);
@@ -32,7 +38,7 @@ const ROOM_SHUT = new Set(['room_not_found', 'ROOM_NOT_FOUND', 'room_closed', 'm
 const ON_CODE = new Set([...ROOM_SHUT, 'rate_limited']);
 const ON_CREATE = new Set(['busy', 'room_code_busy', 'room_failed', 'ROOM_CREATE_FAILED', 'rate_limited', 'invalid_course']);
 // The room is still there: trying again goes back into it.
-const ROOM_STAYS = new Set(['connection_lost', 'world_failed', 'course_failed']);
+const ROOM_STAYS = new Set(['connection_lost', 'match_silent', 'world_failed', 'course_failed']);
 
 const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
 const coded = (code) => Object.assign(new Error(code), { code });
@@ -56,9 +62,9 @@ export function createOnlineFlow(options) {
   let status = null;
   let statusAt = 0;
   let match = null;
-  // What this page keeps about `match`: { code, matchId, hello, courseAsked, seen, asked, waited }.
-  // `seen` is the roster version drawn, `asked` and `waited` the seconds spent on the way in and on
-  // the result.
+  // What this page keeps about `match`: { code, matchId, hello, courseAsked, seen, asked, waited,
+  // heard, quiet, asking }. `seen` is the roster version drawn, `asked` and `waited` the seconds
+  // spent on the way in and on the result, `quiet` those since the match was last `heard`.
   let room = null;
   // How the player got here: { kind, from, again }. `again` is what "Try again" does, or null.
   let way = { kind: null, from: null, again: null };
@@ -70,6 +76,7 @@ export function createOnlineFlow(options) {
   let ticker = null;
 
   const at = (...screens) => !!view && screens.includes(view.screen);
+  const connected = () => realtime?.state === 'open';
 
   // ---- The view ----
 
@@ -130,9 +137,8 @@ export function createOnlineFlow(options) {
 
   // The lobby screen says by itself that the connection dropped. The race shows this line only.
   function standingNote() {
-    if (view?.connection !== 'reconnecting') return '';
-    if (view.screen === 'race') return 'Connection lost. Reconnecting.';
-    return view.screen === 'lobby' && view.saidReady ? 'When you are back, press Ready again.' : '';
+    if (at('race') && view.connection === 'reconnecting') return 'Connection lost. Reconnecting.';
+    return room?.quiet >= STILL_S ? 'Waiting for the race server.' : '';
   }
 
   // ---- Ending things ----
@@ -271,16 +277,19 @@ export function createOnlineFlow(options) {
 
   // ---- Ways into a room ----
 
-  /** `work(mine)` resolves to { transport, code }. `screen` is shown while it runs. */
-  async function enter({ kind, from, screen, again }, work) {
+  /**
+   * `work(mine)` resolves to { transport, code }. `screen` is shown while it runs. The live switch is
+   * about new rooms: whoever is in one already (`inside`) may go back.
+   */
+  async function enter({ kind, from, screen, again, inside = false }, work) {
     const mine = turn();
     leaveMatch();
     way = { kind, from, again };
-    show(screen, { kind, codeText: from === 'code' ? codeText : '' });
+    show(screen, { kind, codeText: from === 'code' ? codeText : '', connection: realtime?.state === 'reconnecting' ? 'reconnecting' : 'ok' });
     if (screen === 'searching') startClock();
     let entered = null;
     try {
-      await ask();
+      if (!inside) await ask();
       if (mine !== run) return;
       entered = await work(mine);
     } catch (err) {
@@ -325,7 +334,7 @@ export function createOnlineFlow(options) {
 
   /** Back into a match this page has lost. The server keeps the seat of a player who is away. */
   function goBackIn(kind, { matchId, code }, inRace) {
-    enter({ kind, from: 'menu', screen: 'connecting', again: () => goBackIn(kind, { matchId, code }, inRace) }, async () => {
+    enter({ kind, from: 'menu', screen: 'connecting', inside: true, again: () => goBackIn(kind, { matchId, code }, inRace) }, async () => {
       const here = way;
       try {
         return { ...(await lobby.rejoin(matchId)), code };
@@ -341,7 +350,7 @@ export function createOnlineFlow(options) {
     const { car, driver } = racer();
     const hello = { car, driver };
     const live = createLiveMatch({ transport, hello, createWorld, now, onClose: (reason) => matchClosed(live, reason) });
-    room = { code: code ?? null, matchId: transport.matchId, hello, courseAsked: false, seen: -1, asked: 0, waited: 0 };
+    room = { code: code ?? null, matchId: transport.matchId, hello, courseAsked: false, seen: -1, asked: 0, waited: 0, heard: 0, quiet: 0, asking: false };
     match = live;
     onMatch(live);
     arriving();
@@ -390,7 +399,9 @@ export function createOnlineFlow(options) {
     else if (reason === 'kicked') failInRoom('match_kicked');
     else if (reason !== 'rejoin_failed') failInRoom('match_ended');
     else if (realtime?.state === 'closed') failInRoom('connection_lost');
-    else failInRoom(live.runner.world ? 'race_gone' : 'lobby_gone');
+    // The SDK says this for a refusal and for an answer that was too slow. The place may still be
+    // kept, so ask once more: only the server can say that it is gone.
+    else goBackIn(way.kind, { matchId: room.matchId, code: room.code }, !!live.runner.world);
   }
 
   /** The SDK's connection. `disconnect()` from here never gets this far: `hangUp` stops listening first. */
@@ -403,17 +414,54 @@ export function createOnlineFlow(options) {
     }
     if (!at('searching', 'connecting', 'lobby', 'race')) return;
     if (state === 'reconnecting') {
+      if (room) room.quiet = 0;
       view = { ...view, connection: 'reconnecting' };
       if (noteTimer !== null) clearTimer(noteTimer);
       noteTimer = null;
       view.note = standingNote();
       onView(view);
-    } else if (state === 'open' && view.connection === 'reconnecting') {
-      // The server took this player off the lobby list and has put them back, not ready.
-      const again = at('lobby') && view.saidReady;
-      patch({ connection: 'ok', note: '' });
-      if (match) note(again ? 'You are back. Press Ready again.' : 'You are back.');
+    } else if (state === 'open' && !match) patch({ connection: 'ok' });
+  }
+
+  /**
+   * In a room, back means that the server has said welcome again. Only then is it known whether it
+   * kept this player ready: it does if the new connection came before it missed the old one.
+   */
+  function backAgain() {
+    if (view.connection === 'ok' || !connected() || match.roster.waiting) return;
+    const askReady = at('lobby') && view.saidReady && !match.roster.people().some((p) => p.me && p.ready);
+    patch({ connection: 'ok', note: '' });
+    if (at('lobby', 'race')) note(askReady ? 'You are back. Press Ready again.' : 'You are back.');
+  }
+
+  /**
+   * Leaves a match that has gone silent. The hub gives the place to the account's newest page and
+   * tells the old one nothing, and a match can die without a word. Staying would freeze this page,
+   * and its next reconnect would take the place back from the other one.
+   */
+  function listen(dt) {
+    const here = room;
+    if (here.heard !== match.heard || !connected()) {
+      const still = here.quiet >= STILL_S;
+      here.heard = match.heard;
+      here.quiet = 0;
+      if (still && noteTimer === null) patch({ note: standingNote() });
+      return;
     }
+    const before = here.quiet;
+    here.quiet += Math.min(dt, LONGEST_FRAME_S);
+    if (before < STILL_S && here.quiet >= STILL_S && noteTimer === null) patch({ note: standingNote() });
+    if (here.quiet < SILENT_S || here.asking) return;
+    // Or the whole connection is dead and the SDK has not noticed yet. Then it will reconnect, and
+    // the place is still this page's.
+    here.asking = true;
+    const { heard } = here;
+    lobby.answers().then((alive) => {
+      if (here !== room) return;
+      here.asking = false;
+      if (alive && match.heard === heard) failInRoom('match_silent');
+      else here.quiet = Math.min(here.quiet, STILL_S);
+    });
   }
 
   // ---- In a room ----
@@ -432,7 +480,8 @@ export function createOnlineFlow(options) {
   function tellNews() {
     for (const { type, name } of match.roster.takeNews()) {
       const who = name || 'A player';
-      if (type === 'left') note(`${who} left the room.`);
+      if (type === 'joined') note(`${who} joined.`);
+      else if (type === 'left') note(`${who} left the room.`);
       else if (type === 'dropped') note(`${who} dropped out. The computer drives on.`);
       else note(`${who} is back.`);
     }
@@ -527,13 +576,18 @@ export function createOnlineFlow(options) {
     if (match.failure) {
       console.warn('[online] race not set up', match.failure);
       failInRoom('world_failed');
-    } else if (runner.world && !at('race') && !runner.error) raceFrame();
+      return;
+    }
+    backAgain();
+    if (at('lobby', 'race') && !runner.client.results) listen(dt);
+    if (runner.world && !at('race') && !runner.error) raceFrame();
     else {
       const result = resultNow(dt);
       if (result) finish(result);
       else if (runner.error) failInRoom(runner.error);
       else if (runner.world) raceFrame();
       else if (runner.client.phase === 'lobby') lobbyFrame();
+      else if (!connected()) room.asked = 0;
       else if ((room.asked += dt) > HELLO_WAIT_S) fail('timeout');
     }
   }

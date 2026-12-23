@@ -142,12 +142,12 @@ describe('menu', () => {
     expect(document.activeElement.textContent).toBe('Find a race');
     for (const playersOnline of [null, 0]) {
       show(view('menu', { playersOnline }));
-      expect(text()).not.toContain('online now');
+      expect(text()).not.toContain('racing online');
     }
     show(view('menu', { playersOnline: 1 }));
-    expect(text()).toContain('1 player online now');
+    expect(text()).toContain('1 player racing online now');
     expect(patchOnlineScreen(root, view('menu', { playersOnline: 12 }))).toBe(true);
-    expect(text()).toContain('12 players online now');
+    expect(text()).toContain('12 players racing online now');
   });
 });
 
@@ -263,8 +263,12 @@ describe('searching', () => {
     expect(patchOnlineScreen(root, view('searching', { kind: 'quick', seconds: 72 }))).toBe(true);
     expect($('[role=timer]').textContent).toBe('1:12');
     expect($('[role=status]')).toBe(status);
-    expect(status.textContent).toMatch(/^Nobody else is looking right now\..*private room/);
+    expect(status.textContent).toMatch(/^No race yet\..*private room/);
     expect(document.activeElement).toBe(cancel);
+    // While the connection is down nobody is being looked for.
+    expect(patchOnlineScreen(root, view('searching', { kind: 'quick', seconds: 73, connection: 'reconnecting' }))).toBe(true);
+    expect(text()).toContain('Reconnecting');
+    expect(text()).not.toContain('Looking for other players');
     press('Create a private room instead');
     expect(calls()).toEqual([['showCreate']]);
   });
@@ -278,7 +282,7 @@ describe('lobby', () => {
     expect($('#room-code').textContent).toBe('ABC234');
     expect(text()).toContain('Share this code with up to five friends');
     expect(text()).toContain('Breakwater Bend · 3 laps');
-    expect(text()).toContain('The race starts when everyone is ready.');
+    expect(text()).toContain('The race starts when everyone here is ready.');
     expect(rowsText()).toEqual(['PipYouApexNot ready', 'NovaBarrageReady', '4 computer drivers fill the empty seats']);
     show(lobby({ kind: 'quick', room: { ...ROOM, code: null, laps: 1, seats: 3 } }));
     expect($('#room-code')).toBeNull();
@@ -287,6 +291,14 @@ describe('lobby', () => {
     expect(rowsText().at(-1)).toBe('1 computer driver fills the empty seat');
     show(lobby({ room: { ...ROOM, seats: 2 } }));
     expect(rowsText()).toHaveLength(2);
+  });
+
+  it('warns a player alone in their room that Ready starts without the friends', () => {
+    const alone = lobby();
+    show({ ...alone, players: alone.players.slice(0, 1) });
+    expect(text()).toContain('the race starts without them');
+    expect(patchOnlineScreen(root, alone)).toBe(true);
+    expect(text()).not.toContain('without them');
   });
 
   it('escapes names, cars and codes that come from other people', () => {

@@ -19,6 +19,7 @@ export function createRoster({ askAgain = () => {} } = {}) {
   let me = -1;
   let inRace = false;
   let asked = false;
+  let waiting = false;
   let nextKey = 1;
   let version = 0;
   let news = [];
@@ -48,7 +49,10 @@ export function createRoster({ askAgain = () => {} } = {}) {
     } else if (next.length < rows.length) adopt(next);
     else {
       // Someone came in at the end, or a row changed where it stands.
-      while (keys.length < next.length) keys.push('p' + nextKey++);
+      for (let i = rows.length; i < next.length; i++) {
+        keys.push('p' + nextKey++);
+        if (me >= 0) news.push({ type: 'joined', name: next[i].name });
+      }
       rows = next;
       return;
     }
@@ -77,14 +81,15 @@ export function createRoster({ askAgain = () => {} } = {}) {
     receive(op, data) {
       if (op !== NET_OP.LOBBY && op !== NET_OP.WELCOME && op !== NET_OP.START) return;
       const msg = decodeJson(data);
-      if (!msg) return;
+      if (!msg || (waiting && op === NET_OP.LOBBY)) return;
       if (op === NET_OP.START) {
         if (!msg.race) return;
+        waiting = false;
         me = msg.you ?? -1;
         race(msg.race.seats.map((seat) => ({ name: seat.name, car: seat.car, driver: seat.driver, human: seat.kind !== 'ai', connected: seat.kind !== 'ai' })), true);
       } else if (!Array.isArray(msg.players)) return;
       else if (op === NET_OP.WELCOME) {
-        asked = false;
+        asked = waiting = false;
         me = msg.you ?? -1;
         if (msg.race) race(msg.players, false);
         else adopt(msg.players);
@@ -93,6 +98,12 @@ export function createRoster({ askAgain = () => {} } = {}) {
       } else race(msg.players, msg.phase === 'finished');
       version++;
     },
+    /**
+     * The connection was away and is back. Until the server has welcomed this player again, its lists
+     * are about people whose places are not known here.
+     */
+    rejoined() { waiting = true; },
+    get waiting() { return waiting; },
     /** Goes up with every change. */
     get version() { return version; },
     get me() { return me; },
@@ -106,7 +117,7 @@ export function createRoster({ askAgain = () => {} } = {}) {
       }
       return out;
     },
-    /** Who left, dropped out or came back since the last call: { type: 'left'|'dropped'|'back', name }. */
+    /** Who came and went since the last call: { type: 'joined'|'left'|'dropped'|'back', name }. */
     takeNews() {
       const out = news;
       news = [];
@@ -124,6 +135,7 @@ export function createLiveMatch({ transport, hello, createWorld, now, onClose })
   let failure = null;
   let closed = null;
   let disposed = false;
+  let heard = 0;
   let runner = null;
 
   const roster = createRoster({ askAgain: () => runner.client.hello() });
@@ -133,10 +145,14 @@ export function createLiveMatch({ transport, hello, createWorld, now, onClose })
     transport: {
       send: (op, data) => transport.send(op, data),
       onMessage: (cb) => transport.onMessage((packet) => {
+        heard++;
         cb(packet);
         roster.receive(packet.opCode, packet.data);
       }),
-      onRejoin: (cb) => transport.onRejoin?.(cb),
+      onRejoin: (cb) => transport.onRejoin?.(() => {
+        roster.rejoined();
+        cb();
+      }),
     },
     hello,
     now,
@@ -167,6 +183,8 @@ export function createLiveMatch({ transport, hello, createWorld, now, onClose })
     report: () => null,
     roster,
     matchId: transport.matchId,
+    /** How many messages have come from the match, the answers to the clock's pings among them. */
+    get heard() { return heard; },
     /** What `createWorld` threw, or null. */
     get failure() { return failure; },
     /** Why the match closed ('kicked', 'ended', 'rejoin_failed', ...), or null while it is open. */

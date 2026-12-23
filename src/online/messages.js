@@ -19,7 +19,7 @@ const SERVER_BEHIND = say('The race server is being updated', 'It does not have 
 const ROOM_FULL = say('This room is full', 'All the places are taken. Ask for another room, or find a race.');
 const ROOM_CLOSED = say('This room has closed', 'Nobody can join it any more. Make a new room, or find a race.');
 const NO_ROOM_MADE = say('The room was not made', 'The race server could not open a room. Try again.', 'retry');
-const NOT_FOUND = say('Room not found', 'No open room has this code. Check the code, or ask for a new one.');
+const NOT_FOUND = say('Room not found', 'No open room has this code. Check the code. If the race has already started, ask for a new room.');
 const NO_CONNECTION = say('No connection to the race server', 'Check your internet connection, then try again.', 'retry');
 const REFUSED = say('The race server said no', 'It could not use what this page sent. Reload the page and try again.', 'reload');
 const RACER_UNKNOWN = say('This racer cannot race online', 'The race server does not know this car or driver. Choose another one.');
@@ -90,8 +90,10 @@ const MESSAGES = new Map(Object.entries({
   server_shutdown: say('The race was stopped', 'The race server is restarting. Try again in a few minutes.', 'retry'),
   match_ended: say('The race has closed', 'The race server closed this room.', 'retry'),
   match_kicked: say('You are racing somewhere else', 'This account joined the race from another tab or device, so it stopped here.'),
-  lobby_gone: say('You are out of the room', 'The race started, or the room closed, while your connection was down.', 'retry'),
-  race_gone: say('You are out of the race', 'It ended while your connection was down.', 'retry'),
+  // The hub does not tell a page that another one took its place: all it notices is the silence.
+  match_silent: say('The room stopped answering', 'You may be racing in another tab or on another device. If you are not, try again to go back in.', 'retry'),
+  lobby_gone: say('You are out of the room', 'The race started, or the room closed, before you got back.', 'retry'),
+  race_gone: say('You are out of the race', 'It ended before you got back.', 'retry'),
   world_failed: say('The race did not load', 'The circuit could not be set up on this device. Try again.', 'retry'),
   course_failed: say('The circuit did not load', 'Check your internet connection, then try again.', 'retry'),
 

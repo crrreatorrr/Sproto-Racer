@@ -278,6 +278,20 @@ export function createHubLobby(realtime) {
     };
   }
 
+  /**
+   * Whether the server still answers on this connection. A refusal is an answer too. It comes after
+   * everything the server sent before it, so nothing else can still be on its way.
+   */
+  async function answers() {
+    if (realtime.state !== 'open') return false;
+    try {
+      await realtime.rpc(VERSION_RPC, {});
+      return true;
+    } catch (err) {
+      return !String(err?.code).startsWith('rt_');
+    }
+  }
+
   async function onlineCount() {
     await ensureConnected();
     const res = await realtime.rpc(RPC_IDS.ONLINE_COUNT, { game: GAME_ID });
@@ -291,6 +305,7 @@ export function createHubLobby(realtime) {
     rejoin,
     serverStatus,
     onlineCount,
+    answers,
     cancel,
     get isSearching() { return job?.search === true; },
   };

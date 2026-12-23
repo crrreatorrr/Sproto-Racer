@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import './style.css';
 import './race-menus.css';
+import './touch.css';
 import {mountUI,MODES} from './ui.js';
 import {icon} from './icons.js';
 import {createInput,bindingName,keyNames} from './input.js';
@@ -38,6 +39,7 @@ import {bootHub} from './hub/boot.js';
 import {chipFrom,paintAccount} from './hub/account.js';
 import {paintRelics} from './hub/relics.js';
 import {holdButton,secondFingerTap} from './hud-touch.js';
+import {TOUCH_TIP,createTouchDrive,touchHelp} from './touch-drive.js';
 import {controlRole,hubConfirmCopy,lobbyPadAction,menuKeyAction,modalPadAction,padEdges} from './hub/portal.js';
 import {pageStory} from './story.js';
 import {lapReadout,leaveScript} from './dialogue.js';
@@ -254,7 +256,7 @@ function availableControls(root){
   return [...root.querySelectorAll('button:not(:disabled),select:not(:disabled),input[type=range]:not(:disabled),input[type=text]:not(:disabled)')].filter(el=>el.getClientRects().length);
 }
 // Forget fingers on the HUD when the page takes the race away from them.
-function releaseHudTouches(){itemTouch.cancel();pauseTouch.cancel();}
+function releaseHudTouches(){itemTouch.cancel();pauseTouch.cancel();touchDrive.release();}
 window.addEventListener('blur',releaseHudTouches);
 function showPanel(name,html,back=null){
   releaseHudTouches();
@@ -481,6 +483,7 @@ function settingsPanel(){
     <p id="graphics-help" class="setting-note" hidden></p>
     ${inRace?'':'<button id="graphics-reload" hidden>Reload to apply</button>'}
     <button id="audio">Sound<strong></strong></button>${volumeRowsHtml(audio.volumes())}<button id="motion-setting">Reduce speed lines<strong></strong></button>
+    ${touchDrive.available?'<button id="touch-auto">Automatic acceleration (touch)<strong></strong></button>':''}
     <button id="edit-pad">Controller setup<strong aria-hidden="true">›</strong></button>
     <button class="section-break" id="graphics-done">${inRace?(online?'Back to race menu':'Back to pause'):'Back to main menu'}</button>
   </div>`,back);
@@ -496,6 +499,10 @@ function settingsPanel(){
   };
   $('audio').onclick=soundToggle;updateSound();bindVolumeRows($('overlay'),audio);
   $('motion-setting').onclick=()=>{input.settings.reduceSpeedLines=!input.settings.reduceSpeedLines;input.save();paintMotion();};
+  if($('touch-auto')){
+    const paint=()=>{const on=input.settings.touchAuto;$('touch-auto').querySelector('strong').textContent=on?'On':'Off';$('touch-auto').setAttribute('aria-pressed',String(on));};
+    $('touch-auto').onclick=()=>{input.settings.touchAuto=!input.settings.touchAuto;input.save();paint();};paint();
+  }
   paintMotion();paintQuality();
   $('edit-pad').onclick=controller;$('graphics-done').onclick=back;
   $('graphics-choice').focus({preventScroll:true});
@@ -507,15 +514,17 @@ function restartSection(){
 }
 function drivingControls(){
   const back=()=>pause('driving-help');
-  const pairs=[['WASD / ↑↓←→','Drive'],[keyNames('drift'),'Hop & drift'],[keyNames('driftBoost'),'Drift boost']];
+  const touch=input.deviceName==='Touch';
+  let pairs=[['WASD / ↑↓←→','Drive'],[keyNames('drift'),'Hop & drift'],[keyNames('driftBoost'),'Drift boost']];
   if(state.mode!=='trial')pairs.push([keyNames('item'),state.mode==='test'?'Use item':'Use item (hold to swap)']);
   if(state.mode==='test')pairs.push([keyNames('prev'),'Previous item'],[keyNames('next'),'Next item']);
   if(player?.car==='barrage'&&state.mode!=='trial')pairs.push([keyNames('blasters'),'Pulse blasters']);
   pairs.push([keyNames('lookBack'),'Look back'],[keyNames('distance'),'Camera distance'],[keyNames('map'),'Minimap']);
   if(!online)pairs.push([keyNames('reset'),'Restart']);
   pairs.push([keyNames('pause'),'Pause'],['N N','Feedback']);
+  if(touch)pairs=touchHelp({auto:input.settings.touchAuto,items:state.mode!=='trial',blasters:player?.car==='barrage'&&state.mode!=='trial'});
   showPanel('driving',boardHeading('Driving controls')+`<dl class="driving-list">${pairs.map(([key,action])=>'<div><dt>'+action+'</dt><dd>'+key+'</dd></div>').join('')}</dl>
-    <p>Steer and hold drift through the hop. Press boost in the marked zone to chain up to three boosts.</p>
+    <p>${touch?TOUCH_TIP:'Steer and hold drift through the hop. Press boost in the marked zone to chain up to three boosts.'}</p>
     <div class="timing-rows"><button id="edit-pad">Controller setup</button><button id="driving-back">Back</button></div>`,back);
   $('edit-pad').onclick=controller;$('driving-back').onclick=back;
 }
@@ -696,7 +705,12 @@ function loadRoomCourse(id){
   loadCourse(course);
 }
 const onlineHeading=title=>`<h2 id="panel-title">${title}<i aria-hidden="true">///</i></h2>`;
+// What the online menu wants to show while the player writes feedback. A panel would take the
+// focus out of the note, so it waits until the feedback window closes.
+let onlineHeld=null;
 function paintOnline(shown){
+  if(feedbackHold.held()){onlineHeld={shown};return;}
+  onlineHeld=null;
   const before=onlineShown;onlineShown=shown;
   const note=shown?.screen==='race'?shown.note:'';
   setText('online-note',note);setHidden($('online-note'),!note);
@@ -789,6 +803,11 @@ const itemTouch=holdButton(itemHud,{
   abort(){hudItemDown=false;hudItemPressed=false;itemHold=-1;},
 });
 itemHud.onclick=event=>{if(event.detail===0&&itemHudLive())hudItemPressed=true;};
+// Steering, drift, brake and the rest of driving by touch. input.poll() reads it with the keys and the pad.
+const touchDrive=createTouchDrive({root:$('game'),input,state:()=>({
+  driving:screen==='game'&&!modal&&!controllerOpen&&!feedbackHold.held()&&!!player,
+  countdown:state.countdown,flying:!!player?.kart.flying,car:player?.car,mode:state.mode,
+})});
 function itemGesture(c,dt){
   const pressed=c.itemPressed||hudItemPressed,down=c.item||hudItemDown;
   c.itemPressed=false;hudItemPressed=false;
@@ -1168,7 +1187,7 @@ function hud(){
  const notice=a.noticeTime>0&&!a.notice.endsWith(' INCOMING')?a.notice:'';
  const grade=b.feedbackTime>0?b.feedback:'';
  // The first seconds of each flight teach the Sky Lane controls.
- const skyTip=k.flying&&state.elapsed-flightStartedAt<2.6&&!notice&&!grade?(input.deviceName==='Keyboard'?'W DIVE · S CLIMB · Q CARVE · Q+A/D ROLL':'STICK PITCH · DRIFT CARVE · DRIFT+STEER ROLL'):'';
+ const skyTip=k.flying&&state.elapsed-flightStartedAt<2.6&&!notice&&!grade?(input.deviceName==='Touch'?(input.settings.invertPitch?'THUMB UP CLIMBS · DOWN DIVES':'THUMB UP DIVES · DOWN CLIMBS')+' · DRIFT CARVES':input.deviceName==='Keyboard'?'W DIVE · S CLIMB · Q CARVE · Q+A/D ROLL':'STICK PITCH · DRIFT CARVE · DRIFT+STEER ROLL'):'';
  const iceDistance=!k.flying&&!k.fall?(track.distanceToIce?.(k.s)??Infinity):Infinity;
  const wetDistance=!k.flying&&!k.fall?(track.distanceToWet?.(k.s)??Infinity):Infinity;
  const iceTip=iceDistance===0?'ICE · REDUCED GRIP':iceDistance<60?'ICE AHEAD · BRAKE EARLY'
@@ -1212,8 +1231,8 @@ function hud(){
  setText('item-key',frontRolling?'ITEM ROULETTE':state.mode==='test'?'UNLIMITED  ∞':'ITEM');
  if(state.mode==='test'){
    for(let i=0;i<inventory.children.length;i++)setAttr(inventory.children[i],'aria-pressed',String(i===a.held));
-   const switchKey=input.deviceName==='Keyboard'?'X / I':bindingName(input.settings.bindings.next);
-   setText('item-cycle',(a.held===8?a.charges+' CHARGES · ':'')+switchKey+' · NEXT');
+   const switchKey=input.deviceName==='Touch'?'':(input.deviceName==='Keyboard'?'X / I':bindingName(input.settings.bindings.next))+' · NEXT';
+   setText('item-cycle',[a.held===8?a.charges+' CHARGES':'',switchKey].filter(Boolean).join(' · '));
  }else setText('item-cycle',a.held===8?a.charges+' CHARGES':'');
  $('item-hud').hidden=state.mode==='trial';
  ctx.clearRect(0,0,map.width,map.height);
@@ -1313,15 +1332,17 @@ function frameStep(now){
  // The in-page server and the other players keep going whatever this page is doing.
  if(online)online.pump(now);
  if(feedbackHold.held())return;
+ if(onlineHeld)paintOnline(onlineHeld.shown);
  const c=input.poll();
  if(controllerOpen){menuPad();if(racingOn)raceFrame(now,dt,rawDt,null);return;}
  if(screen==='lobby'){
    menuPad();if(garage.active&&w&&h)paddock.render(renderer,animation,w,h);
    perf.recordFrame(rawDt*1000,renderer,now);
-   const label=input.gamepadName?'GAMEPAD CONNECTED':'KEYBOARD';
-   if($('device-info').lastElementChild.textContent!==label)$('device-info').innerHTML=icon(input.gamepadName?'pad':'keyboard')+'<span>'+label+'</span>';
+   const byTouch=input.deviceName==='Touch';
+   const label=byTouch?'TOUCH':input.gamepadName?'GAMEPAD CONNECTED':'KEYBOARD';
+   if($('device-info').lastElementChild.textContent!==label)$('device-info').innerHTML=icon(byTouch||input.gamepadName?'pad':'keyboard')+'<span>'+label+'</span>';
    const bindings=input.settings.bindings;
-   const hints=input.gamepadName
+   const hints=byTouch?[['LEFT THUMB','Steer'],['RIGHT THUMB','Drift · Boost · Item']]:input.gamepadName
      ? [[bindingName(bindings.throttle),'Drive'],[bindingName(bindings.drift),'Drift'],[bindingName(bindings.driftBoost),'Boost'],[bindingName(bindings.item),'Item']]
      : [['WASD','Drive'],['Q','Drift'],['E','Boost'],['SPACE','Item']];
    const key=hints.map(([k,v])=>k+v).join('|');

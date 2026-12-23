@@ -16,6 +16,8 @@
  * Switches while it runs (POST, or open the address):
  *   /stand-in/switch?on=0          the live switch `racer_online`
  *   /stand-in/drop?name=nova       cut that player's connection once; the page reconnects
+ *   /stand-in/drop?name=nova&quiet=1  the same, but the hub does not notice for 25 s, as when a phone
+ *                                  changes networks: the page is back before its old self has left
  *   /stand-in/block?name=nova&on=1 cut it and refuse it until on=0: a connection that stays lost
  *   /stand-in/rooms                what is open, as JSON
  */
@@ -31,6 +33,9 @@ const TICK_MS = 1000 / 60;
 const TICK_RATE = 60;
 const MAX_HUMANS = 6;
 // Seconds, as in the hub's racer_protocol.ts.
+const MAX_ROOMS = 12;
+/** How long a line that went dead goes unnoticed (Nakama's pong_wait_ms). */
+const NOTICE_MS = 25_000;
 const EMPTY_LOBBY_S = 30, LOBBY_MAX_S = 900, PUBLIC_START_S = 45, ABANDON_S = 30, LINGER_S = 20, ROSTER_HOLD_S = 15, JOINING_S = 10, MAX_RACE_S = 900;
 
 const b64url = (value) => Buffer.from(typeof value === 'string' ? value : JSON.stringify(value)).toString('base64url');
@@ -162,10 +167,8 @@ export function createStandInHub({ enabled = true, laps = 3, latencyMs = 0, queu
     room.joining.delete(userId);
     room.present.set(userId, client);
     client.rooms.add(room);
-    if (old && old !== client) {
-      old.rooms.delete(room);
-      old.send({ match_presence_event: { match_id: room.matchId, leaves: [presenceOf(old)] } });
-    }
+    // The older socket hears nothing more from this room. Nakama does not tell it why.
+    if (old && old !== client) old.rooms.delete(room);
     if (!old) room.host.join(userId, { name: username });
     for (const other of room.present.values()) if (other !== client) other.send({ match_presence_event: { match_id: room.matchId, joins: [presenceOf(client)] } });
   }
@@ -229,6 +232,7 @@ export function createStandInHub({ enabled = true, laps = 3, latencyMs = 0, queu
         if (req.mode !== undefined && req.mode !== 'race') return failed('bad_mode', 'Only races are online');
         if (req.courseId !== undefined && !knownCourse(req.courseId)) return failed('invalid_course', 'Unknown circuit');
         if (!on) return failed('online_off', 'Online races are off');
+        if (rooms.size >= MAX_ROOMS) return failed('busy', 'Every room is in use');
         let code = generateRoomCode();
         while (codes.has(code)) code = generateRoomCode();
         const maxSeats = Math.max(2, Math.min(MAX_HUMANS, Math.trunc(req.maxSeats) || MAX_HUMANS));
@@ -293,6 +297,7 @@ export function createStandInHub({ enabled = true, laps = 3, latencyMs = 0, queu
       const wrong = versionError(props);
       if (wrong) return refuse(0, wrong);
       if (!on) return refuse(0, 'online_off');
+      if (rooms.size >= MAX_ROOMS) return refuse(0, 'busy');
       const ticket = randomUUID();
       tickets.set(ticket, { client, props, minCount: Math.max(2, add.min_count || 2), maxCount: Math.min(MAX_HUMANS, add.max_count || MAX_HUMANS), at: Date.now() });
       log(`${client.user.username} is looking for a race`);
@@ -357,9 +362,9 @@ export function createStandInHub({ enabled = true, laps = 3, latencyMs = 0, queu
     }
     const name = url.searchParams.get('name');
     const flag = url.searchParams.get('on') !== '0';
-    const cut = () => { for (const client of [...sockets.values()]) if (client.user.username === name) client.cut(); };
+    const cut = (quiet = false) => { for (const client of [...sockets.values()]) if (client.user.username === name) { client.quiet = quiet; client.cut(); } };
     if (url.pathname === '/stand-in/switch') { on = flag; return reply(200, { on }); }
-    if (url.pathname === '/stand-in/drop') { cut(); return reply(200, { dropped: name }); }
+    if (url.pathname === '/stand-in/drop') { cut(url.searchParams.get('quiet') === '1'); return reply(200, { dropped: name }); }
     if (url.pathname === '/stand-in/block') { if (flag) { blocked.add(name); cut(); } else blocked.delete(name); return reply(200, { blocked: [...blocked] }); }
     if (url.pathname === '/stand-in/rooms') {
       return reply(200, [...rooms.values()].map((room) => ({ code: room.code, courseId: room.courseId, phase: room.host.phase, raceTick: room.host.raceTick, present: [...room.present.values()].map((client) => client.user.username), lobby: room.host.lobby(), results: room.host.results })));
@@ -379,8 +384,10 @@ export function createStandInHub({ enabled = true, laps = 3, latencyMs = 0, queu
       onClose() {
         sockets.delete(sessionId);
         for (const [ticket, t] of tickets) if (t.client === client) tickets.delete(ticket);
-        for (const room of [...client.rooms]) exit(room, client);
-        log(`${user.username} disconnected`);
+        const gone = () => { for (const room of [...client.rooms]) exit(room, client); };
+        if (client.quiet) setTimeout(gone, NOTICE_MS).unref();
+        else gone();
+        log(`${user.username} disconnected${client.quiet ? ', and the hub has not noticed' : ''}`);
       },
     });
     const client = { user, sessionId, rooms: new Set(), send: (value) => later(() => line.send(value)), cut: line.cut };

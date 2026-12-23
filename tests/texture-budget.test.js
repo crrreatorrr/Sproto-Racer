@@ -30,6 +30,17 @@ describe('texture size limit', () => {
     assert.equal(textureSizeLimit(), 1024);
   });
 
+  it('is there on a phone without being asked for, and not when High was chosen', () => {
+    globalThis.location = { search: '' };
+    globalThis.window = { matchMedia: (query) => ({ matches: query.includes('coarse') }), screen: { width: 390, height: 844 } };
+    try {
+      assert.equal(textureSizeLimit(), 1024);
+      setTextureSizeLimit(null);
+      globalThis.location = { search: '?quality=high' };
+      assert.equal(textureSizeLimit(), Infinity);
+    } finally { delete globalThis.window; }
+  });
+
   it('shrinks only what is over the limit, and keeps the shape', () => {
     assert.equal(fitWithin(1024, 1024, 1024), null);
     assert.equal(fitWithin(896, 680, 1024), null);

@@ -31,6 +31,7 @@ import { restoreSnapshot } from './restore.js';
 import {
   KEYFRAME_REASON,
   NET_OP,
+  SEAT_KIND_AWAY,
   SEAT_KIND_HUMAN,
   asBytes,
   decodeHash,
@@ -132,7 +133,7 @@ export function createRollbackClient(options = {}) {
   const seatInputs = Object.create(null);
 
   let checkpoints = []; // ascending by tick: { tick, snap }
-  let seatEvents = []; // ascending by tick: { tick, seat, human }
+  let seatEvents = []; // ascending by tick: { tick, seat, human, awaited }
   const hostHashes = new Map();
   const localHashes = new Map();
 
@@ -255,6 +256,7 @@ export function createRollbackClient(options = {}) {
       if (!actor) continue;
       actor.kind = ev.human ? 'remote' : 'ai';
       actor.isHuman = ev.human;
+      actor.awaited = ev.awaited;
     }
   }
 
@@ -624,7 +626,7 @@ export function createRollbackClient(options = {}) {
     const ev = decodeSeat(bytes);
     if (!ev || !world || awaitingKeyframe) return;
     const human = ev.kind === SEAT_KIND_HUMAN;
-    seatEvents.push({ tick: ev.tick, seat: ev.seat, human });
+    seatEvents.push({ tick: ev.tick, seat: ev.seat, human, awaited: ev.kind === SEAT_KIND_AWAY });
     seatEvents.sort((x, y) => x.tick - y.tick);
     if (human) {
       lastA[ev.seat] = 0;

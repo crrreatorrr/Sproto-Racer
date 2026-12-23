@@ -51,7 +51,11 @@ describe('a player who goes silent while still connected', () => {
   });
 
   it('leaves no input held: what they were pressing stops with them', () => {
-    const m = createTestMatch({ humans: 2, seatCount: 6, conditions: { latencyMs: 60, jitterMs: 10 } });
+    const held = [];
+    const m = createTestMatch({
+      humans: 2, seatCount: 6, conditions: { latencyMs: 60, jitterMs: 10 },
+      onHostTick: (_tick, _events, inputs) => held.push(inputs[m.players[0].ep.client.localSeat] ?? null),
+    });
     m.start();
     m.net.runFor(9000);
     const [locked] = m.players;
@@ -66,6 +70,7 @@ describe('a player who goes silent while still connected', () => {
     assert.ok(settled.item >= presses.item);
     m.net.runFor(9000);
     assert.deepEqual(m.hostPresses[seat], settled, 'no press is made up while they are away');
+    assert.ok(held.at(-6 * 60) === null && held.at(-1) === null, 'and nothing they held steers the kart any more');
   });
 
   it('is shown as away to everyone meanwhile', () => {
@@ -117,6 +122,41 @@ describe('a player who goes silent while still connected', () => {
     assert.equal(switches, 0);
     m.settle();
     agree(m);
+  });
+
+  /** One lap for two karts. `locked` is the player behind, 350 m from the line when the page stops. */
+  function lastMetres(gone) {
+    const m = createTestMatch({ humans: 2, seatCount: 2, laps: 1, conditions: { latencyMs: 40 } });
+    m.start();
+    m.net.runFor(5000);
+    const at = (p) => m.host.world.state.actors[p.ep.client.localSeat].kart.s;
+    while (Math.max(...m.players.map(at)) < m.host.world.track.length - 350) m.net.runFor(100);
+    const locked = at(m.players[0]) < at(m.players[1]) ? m.players[0] : m.players[1];
+    const other = m.players.find((p) => p !== locked);
+    gone(m, locked);
+    while (m.host.world.state.firstFinishAt === null) m.net.runFor(50);
+    assert.notEqual(m.host.world.state.actors[other.ep.client.localSeat].finish, null, 'the other player is home first');
+    return { m, locked, other, end: () => { assert.ok(m.runRace(60)); return m.host.world.state.elapsed - m.host.world.state.firstFinishAt; } };
+  }
+
+  it('is waited for at the finish, and gets their place with a time', () => {
+    const { m, locked, other, end } = lastMetres((_, p) => p.ep.frame.pause(1e9));
+    assert.equal(m.host.phase, 'race', 'the others are not sent to the results over their head');
+    const waited = end();
+    assert.ok(waited < 25, `not longer than for anyone else: ${waited}`);
+    const seat = locked.ep.client.localSeat;
+    const row = m.host.results.standings.find((r) => r.seat === seat);
+    assert.notEqual(row.finishUs, null, 'the kart came home');
+    assert.equal(row.human, false, 'the computer drove it home');
+    agree({ players: [other] });
+    assert.equal(other.ep.client.world.state.done, true, 'and the other page ended on the same tick');
+    assert.equal(other.ep.client.world.state.tick, m.host.world.state.tick);
+  });
+
+  it('does not hold the race up once the connection is gone', () => {
+    const { m, end } = lastMetres((match, p) => { p.ep.frame.pause(1e9); match.net.runFor(4000); p.ep.disconnect(); });
+    m.net.runFor(500);
+    assert.ok(end() < 1, 'the race is over with the last player who is there');
   });
 
   it('finishes a race that nobody drives any more', () => {
@@ -199,5 +239,22 @@ describe('what the server says a player owns', () => {
     const { host, hello } = room({ unlockTable: undefined });
     host.join('p');
     assert.equal(hello('p', { car, driver }), 'welcome');
+  });
+});
+
+describe('a lobby that waits for a group', () => {
+  it('does not take somebody else for the one who is missing', () => {
+    const sent = [];
+    const host = createMatchHost({ courseId: 'track01', minPlayers: 2, expected: ['a', 'b'], send: (id, op, data) => sent.push([id, op, data]) });
+    const come = (id) => {
+      host.join(id, { name: id });
+      host.receive(id, NET_OP.HELLO, JSON.stringify({ v: NET_VERSION, sim: RACER_SIM_VERSION, car: CARS[0].id, driver: DRIVERS[0].id }));
+      host.receive(id, NET_OP.READY, '{"ready":true}');
+    };
+    come('a');
+    come('late');
+    assert.equal(host.phase, 'lobby', 'two are ready, but one of the group is on the way');
+    come('b');
+    assert.equal(host.phase, 'starting');
   });
 });

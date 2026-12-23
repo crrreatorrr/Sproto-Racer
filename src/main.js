@@ -432,6 +432,7 @@ function leaveForHubNow(){
   if(hubLeaving)return;
   hubLeaving=true;
   hubSessionLeft=hub.link.bankable;
+  onlineFlow.forget();
   hub.leaveForHub();
   hubLeaveTimer=setTimeout(stillHere,HUB_LEAVE_MS);
 }
@@ -710,7 +711,7 @@ function loadRoomCourse(id){
 // The browser can refuse session storage altogether.
 function tabStorage(){try{return window.sessionStorage;}catch{return null;}}
 offerOnline(hub,{
-  atMenu:()=>screen==='lobby'&&!garage.active,resume:()=>onlineFlow.resume(),
+  atMenu:()=>screen==='lobby'&&!garage.active,resume:()=>onlineFlow.resume(),forget:()=>onlineFlow.forget(),
   show:offered=>setHidden($('race-online'),!offered),
 }).catch(error=>console.warn('[online] not offered',error));
 const onlineHeading=title=>`<h2 id="panel-title">${title}<i aria-hidden="true">///</i></h2>`;

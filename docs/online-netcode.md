@@ -39,7 +39,7 @@ Every room goes through the hub, so a player has to come from the hub, as a gues
 2. **Find a race** joins an open quick race or waits in the queue. **Create a private room** makes a room on a chosen circuit and shows its code. **Join with a code** takes one.
 3. **The room** lists up to six players with Ready or Not ready. The circuit loads while they wait, and Ready unlocks when it is there. A private race starts when everyone is ready; a quick race also starts by itself 45 seconds after its first player.
 4. **The race** says when somebody drops out (the computer drives their kart) and when they are back. If this player's own connection drops, the page tries to get back for 25 seconds; the hub closes an empty race after 30. A page that sends nothing for 3 seconds (a locked phone) loses the wheel to the computer and gets it back with its next input. A page that is loaded again during a race goes back into it by itself: the tab remembers its room for 15 minutes (`src/online/room-memory.js`).
-5. **The result**, then **Race again**, another search or a new room. The offer to race again stands for a minute. The first player who takes it makes a new match with the same circuit, code and players; the others see who asked and join with the same button. That match starts when everyone from the last race is there and ready, or 30 seconds later with those who are ready. Every race is a match of its own, so its result and its rewards are counted once.
+5. **The result**, then **Race again**, another search or a new room. The offer to race again stands for a minute. The first player who takes it makes a new match with the same circuit, code and players; the others see who asked and join with the same button. That match starts when everyone who was still in the room when it was made is there and ready (somebody else with the code does not count for them), or 30 seconds later with those who are ready. Every race is a match of its own, so its result and its rewards are counted once.
 
 To try it on one machine, in three terminals or tabs:
 
@@ -125,13 +125,13 @@ Saved states are `captureSnapshot` checkpoints, taken every 4 new ticks and at t
 - **Rejoin.** The player says `HELLO` again and gets `WELCOME` plus a keyframe. The AI keeps driving until the player's first input arrives; on that tick the host announces `SEAT {seat, human, tick}`. Presses in that first packet for ticks the AI drove are dropped, not replayed after the takeover.
 - **A match that goes silent.** The hub gives an account's place to its newest page and tells the old page nothing, and a match can die without a word. A page in a room hears the answer to its clock pings about once a second, so after 3 s without any message it says "Waiting for the race server", and after 10 s it asks the hub something on the same connection (`src/online/flow.js`). If the hub answers and the match is still silent, the page leaves the match and says that the player may be racing in another tab. Staying would freeze it, and its next reconnect would take the place back from the other tab. If the hub does not answer either, the connection itself is dead, and the SDK reconnects.
 - **A re-join that is too slow.** The SDK reports `rejoin_failed` both for a refusal and for an answer that took over 10 s. The page asks once more by itself; only a refusal means that the race or the room is gone.
-- **A player who goes quiet.** A running page sends an input for every tick, even with nothing pressed. When a connected player's inputs stop for `awayTicks` (180, 3 s) the AI takes the seat, the roster shows the player as not connected, and the next input takes the wheel back, like a rejoin without the hello.
+- **A player who goes quiet.** A running page sends an input for every tick, even with nothing pressed. When a connected player's inputs stop for `awayTicks` (180, 3 s) the AI takes the seat, the roster shows the player as not connected, and the next input takes the wheel back, like a rejoin without the hello. The seat change is sent as `SEAT` kind 2 (away), and the race still waits for that kart at the finish like for a human's; a player whose connection is gone (kind 0) is not waited for.
 - **Late join.** The same, taking a free AI seat (switchable with `allowLateJoin`). The car stays the one the seat started with.
 - **Results.** A row in `RESULT` has `human: true` and the player's name only if the player was driving when it was decided: as the kart crossed the line, or at the end for a kart that did not finish. A finish the AI drove after the player left is reported as `human: false`, named `"<player> (CPU)"`.
 
 ## When a race ends
 
-The host runs `finishRule: 'all_humans'`: the race ends when every human has finished, or `finishGraceSeconds` (25 s) after the first kart finishes. If nobody finishes it ends `raceTimeLimitSeconds` (600 s) after the start, inside the hub's 15-minute room timeout, with every kart unfinished. The limit goes to clients in the race config so their worlds end on the same tick; `createSimWorld` applies the same 600 s by default to every multi-seat finish rule, and none to single player (`primary`).
+The host runs `finishRule: 'all_humans'`: the race ends when every human, and every kart whose player is away for a moment, has finished, or `finishGraceSeconds` (25 s) after the first kart finishes. If nobody finishes it ends `raceTimeLimitSeconds` (600 s) after the start, inside the hub's 15-minute room timeout, with every kart unfinished. The limit goes to clients in the race config so their worlds end on the same tick; `createSimWorld` applies the same 600 s by default to every multi-seat finish rule, and none to single player (`primary`).
 
 ## Keyframes
 
@@ -170,7 +170,7 @@ Opcodes 1 to 13 are unchanged from `src/net/protocol.js`. JSON for rare messages
 | 15 | HASH | host to clients | `[u32 tick][8-byte hash]` (standalone form; the host normally uses the INPUTS trailer) |
 | 16 | KEYFRAME_REQ | client to host | `[u8 reason][u32 tick]` |
 | 17 | KEYFRAME | host to client | chunk `[u16 id][u8 index][u8 count][bytes]`; whole payload `[u8 reason][u32 tick][8-byte hash][u16 seatMask][8 bytes per seat][snapshot]` |
-| 18 | SEAT | host to clients | `[u8 seat][u8 kind][u32 tick]` |
+| 18 | SEAT | host to clients | `[u8 seat][u8 kind][u32 tick]`; `kind` is 0 (AI), 1 (human) or 2 (AI, for a player who is connected but silent) |
 | 19 | ERROR | host to client | JSON `{error}` |
 | 20 | REMATCH | client to hub | JSON `{yes: true}`. Answered by the hub's match handler, not by the match host |
 | 21 | REMATCH_STATE | hub to clients | JSON `{phase, waitS, matchId, name, reason}`; `phase` is `open`, `started` (with the next match and who asked) or `closed` |

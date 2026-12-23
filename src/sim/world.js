@@ -234,6 +234,8 @@ export function createSimWorld(options = {}) {
       driver: driver.id,
       isPlayer: seatDef.id === 0,
       isHuman,
+      // The AI drives for a player who has gone quiet for a moment: the race still waits for this kart.
+      awaited: false,
       kart: { ...createKart(car), s, x, speed: entrySpeed * car.speed },
       boost: createBoost(car.boostGain),
       held: null,
@@ -655,7 +657,7 @@ export function createSimWorld(options = {}) {
     }
     let allFinished = true;
     for (let i = 0; i < actors.length && allFinished; i++) {
-      if (humansOnly && !actors[i].isHuman) continue;
+      if (humansOnly && !actors[i].isHuman && !actors[i].awaited) continue;
       allFinished = actors[i].finish !== null;
     }
     if (allFinished) {

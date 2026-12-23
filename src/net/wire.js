@@ -50,6 +50,8 @@ export const NET_OP = Object.freeze({
 
 export const SEAT_KIND_AI = 0;
 export const SEAT_KIND_HUMAN = 1;
+/** The AI drives for a player who is still connected but silent. */
+export const SEAT_KIND_AWAY = 2;
 
 export const KEYFRAME_REASON = Object.freeze({ JOIN: 1, DESYNC: 2, BEHIND: 3, REQUEST: 4 });
 

@@ -127,7 +127,7 @@ export function createStandInHub({ enabled = true, laps = 3, latencyMs = 0, queu
 
   const presenceOf = (client) => ({ user_id: client.user.userId, session_id: client.sessionId, username: client.user.username });
 
-  function openRoom({ course, code = '', host = '', maxHumans = MAX_HUMANS, roster = [], group = [], waitS = 0 }) {
+  function openRoom({ course, code = '', host = '', maxHumans = MAX_HUMANS, roster = [], group = [], expected = [], waitS = 0 }) {
     const matchId = `${randomUUID()}.stand-in`;
     const courseId = knownCourse(course) ? course : CIRCUITS[Math.floor(Math.random() * CIRCUITS.length)].id;
     const room = { matchId, courseId, code, owner: host, maxHumans, present: new Map(), joining: new Map(), admitted: new Set(group), waitS, rematch: '', next: '', askedBy: '', loops: 0, empty: 0, lobbySince: 0, finishedAt: 0, ended: false };
@@ -137,7 +137,7 @@ export function createStandInHub({ enabled = true, laps = 3, latencyMs = 0, queu
     };
     room.deliver = deliver;
     room.host = createMatchHost({
-      courseId, laps, seatCount: 6, maxHumans, minPlayers: Math.max(1, roster.length), allowLateJoin: false,
+      courseId, laps, seatCount: 6, maxHumans, minPlayers: Math.max(1, roster.length), expected, allowLateJoin: false,
       seed: randomBytes(4).readUInt32LE(),
       send: (userId, op, data) => { const client = room.present.get(userId); if (client) deliver(client, op, data); },
       broadcast: (op, data) => { for (const client of room.present.values()) deliver(client, op, data); },
@@ -219,7 +219,8 @@ export function createStandInHub({ enabled = true, laps = 3, latencyMs = 0, queu
     if (room.rematch !== 'open') { tellRematch(room, rematchView(room), client); return; }
     if (!on) { tellRematch(room, { phase: 'closed', waitS: 0, reason: 'online_off' }, client); return; }
     const group = room.host.seats.map((seat) => seat.owner).filter(Boolean);
-    const next = openRoom({ course: room.courseId, code: room.code, host: room.owner, maxHumans: room.maxHumans, roster: group.filter((id) => room.present.has(id)), group, waitS: REMATCH_WAIT_S });
+    const here = group.filter((id) => room.present.has(id));
+    const next = openRoom({ course: room.courseId, code: room.code, host: room.owner, maxHumans: room.maxHumans, roster: here, expected: here, group, waitS: REMATCH_WAIT_S });
     Object.assign(room, { rematch: 'started', next: next.matchId, askedBy: client.user.username });
     tellRematch(room, rematchView(room));
   }

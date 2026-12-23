@@ -28,6 +28,8 @@ const HELLO_WAIT_S = 15;
 // this long without a word, in seconds, the player is told, and then the hub is asked about it.
 const STILL_S = 3;
 const SILENT_S = 10;
+// Why the hub may refuse one more race and still take the next request for it.
+const RACE_AGAIN_LATER = new Set(['room_failed', 'maintenance']);
 // How long the hub may take to say where the next race is.
 const REMATCH_WAIT_MS = 10000;
 // Only time in which pings went out counts: a hidden tab or a frame that hangs sends none.
@@ -245,7 +247,10 @@ export function createOnlineFlow(options) {
       if (mine === run) block(err);
       return;
     }
-    if (mine === run) (then ?? menu)();
+    if (mine !== run) return;
+    // From here on "Try again" is about the menu, not about the race this was for.
+    afterCheck = null;
+    (then ?? menu)();
   }
 
   function block(err) {
@@ -258,6 +263,11 @@ export function createOnlineFlow(options) {
   // ---- Menu ----
 
   function menu() {
+    // Straight back into a race, nobody has asked yet whether online racing is on.
+    if (!status) {
+      check();
+      return;
+    }
     const mine = turn();
     leaveMatch();
     memory.clear();
@@ -355,12 +365,14 @@ export function createOnlineFlow(options) {
   function goInto(kind, place, shut) {
     enter({ kind, from: 'menu', screen: 'connecting', inside: true, again: () => goInto(kind, place, shut) }, async () => {
       const here = way;
+      // Until the server has said no, the place may still be kept: also for a page that is loaded again.
+      remember(place, shut === 'race_gone');
       try {
         return { ...(await lobby.rejoin(place.matchId)), code: place.code, next: place.next };
       } catch (err) {
         if (!ROOM_SHUT.has(codeOf(err))) throw err;
-        here.again = kind === 'quick' ? search : null;
         memory.clear();
+        here.again = kind === 'quick' ? search : null;
         throw shut ? coded(shut) : err;
       }
     });
@@ -625,6 +637,8 @@ export function createOnlineFlow(options) {
     if (rematch.phase === 'started') {
       return room.wanted ? { state: 'asked', text: '' } : { state: 'started', text: `${rematch.name || 'A player'} wants to race again.` };
     }
+    // Not now, but the room still offers it.
+    if (!closed && RACE_AGAIN_LATER.has(rematch.reason)) return { state: room.wanted ? 'asked' : 'open', text: messageFor(rematch.reason).text };
     if (closed || rematch.phase !== 'open') {
       return no(!closed && rematch.reason && rematch.reason !== 'timeout' ? messageFor(rematch.reason).text : 'This room has closed.');
     }
@@ -743,6 +757,8 @@ export function createOnlineFlow(options) {
     get view() { return view; },
     open,
     resume,
+    /** The player went somewhere else on purpose: a reload does not bring them back into the room. */
+    forget: () => memory.clear(),
     close,
     frame,
     find() {

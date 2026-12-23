@@ -12,7 +12,7 @@ const flow = vi.hoisted(() => ({ calls: [], on: {}, options: null, feedback: nul
 vi.mock('../src/online/flow.js', () => ({
   createOnlineFlow(options) {
     flow.options = options;
-    const names = ['open', 'resume', 'close', 'frame', 'find', 'showCreate', 'create', 'showCode', 'join', 'cancel', 'ready', 'leave', 'back', 'retry', 'again', 'raceAgain'];
+    const names = ['open', 'resume', 'forget', 'close', 'frame', 'find', 'showCreate', 'create', 'showCode', 'join', 'cancel', 'ready', 'leave', 'back', 'retry', 'again', 'raceAgain'];
     return Object.fromEntries(names.map((name) => [name, (...args) => { if (name !== 'frame' && name !== 'close') flow.calls.push([name, ...args]); flow.on[name]?.(...args); }]));
   },
 }));
@@ -430,5 +430,17 @@ describe('online races on the page', () => {
     $('back-home').click();
     unplug();
     expect(window.__sprotoRace.online).toBe(null);
+  }, 60_000);
+
+  it('does not come back into the room by itself after the player went to the hub', async () => {
+    const { bootHub } = await import('../src/hub/boot.js');
+    const leave = vi.spyOn(bootHub(), 'leaveForHub').mockImplementation(() => {});
+    sent();
+    $('return-hub').click();
+    if (overlay() === 'story') $('confirm-hub').click();
+    expect(leave).toHaveBeenCalledTimes(1);
+    expect(sent()).toEqual([['forget']]);
+    window.dispatchEvent(new Event('pageshow'));
+    leave.mockRestore();
   }, 60_000);
 });

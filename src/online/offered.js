@@ -25,9 +25,10 @@ export async function onlineOffered(hub, client = createNakamaClient({ serverUrl
  * Once the hub has answered who is playing: a page that was loaded again in the middle of a room or
  * a race goes back in by itself, and the menu entry shows if the hub offers online races.
  */
-export async function offerOnline(hub, { atMenu, resume, show, client }) {
+export async function offerOnline(hub, { atMenu, resume, forget, show, client }) {
   const link = await hub.ready;
   if (!['connected', 'guest'].includes(link.status)) return;
   if (atMenu()) resume();
+  else forget();
   show(await onlineOffered(hub, client));
 }

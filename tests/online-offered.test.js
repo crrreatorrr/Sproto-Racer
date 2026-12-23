@@ -39,7 +39,7 @@ describe('the page once the hub has said who is playing', () => {
     const link = { status, api: { getSession: () => ({ token: 'jwt' }) } };
     await offerOnline({ link, ready: Promise.resolve(link) }, {
       client: { async rpc() { did.push('ask'); return { enabled }; } },
-      atMenu: () => atMenu, resume: () => { did.push('resume'); }, show: (offered) => { did.push(offered ? 'show' : 'hide'); },
+      atMenu: () => atMenu, resume: () => { did.push('resume'); }, forget: () => { did.push('forget'); }, show: (offered) => { did.push(offered ? 'show' : 'hide'); },
     });
     return did;
   }
@@ -55,6 +55,7 @@ describe('the page once the hub has said who is playing', () => {
 
   it('does nothing without the hub, and does not pull a player out of what they already started', async () => {
     for (const status of ['offline', 'standalone', 'failed']) assert.deepEqual(await page({ status }), []);
-    assert.deepEqual(await page({ atMenu: false }), ['ask', 'show']);
+    // Nor does the next reload.
+    assert.deepEqual(await page({ atMenu: false }), ['forget', 'ask', 'show']);
   });
 });

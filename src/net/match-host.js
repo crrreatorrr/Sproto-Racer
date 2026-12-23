@@ -26,6 +26,7 @@ import {
   MARGIN_NONE,
   NET_OP,
   SEAT_KIND_AI,
+  SEAT_KIND_AWAY,
   SEAT_KIND_HUMAN,
   asBytes,
   createInputsBatcher,
@@ -46,6 +47,8 @@ export const HOST_DEFAULTS = Object.freeze({
   laps: 3,
   seatCount: 6,
   minPlayers: 1,
+  // Players the lobby waits for by name, whoever else is there: a group that races again.
+  expected: Object.freeze([]),
   // Ticks between START and race tick 0, so every client has the message and a clock fix.
   startDelayTicks: 120,
   // Relayed inputs are flushed every 2 ticks: 30 messages a second instead of 60, at the
@@ -365,6 +368,7 @@ export function createMatchHost(options = {}) {
 
   function maybeStart() {
     if (phase !== 'lobby' || lobby.length < cfg.minPlayers) return;
+    if (cfg.expected.some((id) => !lobby.some((player) => player.id === id))) return;
     for (let i = 0; i < lobby.length; i++) {
       if (!lobby[i].ready) return;
     }
@@ -390,14 +394,18 @@ export function createMatchHost(options = {}) {
     }
   }
 
-  /** Switches who drives a seat, effective at the tick the host runs next. */
-  function setSeatDriver(seat, human) {
-    if (seat.human === human) return;
+  /**
+   * Switches who drives a seat, effective at the tick the host runs next. `away`: the AI drives for
+   * a player who is connected but silent, and the race goes on waiting for that kart.
+   */
+  function setSeatDriver(seat, human, away = false) {
+    if (seat.human === human && seat.away === away) return;
     flushBatch();
     const tick = world.state.tick;
     const actor = world.state.actors[seat.id];
     actor.kind = human ? 'remote' : 'ai';
     actor.isHuman = human;
+    actor.awaited = away;
     seat.human = human;
     seat.pending = false;
     if (human) {
@@ -406,9 +414,9 @@ export function createMatchHost(options = {}) {
       // Presses that arrived late, for ticks the AI drove, are not the player's to replay.
       seat.queue.dropLatePresses();
     }
-    broadcast(NET_OP.SEAT, encodeSeat(seat.id, human ? SEAT_KIND_HUMAN : SEAT_KIND_AI, tick));
-    if (human && seat.away) {
-      seat.away = false;
+    broadcast(NET_OP.SEAT, encodeSeat(seat.id, human ? SEAT_KIND_HUMAN : away ? SEAT_KIND_AWAY : SEAT_KIND_AI, tick));
+    if (seat.away !== away) {
+      seat.away = away;
       broadcastLobby();
     }
   }
@@ -499,7 +507,6 @@ export function createMatchHost(options = {}) {
     if (seat && seat.owner === playerId) {
       // The seat stays reserved for this player; the AI drives it from the next tick.
       seat.connected = false;
-      seat.away = false;
       seat.pending = false;
       seat.queue.reset();
       if (phase !== 'finished') setSeatDriver(seat, false);
@@ -551,7 +558,6 @@ export function createMatchHost(options = {}) {
     if (!seat) return sendError(player.id, phase === 'finished' ? 'race_over' : 'room_full');
     player.seat = seat.id;
     seat.connected = true;
-    seat.away = false;
     if (!seat.human) {
       // The AI keeps driving until this player's first input arrives.
       seat.pending = phase !== 'finished';
@@ -694,10 +700,9 @@ export function createMatchHost(options = {}) {
       const seat = seats[i];
       if (seat.pending && seat.connected && seat.queue.lastSeenTick >= 0) setSeatDriver(seat, true);
       else if (seat.human && ++seat.quietTicks > cfg.awayTicks) {
-        setSeatDriver(seat, false);
+        setSeatDriver(seat, false, true);
         seat.queue.reset();
-        seat.pending = seat.away = true;
-        broadcastLobby();
+        seat.pending = true;
       }
     }
     const mask = humanMask();

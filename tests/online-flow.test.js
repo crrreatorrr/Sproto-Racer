@@ -1250,7 +1250,8 @@ describe('the race', () => {
   });
 
   it('goes back to its seat when the answer to the re-join was too slow', async () => {
-    const t = await start(await inQuickRoom({}, { raceTimeLimitSeconds: 30 }));
+    const memory = { place: null, read: () => memory.place, write(value) { memory.place = value; }, clear() { memory.place = null; } };
+    const t = await start(await inQuickRoom({ memory }, { raceTimeLimitSeconds: 30 }));
     await t.play(1);
     t.line.drop();
     await t.play(0.5);
@@ -1258,6 +1259,7 @@ describe('the race', () => {
     t.line.back({ slow: true });
     await settle();
     assert.deepEqual([t.view.screen, t.view.message.code, t.view.message.action], ['error', 'rt_timeout', 'retry'], 'slow again: not a word about the race being over');
+    assert.deepEqual(memory.place, { matchId: t.room.matchId, code: null, kind: 'quick', inRace: true }, 'a reload would find the race too');
     t.hub.refuse.clear();
     t.flow.retry();
     await t.on('race');
@@ -1393,7 +1395,7 @@ describe('racing the same group again', () => {
   });
 
   it('says why there is no next race, and leaves the other ways on', async () => {
-    for (const [reason, text] of [['timeout', /closed/], ['online_off', /switched off/], ['maintenance', /few minutes/], ['room_failed', /could not open a room/]]) {
+    for (const [reason, text] of [['timeout', /closed/], ['online_off', /switched off/]]) {
       const t = await atOffer();
       t.flow.raceAgain();
       await soon(t);
@@ -1407,6 +1409,44 @@ describe('racing the same group again', () => {
       t.flow.again();
       assert.equal(t.view.screen, 'create');
     }
+  });
+
+  it('keeps the button when only this request failed, for as long as the room offers it', async () => {
+    for (const [reason, text] of [['maintenance', /few minutes/], ['room_failed', /could not open a room/]]) {
+      const t = await atOffer();
+      t.flow.raceAgain();
+      await soon(t);
+      say(t, { phase: 'closed', waitS: 0, reason });
+      await soon(t);
+      assert.equal(t.view.rematch.state, 'open', reason);
+      assert.match(t.view.rematch.text, text);
+      t.flow.raceAgain();
+      await soon(t);
+      assert.deepEqual([t.view.rematch.state, t.room.asks], ['asked', 2]);
+      const { old, next } = nextRoom(t);
+      say(t, { phase: 'started', waitS: 0, matchId: next.matchId, name: 'Nova' }, old);
+      await t.on('lobby');
+      assert.equal(t.match.matchId, next.matchId);
+
+      const closing = await atOffer();
+      say(closing, { phase: 'closed', waitS: 0, reason });
+      await soon(closing);
+      closing.room.end();
+      await soon(closing);
+      assert.equal(closing.view.rematch.state, 'closed', 'until the room is gone');
+    }
+  });
+
+  it('keeps the next room through a reload while the way into it fails', async () => {
+    const memory = { place: null, read: () => memory.place, write(value) { memory.place = value; }, clear() { memory.place = null; } };
+    const t = await atOffer(inRoom, { memory });
+    const { old, next } = nextRoom(t);
+    say(t, { phase: 'started', waitS: 0, matchId: next.matchId, name: 'Rook' }, old);
+    await soon(t);
+    t.hub.refuse.set('join', 'rt_timeout');
+    t.flow.raceAgain();
+    await t.on('error');
+    assert.deepEqual(memory.place, { matchId: next.matchId, code: 'ABC234', kind: 'private', inRace: false });
   });
 
   it('stops offering when the room closes, the connection is given up or another tab takes over', async () => {
@@ -1558,12 +1598,63 @@ describe('a page that was loaded again', () => {
     assert.equal(t.match.matchId, race.matchId);
   });
 
+  it('does not go back into that race later, when something else needs another try', async () => {
+    const { t, race } = await reloaded();
+    await t.on('race');
+    t.flow.leave();
+    await t.on('menu');
+    const joins = race.host.playerCount;
+    t.hub.refuse.set(RPC_IDS.ROOM_CREATE, 'maintenance');
+    t.flow.create('track01');
+    await t.on('blocked');
+    t.hub.refuse.clear();
+    t.flow.retry();
+    await t.on('menu');
+    assert.equal(race.host.playerCount, joins, 'the old race is left alone');
+  });
+
+  it('asks whether online racing is on before it shows the menu', async () => {
+    const { t } = await reloaded((page_) => { page_.hub.status.enabled = false; });
+    await t.on('race');
+    t.flow.leave();
+    await t.on('blocked');
+    assert.equal(t.view.message.code, 'online_off');
+    assert.ok(!t.screens.includes('menu'), t.screens.join());
+  });
+
+  it('still has the race when the way back fails after a lost connection', async () => {
+    const memory = tabMemory();
+    const t = await start(await inRoom({ memory }, { raceTimeLimitSeconds: 60 }));
+    const place = { matchId: t.room.matchId, code: 'ABC234', kind: 'private', inRace: true };
+    t.line.drop();
+    t.line.giveUp();
+    assert.equal(t.view.message.code, 'connection_lost');
+    t.hub.refuse.set('join', 'rt_timeout');
+    for (let i = 0; i < 2; i++) {
+      t.flow.retry();
+      await t.until('the refusal', () => t.view.message?.code === 'rt_timeout' || t.view.screen === 'error');
+      await t.play(0.2);
+      assert.deepEqual(memory.place, place, 'for a reload');
+    }
+    t.hub.refuse.clear();
+    t.flow.retry();
+    await t.on('race');
+    assert.equal(t.match.matchId, place.matchId);
+  });
+
+  it('forgets the race when the player goes somewhere else', async () => {
+    const memory = tabMemory();
+    const t = await start(await inRoom({ memory }));
+    t.flow.forget();
+    assert.equal(memory.place, null);
+  });
+
   it('says so when the race is over', async () => {
     const { t, memory } = await reloaded((_, race) => { race.gone = true; });
     await t.on('error');
     assert.deepEqual([t.view.message.code, memory.place], ['race_gone', null]);
     t.flow.back();
-    assert.equal(t.view.screen, 'menu');
+    await t.on('menu');
   });
 
   it('does nothing without a race to go back to, or with the menu open', async () => {

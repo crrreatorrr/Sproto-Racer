@@ -493,7 +493,10 @@ function settingsPanel(){
   };
   $('graphics-choice').onchange=event=>{setGraphics(event.target.value);paintQuality();};
   if($('graphics-reload'))$('graphics-reload').onclick=()=>{
-    const url=new URL(location.href);url.searchParams.delete('quality');location.replace(url);
+    const url=new URL(location.href);url.searchParams.delete('quality');
+    // The hub opens games at `#g=low`, which stays in the address. Replacing an address that ends in
+    // a fragment with itself only jumps within the page, so an unchanged one needs a real reload.
+    if(url.href===location.href)location.reload();else location.replace(url);
   };
   $('audio').onclick=soundToggle;updateSound();bindVolumeRows($('overlay'),audio);
   $('motion-setting').onclick=()=>{input.settings.reduceSpeedLines=!input.settings.reduceSpeedLines;input.save();paintMotion();};

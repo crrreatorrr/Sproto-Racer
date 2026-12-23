@@ -124,6 +124,40 @@ describe('the page (src/main.js)', () => {
     expect(overlay()).toBe('');
   });
 
+  it('"Reload to apply" loads the page again, also at an address that ends in #g=low', () => {
+    const address = location.href;
+    const loaded = [];
+    // As a browser does it: an address that is the same up to its fragment loads nothing.
+    const page = (url) => String(url).split('#')[0];
+    const replace = vi.spyOn(location, 'replace').mockImplementation((url) => {
+      if (page(url) !== page(location.href) || !String(url).includes('#')) loaded.push(String(url));
+    });
+    const reload = vi.spyOn(location, 'reload').mockImplementation(() => { loaded.push(location.href); });
+    $('graphics').click();
+    const choice = $('graphics-choice');
+    const before = choice.value;
+    const choose = (id) => { choice.value = id; choice.dispatchEvent(new Event('change')); };
+    choose('high');
+    expect($('graphics-reload').hidden).toBe(false);
+    for (const [from, to] of [
+      ['/?mute=1#g=low', '/?mute=1#g=low'],
+      ['/?mute=1&quality=low#g=low', '/?mute=1#g=low'],
+      ['/?mute=1&quality=low', '/?mute=1'],
+      ['/?mute=1', '/?mute=1'],
+    ]) {
+      history.replaceState(null, '', from);
+      loaded.length = 0;
+      $('graphics-reload').click();
+      expect(loaded, from).toEqual([new URL(to, address).href]);
+    }
+    history.replaceState(null, '', address);
+    choose(before);
+    replace.mockRestore();
+    reload.mockRestore();
+    $('graphics-done').click();
+    expect(overlay()).toBe('');
+  });
+
   it('walks the paddock into a Quick Race and the race runs on the frame loop', async () => {
     $('setup-race').click();
     dismissStory();

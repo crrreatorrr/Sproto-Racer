@@ -1,6 +1,8 @@
 // Graphics quality tiers and automatic resolution scaling.
 // No DOM and no Three.js in here: storage and the page's query string are passed in,
 // and the scaler only ever sees frame durations. That keeps all of it unit-testable.
+// The one thing read from the page is what kind of device it runs on (readDevice), and
+// that can be passed in too.
 
 export const QUALITY_KEY = 'sproto.quality';
 export const DEFAULT_TIER = 'auto';
@@ -42,6 +44,82 @@ export const TIERS = {
   },
 };
 
+/**
+ * What Auto starts from on a phone or tablet, in place of TIERS.auto. The scaler then lowers the
+ * resolution from there if frames run slow, as it does on a computer.
+ *
+ * maxPixelRatio  phone screens have a ratio of 2 to 3.5. Drawing at all of it costs 4 to 12 times
+ *                the pixels of ratio 1, on the device with the least graphics power and a battery.
+ * pixelBudget    0.9 million pixels is about 844 x 390 at ratio 1.65, so on phones the ratio above is
+ *                the limit; it only bites on tablets, which get twice as much.
+ * minPixelRatio  a little lower than on a computer (0.75): the pixels of a phone are smaller.
+ * antialias      phone graphics chips smooth edges in small on-chip tiles, which is cheap at these
+ *                sizes. A device that says it is weak goes without.
+ * shadows, maxTextureSize  as on Low: a second drawing of the scene, and graphics memory.
+ *
+ * All of these numbers are judgement. None has been measured on a real phone yet.
+ */
+export const TOUCH_AUTO = {
+  phone: {
+    ...TIERS.auto, label: 'Auto (phone)', maxPixelRatio: 1.5, pixelBudget: 900_000, minPixelRatio: 0.6, shadows: false, maxTextureSize: 1024,
+    blurb: 'Chosen for a phone: a lighter picture without cast shadows. Lowers the resolution by itself if the frame rate drops.',
+  },
+  tablet: {
+    ...TIERS.auto, label: 'Auto (tablet)', maxPixelRatio: 1.5, pixelBudget: 1_800_000, minPixelRatio: 0.6, shadows: false, maxTextureSize: 1024,
+    blurb: 'Chosen for a tablet: a lighter picture without cast shadows. Lowers the resolution by itself if the frame rate drops.',
+  },
+};
+const WEAK_LIMITS = { maxPixelRatio: 1, minPixelRatio: 0.55, antialias: false };
+const WEAK_AUTO = {
+  phone: { ...TOUCH_AUTO.phone, ...WEAK_LIMITS },
+  tablet: { ...TOUCH_AUTO.tablet, ...WEAK_LIMITS },
+};
+/** The short side of the screen, in CSS pixels, from which a touch device counts as a tablet. */
+const TABLET_SHORT_SIDE = 600;
+
+/**
+ * What the browser says about the device, without its name (the user-agent string can lie).
+ * Any answer can be missing: Safari has no deviceMemory. `null` when there is no page at all.
+ */
+export function readDevice(win = globalThis.window) {
+  if (!win) return null;
+  const has = (query) => {
+    try { return !!win.matchMedia?.(query)?.matches; } catch { return false; }
+  };
+  const side = Math.min(win.screen?.width || 0, win.screen?.height || 0);
+  return {
+    coarse: has('(any-pointer: coarse)'),
+    fine: has('(any-pointer: fine)'),
+    // The pointer used first: a finger on a phone or tablet, the trackpad on a touchscreen laptop.
+    coarseFirst: has('(pointer: coarse)'),
+    shortSide: side > 0 ? side : undefined,
+    memory: win.navigator?.deviceMemory,
+    cores: win.navigator?.hardwareConcurrency,
+  };
+}
+
+/**
+ * 'phone', 'tablet' or 'computer'. A finger is the only pointer on the first two. A small screen
+ * used by finger is a phone even when it reports a fine pointer: some phones do, for their pen.
+ */
+export function deviceKind(device) {
+  if (!device) return 'computer';
+  const small = !(device.shortSide >= TABLET_SHORT_SIDE);
+  if (device.coarse && !device.fine) return small ? 'phone' : 'tablet';
+  return device.coarseFirst && device.shortSide && small ? 'phone' : 'computer';
+}
+
+/** True when the device reports little memory or few processor cores. Unknown counts as neither. */
+export function isWeak({ memory, cores } = {}) {
+  return memory <= 2 || cores <= 2 || (memory <= 4 && cores <= 4);
+}
+
+/** The Auto tier for a device: the desktop one, unless it is a phone or tablet. */
+export function autoTier(device) {
+  const kind = deviceKind(device);
+  return kind === 'computer' ? TIERS.auto : (isWeak(device) ? WEAK_AUTO : TOUCH_AUTO)[kind];
+}
+
 export function normalizeTier(value) {
   const id = typeof value === 'string' ? value.trim().toLowerCase() : '';
   return Object.hasOwn(TIERS, id) ? id : null;
@@ -76,14 +154,15 @@ export function saveTier(storage, id) {
   }
 }
 
-/** The URL override wins, then the saved choice, then Auto. */
-export function loadTier(storage, search) {
-  return TIERS[tierFromSearch(search) ?? savedTier(storage) ?? DEFAULT_TIER];
+/** The URL override wins, then the saved choice, then Auto. Auto follows the device. */
+export function loadTier(storage, search, device = readDevice()) {
+  return tierFor(tierFromSearch(search) ?? savedTier(storage), device);
 }
 
 /** A tier by id; anything unknown gives Auto. */
-export function tierFor(id) {
-  return TIERS[normalizeTier(id) ?? DEFAULT_TIER];
+export function tierFor(id, device = readDevice()) {
+  const tier = normalizeTier(id) ?? DEFAULT_TIER;
+  return tier === 'auto' ? autoTier(device) : TIERS[tier];
 }
 
 /**

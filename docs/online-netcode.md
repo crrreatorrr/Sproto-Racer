@@ -24,9 +24,31 @@ The server is the referee: its simulation is the result. Twice a second it sends
 | `src/race-runner.js`, `src/net/online-runner.js` | One interface for the game loop, with an offline and an online implementation. |
 | `src/race-results.js` | The final results in one shape for both. |
 | `src/race-cues.js` | Plays what a runner reports as sounds and effects, for the seat the player holds, and takes a cue back when a correction undoes it. |
+| `src/net/hub-lobby.js`, `src/net/transport.js` | Asks the hub whether online racing is on, finds a race, makes and joins private rooms, and hands the match to the client. |
+| `src/online/` | What the player sees: `flow.js` decides which screen comes next, `messages.js` holds the words for every refusal, `screens.js` draws them, `live-match.js` is one hub race. See "The online screens". |
+| `scripts/stand-in-hub.mjs` | A stand-in for the hub server on one machine, for trying all of it in real browsers. |
 | `src/online-switch.js`, `src/online-dev.js` | The development switch and the online test race: a whole match inside the page, played through the real client (see "In the game"). |
 
-The game loop in `src/main.js` drives every race, single player included, through the RaceRunner interface. An online race can be played in the development server against a match that runs in the page. There is no Nakama match handler yet, so there is no real online race and no menu entry for one.
+The game loop in `src/main.js` drives every race, single player included, through the RaceRunner interface. Players reach online races through **Race online** on the main menu. The server side is the hub's `racer_match.ts`, which is merged and stays off behind the hub's `racer_online` switch: until that is on for an account, the menu entry says online racing is switched off. The development server can also play an online race against a match that runs in the page.
+
+## The online screens
+
+Every room goes through the hub, so a player has to come from the hub, as a guest or with an account. Without a hub session the page sends nothing and says so.
+
+1. **Race online** connects and asks the hub `racer.version`. The page goes on only if `enabled` is true for this account and both versions match this build. It asks again before a search, a new room or a code when the answer is more than a minute old. This check matters for codes: the hub's `racer.room_join` does not look at the switch itself.
+2. **Find a race** joins an open quick race or waits in the queue. **Create a private room** makes a room on a chosen circuit and shows its code. **Join with a code** takes one.
+3. **The room** lists up to six players with Ready or Not ready. The circuit loads while they wait, and Ready unlocks when it is there. A private race starts when everyone is ready; a quick race also starts by itself 45 seconds after its first player.
+4. **The race** says when somebody drops out (the computer drives their kart) and when they are back. If this player's own connection drops, the page tries to get back for 25 seconds; the hub closes an empty race after 30.
+5. **The result**, then another search or a new room. The hub has no rematch: to race the same people again somebody makes a new room and shares its code.
+
+To try it on one machine, in three terminals or tabs:
+
+```
+node scripts/stand-in-hub.mjs --port 7451 --laps 1
+VITE_NAKAMA_URL=http://127.0.0.1:7451 npm run dev:muted -- --port 5199
+```
+
+Then open `http://127.0.0.1:5199/#t=nova` in one browser window and `#t=rook` in another: the name after `t=` signs in as that player. The stand-in runs the real match host under the hub's room rules, over the same messages the hub SDK sends to Nakama. It has addresses that turn the switch off, cut a player's connection or keep it cut; they are listed at the top of the file. It is not Nakama: accounts, Relics, rate limits and the real queue's timing are not in it.
 
 ## Message flow
 
@@ -289,7 +311,7 @@ A kart's pictures are sent to the graphics card the first time it is drawn. `mai
 
 ## What the hub server needs
 
-The match host is part of `build/racer-sim.js`, so the server side of an online race is this repo's code end to end. What `metaverse-hub` adds is a Nakama match handler that passes calls through. That handler is written and has run on a real Nakama: `server/modules/src/games/racer_match.ts`, in [crrreatorrr/metaverse-hub#209](https://github.com/crrreatorrr/metaverse-hub/pull/209) (open, not merged, as of 27 November 2026). Its own description is `docs/games/sproto-racer-online.md` there. The outline below is what the host's interface requires; "On a real Nakama" after it says what the handler does differently and what was measured.
+The match host is part of `build/racer-sim.js`, so the server side of an online race is this repo's code end to end. What `metaverse-hub` adds is a Nakama match handler that passes calls through. That handler has run on a real Nakama and is on the hub's `main`: `server/modules/src/games/racer_match.ts`, from [crrreatorrr/metaverse-hub#209](https://github.com/crrreatorrr/metaverse-hub/pull/209). Its own description is `docs/games/sproto-racer-online.md` there. The outline below is what the host's interface requires; "On a real Nakama" after it says what the handler does differently and what was measured.
 
 **In the bundle** (all on the `RacerSim` global, created lazily so nothing is frozen at start-up):
 
@@ -312,7 +334,7 @@ Things the handler must respect:
 - **One `host.tick()` per loop, no catch-up.** The clients pace themselves from the tick numbers the host sends. If the server falls behind, the race slows for everyone rather than skipping.
 - **`host.receive` never throws**, and drops and counts malformed input (`host.stats`). The handler does not need to validate payloads, only pass them on.
 - **Message size.** The largest message is a keyframe chunk: 4,096 bytes, 5.6 KB on the socket after base64 and the envelope, under the 8,192-byte limit. Nothing needs raising.
-- **Car and driver ownership.** By default the host accepts any car and driver in the roster. To enforce unlocks, pass `validateHello(playerId, { car, driver })` returning `{ ok: true, value: { car, driver } }` or `{ ok: false, error }`.
+- **Car and driver ownership.** By default the host checks the choice as if the player owned no Relics: anything that needs no Relic is accepted, anything that does is refused with `locked_car` or `locked_driver`. To let owners race what they own, pass `validateHello(playerId, { car, driver })`, look the account's Relics up there, and return `{ ok: true, value: { car, driver } }` or `{ ok: false, error }`. The hub's handler does not pass one yet (checked 23 December 2026). It makes no difference while `RELIC_UNLOCKS` in `src/hub/unlocks.js` has no filled row; the first filled row would lock its owners out of online races.
 - **Versions.** A client whose `simVersion` differs from the bundle's is refused at hello with `sim_version_mismatch`. The game client and the server bundle therefore have to be deployed together; the bundle's version changes whenever anything under `src/sim` or the match host changes.
 
 ### On a real Nakama
@@ -355,7 +377,7 @@ The budget is 16.7 ms a tick. The 12-kart match has single ticks over it (the wo
 
 ## Not covered yet
 
-- No menu entry a player can reach, so no real online race yet. The match host is in `build/racer-sim.js`; the hub's handler that calls it is written and tested on a real Nakama (previous section) but not merged, and it stays off behind the hub's `racer_online` flag. The lobby in the game is the test one: it shows who is in and a READY button, nothing more (no room codes, no matchmaking through `src/net/hub-lobby.js`, no car change in the lobby, no rematch vote).
+- No race on the production hub: the `racer_online` switch is off there. The screens were tried in two browsers against `scripts/stand-in-hub.mjs`, not against Nakama. There is no car change inside a room and no rematch with the same group.
 - Not measured on a real network or on the production server: the one real-Nakama race ran with server and clients on one machine. Bandwidth figures count the JSON envelope, base64 and the WebSocket frame header; they do not count TCP/IP headers or TLS framing.
 - Cues the game works out from what is on screen rather than from events (the crash sound, the place change pop-up, the Sky Lane sounds) follow the predicted race. They cannot fire twice for one change, but a change that a correction undoes and then makes again is announced again.
 - One or two frames of 57 to 89 ms in a 12-kart race, from `main`'s new scenery and shadows (see "Frame cost in the real game"), and one shader compiled mid-race in some online races.
@@ -364,7 +386,7 @@ The budget is 16.7 ms a tick. The 12-kart match has single ticks over it (the wo
 - A player whose connection stays up but who stops sending input is not replaced by the AI; their kart coasts. Only a leave hands the seat over.
 - A late joiner drives the car the AI seat already had.
 - The host does not verify inputs for plausibility beyond range and rate, and does not write a replay log (`createLogRecorder` could be fed from the host's `onTick`).
-- Reconnection is only as good as the transport's `onRejoin`; nothing here retries a dead socket.
+- Reconnection is the hub SDK's: the page gives it 25 seconds, then says the connection was lost. A page that is reloaded during a race can come back to a private room with its code, but not to a quick race.
 
 ## Defects found in existing code
 

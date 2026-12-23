@@ -25,12 +25,14 @@ import {createRaceFX} from './race-fx.js';
 import {createSession,DEFAULT_TEST,SPLIT_SHOWN,splitText,timeText} from './session.js';
 import {createCuePlayer,cueEvent} from './race-cues.js';
 import {onlineSwitch} from './online-switch.js';
+import {createOnlineFlow} from './online/flow.js';
+import {bindOnlineScreen,onlineScreenHtml,patchOnlineScreen} from './online/screens.js';
 import {createPerfMonitor} from './perf.js';
 import {TIERS,TIER_IDS,basePixelRatio,createResolutionScaler,loadTier,minScaleFor,saveTier,tierFor} from './quality.js';
 import {saveMuted,startMuted} from './sound-pref.js';
 import {lerpAngle} from './sim/math.js';
 import {laneCeiling,lapOf,nextCell} from './sim/sky.js';
-import {createTrackSample} from './sim/track-core.js';
+import {CIRCUITS,createTrackSample} from './sim/track-core.js';
 import {createSimWorld} from './sim/world.js';
 import {bootHub} from './hub/boot.js';
 import {chipFrom,paintAccount} from './hub/account.js';
@@ -131,7 +133,8 @@ let session=createSession(track,play,cueTones,undefined,itemFx.cue,audioEvents),
 // player's runner, or an online one. `player` is the kart this player drives and `view`
 // its lap, sector and place; neither is tied to seat 0.
 let runner=session.runner,player=null,view=null;
-// The online test race behind the ?online= development switch, or null (src/online-dev.js).
+// The online race on this page, or null: a hub room (`live`, src/online/), or the test race behind
+// the ?online= development switch (src/online-dev.js).
 let online=null;
 const onlineDev=import.meta.env.DEV?onlineSwitch(location.search,true):null;
 // Item meshes are kept through a correction. Only a measurement run turns that off.
@@ -248,7 +251,7 @@ function backFromPanel(){
   else closePanel();
 }
 function availableControls(root){
-  return [...root.querySelectorAll('button:not(:disabled),select:not(:disabled),input[type=range]:not(:disabled)')].filter(el=>el.getClientRects().length);
+  return [...root.querySelectorAll('button:not(:disabled),select:not(:disabled),input[type=range]:not(:disabled),input[type=text]:not(:disabled)')].filter(el=>el.getClientRects().length);
 }
 // Forget fingers on the HUD when the page takes the race away from them.
 function releaseHudTouches(){itemTouch.cancel();pauseTouch.cancel();}
@@ -260,7 +263,7 @@ function showPanel(name,html,back=null){
   panelBack=back;
   $('lobby').inert=true;$('game').inert=true;
   overlay.dataset.panel=name;
-  overlay.classList.toggle('timing', ['pause','settings','driving','race-exit','restart','hub-exit'].includes(name));
+  overlay.classList.toggle('timing', ['pause','settings','driving','race-exit','restart','hub-exit','online'].includes(name));
   const id=screen==='game'?track.id:'track07';
   overlay.style.setProperty('--course-photo','url('+courseImage(id==='track07'?'breakwater-bend':id)+')');
   const pad=input.rawPad();
@@ -280,10 +283,13 @@ function closePanel(){
 }
 function home(){
   leaveOnline();
+  showPaddock();
+  presentPaddock();
+}
+function showPaddock(){
   audio.menu();garage.close();closePanel();screen='lobby';fx.pause();$('lobby').hidden=false;$('game').hidden=true;
   setLobbyView('main');$('hero-canvas').append(renderer.domElement);w=0;h=0;
   selectMode(selected);
-  presentPaddock();
 }
 
 function feedbackSnapshot(){
@@ -379,16 +385,19 @@ function raceReady(title){
   warmRaceShaders(renderer,world,camera,{built:[track,ghostModel,...karts],rivals:karts.filter((_,i)=>i!==seat),play,itemFx});
   audio.race({runner,track,models,camera,mode:state.mode,online:!!online});
 }
-function loadSelectedCourse(){
-  if(chosenCourse.id===track.id){ensureTrackVisuals();return;}
-  const next=createTrack(world,chosenCourse);
+function loadSelectedCourse(){loadCourse(chosenCourse);}
+// Single player loads the circuit picked in the road book. An online room has its own, which leaves
+// the player's pick alone.
+function loadCourse(course){
+  if(course.id===track.id){ensureTrackVisuals();return;}
+  const next=createTrack(world,course);
   next.setVisualsPerFrame(true);
   track.dispose();track=next;
   sceneLight.prepareTrack(next.trackGroup);
-  setCircuitAtmosphere(chosenCourse);
+  setCircuitAtmosphere(course);
   play.setTrack(track);fx.setTrack(track);itemFx.setTrack(track);
   session=createSession(track,play,cueTones,undefined,itemFx.cue,audioEvents);state=session.state;
-  runner=session.runner;player=null;view=null;
+  runner=online?online.runner:session.runner;player=null;view=null;
   followKart=createChaseCamera(camera,track);
   rebuildMap();config={...DEFAULT_TEST};
 }
@@ -405,6 +414,7 @@ $('setup-race').onclick=()=>{setLobbyView('circuits');presentPaddock();};
 $('choose-mode').onclick=()=>setLobbyView('modes');
 $('circuits-back').onclick=$('modes-back').onclick=backInLobby;
 $('open-garage').onclick=()=>garage.open({inspect:true});
+$('race-online').onclick=()=>onlineFlow.open();
 setLobbyView('main');
 let hubLeaving=false,hubLeaveTimer=0,hubSessionLeft=false;
 function returnToHub(){
@@ -430,6 +440,7 @@ const HUB_LEAVE_MS=5000;
 function stillHere(){
   if(!hubLeaving)return;
   hubLeaving=false;clearTimeout(hubLeaveTimer);
+  if(online?.live)home();
   if(hubSessionLeft)hub.link.noteSessionError({code:'session_closed'});
 }
 window.addEventListener('pageshow',stillHere);
@@ -648,9 +659,65 @@ function paintRadio(spoken){
 const lapsText=laps=>laps===1?'1 lap':laps+' laps';
 const onlineNote=()=>`Test build: the race server and the other players run inside this page, each on a simulated connection of ${onlineDev.latencyMs} ms each way.`;
 function leaveOnline(){
+  onlineFlow.close();
   if(!online)return;
-  online.dispose();online=null;
+  online.dispose();onlineOver();
+}
+function onlineOver(){
+  online=null;
   runner=session.runner;state=session.state;player=runner.localActor;view=player?runner.hud():null;
+}
+// ---- Online races through the hub: src/online/flow.js decides, src/online/screens.js draws ----
+let onlineShown=null;
+const onlineFlow=createOnlineFlow({
+  hub,racer:()=>garage.selection(),
+  courses:CIRCUITS.map(({id,name})=>({id,name})),courseId:()=>chosenCourse.id,
+  loadCourse:loadRoomCourse,
+  // The race can be set up before the lobby has loaded its circuit.
+  createWorld(config){loadRoomCourse(config.courseId);return createSimWorld({...config,track,play});},
+  onMatch(match){
+    if(match){online=match;runner=match.runner;}
+    else if(online?.live)onlineOver();
+  },
+  onView:paintOnline,
+});
+const onlineActions={
+  ...Object.fromEntries(['find','showCreate','create','showCode','join','cancel','leave','back','retry','again']
+    .map(name=>[name,(...args)=>onlineFlow[name](...args)])),
+  // The race starts from a message, not a press, so sound is unlocked by the press before it.
+  ready(on){audio.unlock();onlineFlow.ready(on);},
+  changeRacer(){closePanel();garage.open({inspect:true,onClose:()=>onlineFlow.open()});},
+  openHub:()=>returnToHub(),reload:()=>location.reload(),
+  close(){if(screen==='game')home();else onlineFlow.close();},
+};
+function loadRoomCourse(id){
+  const course=CIRCUITS.find(circuit=>circuit.id===id);
+  if(!course)throw new Error('unknown circuit '+id);
+  loadCourse(course);
+}
+const onlineHeading=title=>`<h2 id="panel-title">${title}<i aria-hidden="true">///</i></h2>`;
+function paintOnline(shown){
+  const before=onlineShown;onlineShown=shown;
+  const note=shown?.screen==='race'?shown.note:'';
+  setText('online-note',note);setHidden($('online-note'),!note);
+  if(!shown){if(modal==='online')closePanel();return;}
+  if(shown.screen==='race'){
+    if(before?.screen==='race')return;
+    // The server has set the race: draw it now. Its countdown starts a moment later.
+    showRaceScreen();raceReady('Online race');
+    return;
+  }
+  // Changing the driver and car: the menu comes back when the garage closes.
+  if(garage.active)return;
+  const finished=shown.screen==='results',name=finished?'finish':'online',root=$('overlay').firstElementChild;
+  if(modal===name&&before?.screen===shown.screen&&patchOnlineScreen(root,shown))return;
+  if(finished){
+    if(player)hud();
+    audio.result({place:shown.results.place,racers:shown.results.racers,mode:'race',record:false});
+    resultsGuard.open(performance.now());
+  }else if(screen==='game')showPaddock();
+  showPanel(name,onlineScreenHtml(shown,{heading:onlineHeading}),finished?home:()=>onlineFlow.back());
+  bindOnlineScreen(root,shown,onlineActions);
 }
 async function openOnline(){
   if(!loadOnlineDev)return;
@@ -840,7 +907,7 @@ function menuPad(){
     const action=modalPadAction({modal,edges:edge,index,count:list.length,tagName:current?.tagName});
     if(['close','home','back-to-pause'].includes(action.type))backFromPanel();
     else if(action.type==='focus')list[action.index]?.focus();
-    else if(action.type==='select'){
+    else if(action.type==='select'&&current.type!=='text'){
       if(current.tagName==='INPUT'){
         if(action.direction>0)current.stepUp();else current.stepDown();
         current.dispatchEvent(new Event('input',{bubbles:true}));current.dispatchEvent(new Event('change',{bubbles:true}));
@@ -888,7 +955,7 @@ window.addEventListener('keydown',e=>{
       const first=buttons[0],last=buttons.at(-1);
       if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}
       else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}
-    }else if(arrows.includes(e.key)&&document.activeElement?.tagName!=='SELECT'&&!(document.activeElement?.type==='range'&&(e.key==='ArrowLeft'||e.key==='ArrowRight'))){
+    }else if(arrows.includes(e.key)&&document.activeElement?.tagName!=='SELECT'&&!(/^(range|text)$/.test(document.activeElement?.type)&&(e.key==='ArrowLeft'||e.key==='ArrowRight'))){
       e.preventDefault();moveFocus(buttons,arrows.indexOf(e.key)<2?-1:1);
     }
     return;
@@ -1218,7 +1285,8 @@ function raceFrame(now,dt,rawDt,c){
  perf.recordFrame(rawDt*1000,renderer,now);
  scaler.sample(debugFrameMs||rawDt*1000);
  noteCrumbs();
- if(online){if(online.finished()){hud();onlineResults();}}
+ if(online?.live)onlineFlow.frame(dt);
+ else if(online){if(online.finished()){hud();onlineResults();}}
  else if(state.done){hud();finish();}
 }
 function frameStep(now){
@@ -1258,7 +1326,8 @@ function frameStep(now){
      : [['WASD','Drive'],['Q','Drift'],['E','Boost'],['SPACE','Item']];
    const key=hints.map(([k,v])=>k+v).join('|');
    if($('driving-keys').dataset.key!==key){$('driving-keys').dataset.key=key;$('driving-keys').innerHTML=hints.map(([k,v])=>'<kbd>'+k+'</kbd> '+v).join(' ');}
-   if(online)onlineLobbyFrame(dt);
+   if(online?.live)onlineFlow.frame(dt);
+   else if(online)onlineLobbyFrame(dt);
  }else if(modal){
    menuPad();
    if(racingOn)raceFrame(now,dt,rawDt,null);

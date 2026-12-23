@@ -2,6 +2,7 @@
 // plus a deterministic manual-clock LoopbackTransport for latency/jitter/loss tests.
 
 import { realtimeFromSdk } from '@metaverse/hub-sdk/realtime';
+import { nakamaUrl } from '../hub/link.js';
 import { createRng } from '../sim/rng.js';
 
 const textEncoder = new TextEncoder();
@@ -11,6 +12,8 @@ const textDecoder = new TextDecoder();
  * Safely creates a `HubRealtime` client from Sproto Racer's `bootHub()` handle.
  * Awaits `hub.ready` and returns `null` when running standalone or before the Hub
  * registers `'sproto-racer'` (`hub.link.api === null`), avoiding `realtimeFromSdk(null)` throws.
+ * The socket goes to the server that signed this page in (`nakamaUrl`; '' is the page's own origin).
+ * `options` are the SDK's `RealtimeOptions`, for example `reconnect`, and win over that.
  */
 export async function realtimeForHub(hub, options = {}) {
   if (!hub) return null;
@@ -25,7 +28,7 @@ export async function realtimeForHub(hub, options = {}) {
   if (!sdk || typeof sdk.getSession !== 'function' || !sdk.getSession()) {
     return null;
   }
-  return realtimeFromSdk(sdk, options);
+  return realtimeFromSdk(sdk, { ...options, serverUrl: options.serverUrl ?? nakamaUrl() });
 }
 
 /**
@@ -37,8 +40,11 @@ export function createHubMatchTransport(matchHandle) {
     get label() { return matchHandle.label; },
     get self() { return matchHandle.self; },
     get presences() { return matchHandle.presences; },
+    /** 'open', 'reconnecting' or 'closed'; undefined for a handle that does not say. */
+    get state() { return matchHandle.state; },
+    /** False when the SDK dropped the message (the socket is down or the match is closed). */
     send(opCode, data, opts) {
-      matchHandle.send(opCode, data, opts);
+      return matchHandle.send(opCode, data, opts);
     },
     onMessage(cb) {
       return matchHandle.onMessage(cb);

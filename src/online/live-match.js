@@ -2,7 +2,7 @@
 // what the screens need to know about the people in it. No timers and no DOM.
 
 import { createOnlineRaceRunner } from '../net/online-runner.js';
-import { decodeJson, NET_OP } from '../net/wire.js';
+import { decodeJson, encodeJson, NET_OP } from '../net/wire.js';
 
 const samePerson = (a, b) => a.name === b.name && a.car === b.car && a.driver === b.driver;
 const sameRow = (a, b) => samePerson(a, b) && !!a.ready === !!b.ready;
@@ -68,6 +68,8 @@ export function createRoster({ askAgain = () => {} } = {}) {
       // Back after a drop, the list is the only word on who dropped while this player was away.
       else if (row.name !== 'CPU') people.add(i);
       const before = inRace ? rows[i] : null;
+      // This page said nothing for a while (a locked phone, a hidden tab) and drives again.
+      if (i === me && !quiet && before?.connected === false && row.connected) news.push({ type: 'driving', name: row.name });
       if (quiet || !before || i === me || !people.has(i) || !!before.connected === !!row.connected) continue;
       news.push({ type: row.connected ? 'back' : 'dropped', name: row.name });
     }
@@ -129,13 +131,15 @@ export function createRoster({ askAgain = () => {} } = {}) {
 /**
  * `transport` is a joined match (`createHubMatchTransport`). `hello` is { car, driver }: the server
  * puts the account's own name in. `createWorld` and `now` go to the runner. `onClose(reason)` is
- * called once if the match closes for any reason but `dispose()`.
+ * called once if the match closes for any reason but `dispose()`, `onRematch()` when there is news
+ * about racing this group again.
  */
-export function createLiveMatch({ transport, hello, createWorld, now, onClose }) {
+export function createLiveMatch({ transport, hello, createWorld, now, onClose, onRematch }) {
   let failure = null;
   let closed = null;
   let disposed = false;
   let heard = 0;
+  let rematch = null;
   let runner = null;
 
   const roster = createRoster({ askAgain: () => runner.client.hello() });
@@ -146,6 +150,13 @@ export function createLiveMatch({ transport, hello, createWorld, now, onClose })
       send: (op, data) => transport.send(op, data),
       onMessage: (cb) => transport.onMessage((packet) => {
         heard++;
+        if (packet.opCode === NET_OP.REMATCH_STATE) {
+          const told = decodeJson(packet.data);
+          if (!told || disposed) return;
+          rematch = told;
+          onRematch?.();
+          return;
+        }
         cb(packet);
         roster.receive(packet.opCode, packet.data);
       }),
@@ -189,6 +200,10 @@ export function createLiveMatch({ transport, hello, createWorld, now, onClose })
     get failure() { return failure; },
     /** Why the match closed ('kicked', 'ended', 'rejoin_failed', ...), or null while it is open. */
     get closed() { return closed; },
+    /** The hub's last word on racing this group again: { phase, matchId?, name?, reason? }, or null. */
+    get rematch() { return rematch; },
+    /** Asks for it. The answer is the next `rematch`. */
+    askRematch() { transport.send(NET_OP.REMATCH, encodeJson({ yes: true })); },
     /** Stops listening and leaves the match. */
     dispose() {
       if (disposed) return;

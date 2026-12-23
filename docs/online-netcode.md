@@ -29,17 +29,17 @@ The server is the referee: its simulation is the result. Twice a second it sends
 | `scripts/stand-in-hub.mjs` | A stand-in for the hub server on one machine, for trying all of it in real browsers. |
 | `src/online-switch.js`, `src/online-dev.js` | The development switch and the online test race: a whole match inside the page, played through the real client (see "In the game"). |
 
-The game loop in `src/main.js` drives every race, single player included, through the RaceRunner interface. Players reach online races through **Race online** on the main menu. The server side is the hub's `racer_match.ts`, which is merged and stays off behind the hub's `racer_online` switch: until that is on for an account, the menu entry says online racing is switched off. The development server can also play an online race against a match that runs in the page.
+The game loop in `src/main.js` drives every race, single player included, through the RaceRunner interface. Players reach online races through **Race online** on the main menu. The server side is the hub's `racer_match.ts`, which is merged and stays off behind the hub's `racer_online` switch: until that is on for an account, the menu does not show the entry at all. The development server can also play an online race against a match that runs in the page.
 
 ## The online screens
 
-Every room goes through the hub, so a player has to come from the hub, as a guest or with an account. Without a hub session the page sends nothing and says so.
+Every room goes through the hub, so a player has to come from the hub, as a guest or with an account. Without a hub session the page sends nothing. With one it asks `racer.version` once, over plain HTTP (`src/online/offered.js`), and shows **Race online** on the main menu only if the hub answers `enabled: true` for this account.
 
-1. **Race online** connects and asks the hub `racer.version`. The page goes on only if `enabled` is true for this account and both versions match this build. It asks again before a search, a new room or a code when the answer is more than a minute old. This check matters for codes: the hub's `racer.room_join` does not look at the switch itself.
+1. **Race online** connects and asks the hub `racer.version`. The page goes on only if `enabled` is true for this account and both versions match this build. It asks again before a search, a new room or a code when the answer is more than a minute old. The hub looks at the switch as well, each time somebody makes a room or enters one; only a player who already has a seat gets back in while it is off.
 2. **Find a race** joins an open quick race or waits in the queue. **Create a private room** makes a room on a chosen circuit and shows its code. **Join with a code** takes one.
 3. **The room** lists up to six players with Ready or Not ready. The circuit loads while they wait, and Ready unlocks when it is there. A private race starts when everyone is ready; a quick race also starts by itself 45 seconds after its first player.
-4. **The race** says when somebody drops out (the computer drives their kart) and when they are back. If this player's own connection drops, the page tries to get back for 25 seconds; the hub closes an empty race after 30.
-5. **The result**, then another search or a new room. The hub has no rematch: to race the same people again somebody makes a new room and shares its code.
+4. **The race** says when somebody drops out (the computer drives their kart) and when they are back. If this player's own connection drops, the page tries to get back for 25 seconds; the hub closes an empty race after 30. A page that sends nothing for 3 seconds (a locked phone) loses the wheel to the computer and gets it back with its next input. A page that is loaded again during a race goes back into it by itself: the tab remembers its room for 15 minutes (`src/online/room-memory.js`).
+5. **The result**, then **Race again**, another search or a new room. The offer to race again stands for a minute. The first player who takes it makes a new match with the same circuit, code and players; the others see who asked and join with the same button. That match starts when everyone from the last race is there and ready, or 30 seconds later with those who are ready. Every race is a match of its own, so its result and its rewards are counted once.
 
 To try it on one machine, in three terminals or tabs:
 
@@ -125,6 +125,7 @@ Saved states are `captureSnapshot` checkpoints, taken every 4 new ticks and at t
 - **Rejoin.** The player says `HELLO` again and gets `WELCOME` plus a keyframe. The AI keeps driving until the player's first input arrives; on that tick the host announces `SEAT {seat, human, tick}`. Presses in that first packet for ticks the AI drove are dropped, not replayed after the takeover.
 - **A match that goes silent.** The hub gives an account's place to its newest page and tells the old page nothing, and a match can die without a word. A page in a room hears the answer to its clock pings about once a second, so after 3 s without any message it says "Waiting for the race server", and after 10 s it asks the hub something on the same connection (`src/online/flow.js`). If the hub answers and the match is still silent, the page leaves the match and says that the player may be racing in another tab. Staying would freeze it, and its next reconnect would take the place back from the other tab. If the hub does not answer either, the connection itself is dead, and the SDK reconnects.
 - **A re-join that is too slow.** The SDK reports `rejoin_failed` both for a refusal and for an answer that took over 10 s. The page asks once more by itself; only a refusal means that the race or the room is gone.
+- **A player who goes quiet.** A running page sends an input for every tick, even with nothing pressed. When a connected player's inputs stop for `awayTicks` (180, 3 s) the AI takes the seat, the roster shows the player as not connected, and the next input takes the wheel back, like a rejoin without the hello.
 - **Late join.** The same, taking a free AI seat (switchable with `allowLateJoin`). The car stays the one the seat started with.
 - **Results.** A row in `RESULT` has `human: true` and the player's name only if the player was driving when it was decided: as the kart crossed the line, or at the end for a kart that did not finish. A finish the AI drove after the player left is reported as `human: false`, named `"<player> (CPU)"`.
 
@@ -148,7 +149,7 @@ Nothing the client waits for can be lost for good. While it is waiting for a key
 - Rate limit per player: 72 input messages a second with a burst of 240 (a stalled connection delivers everything it held at once, so the burst covers four seconds of honest input), and 5 control messages a second with a burst of 10.
 - At most one keyframe a second per player and per seat, however it is asked for (a request, a repeated `HELLO`, or leaving and rejoining). One that has to wait is sent when the second is up.
 - `host.receive()` cannot throw. Every field of every client message is type-checked before use, anything malformed is dropped and counted in `host.stats`, and a catch-all guards the rest, because an uncaught error in the server's match loop would end the match for everyone. A fuzz test feeds it thousands of hostile messages.
-- `HELLO` must carry the current network and simulation versions and a valid car and driver (`validateRacerChoice`; the caller can supply the player's Relics through `validateHello`).
+- `HELLO` must carry the current network and simulation versions and a valid car and driver (`validateRacerChoice`; the Relics come from the server, see "Car and driver ownership").
 
 ## Protocol
 
@@ -171,6 +172,8 @@ Opcodes 1 to 13 are unchanged from `src/net/protocol.js`. JSON for rare messages
 | 17 | KEYFRAME | host to client | chunk `[u16 id][u8 index][u8 count][bytes]`; whole payload `[u8 reason][u32 tick][8-byte hash][u16 seatMask][8 bytes per seat][snapshot]` |
 | 18 | SEAT | host to clients | `[u8 seat][u8 kind][u32 tick]` |
 | 19 | ERROR | host to client | JSON `{error}` |
+| 20 | REMATCH | client to hub | JSON `{yes: true}`. Answered by the hub's match handler, not by the match host |
+| 21 | REMATCH_STATE | hub to clients | JSON `{phase, waitS, matchId, name, reason}`; `phase` is `open`, `started` (with the next match and who asked) or `closed` |
 
 ## One interface for both modes
 
@@ -336,7 +339,7 @@ Things the handler must respect:
 - **One `host.tick()` per loop, no catch-up.** The clients pace themselves from the tick numbers the host sends. If the server falls behind, the race slows for everyone rather than skipping.
 - **`host.receive` never throws**, and drops and counts malformed input (`host.stats`). The handler does not need to validate payloads, only pass them on.
 - **Message size.** The largest message is a keyframe chunk: 4,096 bytes, 5.6 KB on the socket after base64 and the envelope, under the 8,192-byte limit. Nothing needs raising.
-- **Car and driver ownership.** By default the host checks the choice as if the player owned no Relics: anything that needs no Relic is accepted, anything that does is refused with `locked_car` or `locked_driver`. To let owners race what they own, pass `validateHello(playerId, { car, driver })`, look the account's Relics up there, and return `{ ok: true, value: { car, driver } }` or `{ ok: false, error }`. The hub's handler does not pass one yet (checked 23 December 2026). It makes no difference while `RELIC_UNLOCKS` in `src/hub/unlocks.js` has no filled row; the first filled row would lock its owners out of online races.
+- **Car and driver ownership.** The host checks the choice against the Relics given to `host.join(userId, { relics })`, never against anything the page says. The hub's handler looks them up in its own records when a player joins. Without them the player counts as owning none: anything that needs a Relic is refused with `locked_car` or `locked_driver`. A player who already has a seat keeps its car and is not checked again. `RELIC_UNLOCKS` in `src/hub/unlocks.js` has no filled row yet, so today nothing is locked.
 - **Versions.** A client whose `simVersion` differs from the bundle's is refused at hello with `sim_version_mismatch`. The game client and the server bundle therefore have to be deployed together; the bundle's version changes whenever anything under `src/sim` or the match host changes.
 
 ### On a real Nakama
@@ -379,16 +382,15 @@ The budget is 16.7 ms a tick. The 12-kart match has single ticks over it (the wo
 
 ## Not covered yet
 
-- No race on the production hub: the `racer_online` switch is off there. The screens were tried in two browsers against `scripts/stand-in-hub.mjs`, not against Nakama. There is no car change inside a room and no rematch with the same group.
+- No race on the production hub: the `racer_online` switch is off there. The screens were tried in two browsers against `scripts/stand-in-hub.mjs`, not against Nakama. There is no car change inside a room, nor between two races of the same group.
 - Not measured on a real network or on the production server: the one real-Nakama race ran with server and clients on one machine. Bandwidth figures count the JSON envelope, base64 and the WebSocket frame header; they do not count TCP/IP headers or TLS framing.
 - Cues the game works out from what is on screen rather than from events (the crash sound, the place change pop-up, the Sky Lane sounds) follow the predicted race. They cannot fire twice for one change, but a change that a correction undoes and then makes again is announced again.
 - One or two frames of 57 to 89 ms in a 12-kart race, from `main`'s new scenery and shadows (see "Frame cost in the real game"), and one shader compiled mid-race in some online races.
 - Not measured on a phone, or with a person driving. The frame costs above are a desktop's, with the stand-in players steering like an analog stick.
 - Remote karts are predicted by holding their last input. With an analog stick that is wrong on most ticks (hence a rollback on nearly every frame); it is cheap and correct, but smarter prediction would cut visible corrections at high latency.
-- A player whose connection stays up but who stops sending input is not replaced by the AI; their kart coasts. Only a leave hands the seat over.
 - A late joiner drives the car the AI seat already had.
 - The host does not verify inputs for plausibility beyond range and rate, and does not write a replay log (`createLogRecorder` could be fed from the host's `onTick`).
-- Reconnection is the hub SDK's: the page gives it 25 seconds, then says the connection was lost. A page that is reloaded during a race can come back to a private room with its code, but not to a quick race.
+- Reconnection is the hub SDK's: the page gives it 25 seconds, then says the connection was lost. A page that is loaded again finds its race only in the same browser tab.
 
 ## Defects found in existing code
 

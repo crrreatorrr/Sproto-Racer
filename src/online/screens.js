@@ -3,6 +3,7 @@
 // while the screen stays the same.
 
 import './online.css';
+import { wireCodePad } from './code-pad.js';
 
 const SLOW_SEARCH = 30; // s without another player before a private room is offered
 const COPIED_MS = 2000;
@@ -21,7 +22,7 @@ const BACK = { id: 'cancel-panel' };
 const LEAVE = { id: 'online-leave' };
 const button = (act, label, { id = '', cls = '', attrs = '' } = {}) =>
   `<button type="button" data-act="${act}"${id && ` id="${id}"`}${cls && ` class="${cls}"`}${attrs && ' ' + attrs}>${label}</button>`;
-const first = (options = {}) => ({ ...options, attrs: 'data-first' });
+const first = (options = {}) => ({ ...options, attrs: 'data-first' + (options.attrs ? ' ' + options.attrs : '') });
 const rows = (...buttons) => `<div class="timing-rows">${buttons.join('')}</div>`;
 // These stay in the page while empty. A screen reader only reads out changes to a line it already knows.
 const inlineMessage = (message, id = '') =>
@@ -98,8 +99,9 @@ const SCREENS = {
     title: () => 'Join with a code',
     body: ({ codeText, message }) => `<form class="online-code" novalidate>
       <label for="room-code-field">Room code</label>
-      <input id="room-code-field" name="room-code" type="text" inputmode="text" enterkeyhint="go" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-describedby="room-code-help room-code-error" aria-invalid="${!!message}" data-first value="${esc(codeText)}">
+      <input id="room-code-field" name="room-code" type="text" inputmode="text" enterkeyhint="go" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-describedby="room-code-help room-code-pad room-code-error" aria-invalid="${!!message}" data-first value="${esc(codeText)}">
       <p id="room-code-help">Six letters and numbers from the player who made the room.</p>
+      <p id="room-code-pad" data-keep></p><span class="online-sr" id="room-code-said" role="status" data-keep></span>
       ${inlineMessage(message, 'room-code-error')}
       <div class="timing-rows"><button type="submit" id="online-join">Join room</button>${button('back', 'Back', BACK)}</div></form>`,
   },
@@ -122,6 +124,7 @@ const SCREENS = {
       return `<div class="online-split">${share}
         <div class="online-people" data-key="people"><p class="online-course">${room ? `${esc(room.courseName)} · ${lapsText(room.laps)}` : ''}</p>${playersList(players, room?.seats)}</div>
         <p data-key="hint">${kind !== 'private' ? 'The race starts when everyone is ready, or after a short wait.'
+          : room?.again ? 'The race starts when everyone from the last race is here and ready, or after a short wait.'
           : players.length < 2 ? 'Wait for your friends before you press Ready. If you are the only one here, the race starts without them.'
           : 'The race starts when everyone here is ready.'}</p>
         <div class="online-actions" data-key="actions"><p class="online-status" role="status">${connection === 'reconnecting' ? 'The connection dropped. Reconnecting.' : ''}</p><p class="online-note" aria-live="polite">${esc(note)}</p>${readyButton(view)}${button('leave', 'Leave room', LEAVE)}</div></div>`;
@@ -129,18 +132,23 @@ const SCREENS = {
   },
   results: {
     title: () => 'Race complete',
-    body({ kind, results }) {
+    body({ kind, results, rematch }) {
       const { place, racers, time, laps, rows: standings = [] } = results || {};
       const closed = kind === 'private';
+      // While the hub offers it, racing the same group again comes first and the other ways on follow.
+      const asked = rematch?.state === 'asked', offered = asked || ['open', 'started'].includes(rematch?.state);
+      const main = (options) => first({ ...options, cls: 'primary' });
       const list = standings.map((row, i) => `<li data-key="r-${i}"${row.me ? ' class="mine"' : ''}><b class="online-place">${esc(row.place)}</b>${
         nameCell(row.name, row.me, row.cpu ? row.car + ' · Computer' : row.car)}<em>${esc(row.time || 'Did not finish')}</em></li>`).join('');
       return `<div class="online-split"><div class="online-own" data-key="own"><p class="result-time">${esc(time || 'Did not finish')}</p>${
         results ? `<p>${time ? 'Finished' : 'Placed'} ${esc(place ?? '-')} / ${esc(racers)} · ${lapsText(laps)}</p>` : ''}</div>
         <div class="online-people" data-key="people"><ol class="online-list" role="list" aria-label="Results">${list}</ol></div>
-        ${closed ? '<p data-key="hint">To race this group again, one player makes a new room and shares its code.</p>' : ''}
-        <div class="online-actions is-results" data-key="actions">${
-          button('again', closed ? 'New private room' : 'Find another race', first({ id: 'again', cls: 'primary' }))}${
-          closed ? button('showCode', 'Join with a code') : ''}${button('close', 'Leave', { id: 'back-home' })}</div></div>`;
+        ${closed && !offered ? '<p data-key="hint">To race this group again, one player makes a new room and shares its code.</p>' : ''}
+        <div class="online-actions is-results" data-key="actions"><p class="online-status" role="status">${
+          asked ? 'Getting the next race ready.' : esc(rematch?.text)}</p>${
+          offered ? button('raceAgain', 'Race again', main({ id: 'race-again', attrs: `aria-disabled="${asked}"` })) : ''}${
+          button('again', closed ? 'New private room' : 'Find another race', offered ? { id: 'again' } : main({ id: 'again' }))}${
+          closed && !offered ? button('showCode', 'Join with a code') : ''}${button('close', 'Leave', { id: 'back-home' })}</div></div>`;
     },
   },
   error: {
@@ -189,6 +197,10 @@ function wire(root, actions) {
 
 function wireCode(form, actions) {
   const field = form.querySelector('input');
+  const stopSpelling = wireCodePad(field, {
+    help: form.querySelector('#room-code-pad'), said: form.querySelector('#room-code-said'),
+    join: () => form.querySelector('#online-join').click(),
+  });
   const upper = () => {
     const text = field.value.toUpperCase();
     if (text === field.value) return;
@@ -198,12 +210,13 @@ function wireCode(form, actions) {
   };
   // Android keyboards compose a word as it is typed, and changing the text under them doubles letters.
   // online.css shows capitals meanwhile.
-  field.oninput = (e) => { if (!e.isComposing) upper(); };
+  field.oninput = (e) => { stopSpelling(); if (!e.isComposing) upper(); };
   field.addEventListener('compositionend', upper);
   // The page's menu keys (arrows, P) are letters and caret moves in here. It still gets the ones that leave the field.
   field.onkeydown = (e) => { if (!['Escape', 'Tab', 'ArrowUp', 'ArrowDown'].includes(e.key)) e.stopPropagation(); };
   form.onsubmit = (e) => {
     e.preventDefault();
+    stopSpelling();
     upper();
     // Emptied first, so the same mistake made twice is also read out twice.
     form.querySelector('#room-code-error').textContent = '';

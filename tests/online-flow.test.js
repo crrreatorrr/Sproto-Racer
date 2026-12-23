@@ -122,6 +122,8 @@ function fakeHub() {
     const host = createMatchHost({
       courseId: 'track01', laps: 1, seatCount: 3, minPlayers: 2, allowLateJoin: false, seed: 11,
       startDelayTicks: 6, raceTimeLimitSeconds: 0.5,
+      // The guests here never send an input, and are not away for it.
+      awayTicks: 1e9,
       ...options,
       send(user, op, data) {
         const { handle } = room;
@@ -136,6 +138,7 @@ function fakeHub() {
       dead: false, // still there, but nobody hears from it
       handle: null, // the place of this account: a handle of this page, or `elsewhere`
       handles: [], // every handle this page ever had
+      asks: 0, // how often this page asked to race again
       /** matchJoinAttempt and matchJoin of the hub: a second socket of the account takes its place over. */
       enter(handle) {
         if (room.gone) throw failing('match_not_found');
@@ -181,6 +184,7 @@ function fakeHub() {
         matchId: room.matchId, label: null, self: { userId: 'me' }, presences: [], state: 'open',
         send(op, data) {
           if (handle.state !== 'open') return false;
+          if (op === NET_OP.REMATCH) wire.push(() => { room.asks++; });
           wire.push(() => { if (room.handle === handle && !silent && !room.dead) host.receive('me', op, bytes(data)); });
           return true;
         },
@@ -342,6 +346,7 @@ function page(options = {}) {
     courseId: () => options.courseId ?? 'track02',
     loadCourse: (id) => { t.loads.push(id); return t.loadCourse(id); },
     createWorld: options.createWorld,
+    memory: options.memory,
     onView(view) { t.views.push(view); t.order.push(view ? view.screen : 'closed'); },
     onMatch(match) { t.match = match; t.order.push(match ? 'match' : 'no match'); },
     connect: options.connect ?? (() => hub.call('sign in', undefined, () => hub.connect())),
@@ -1182,6 +1187,18 @@ describe('the race', () => {
     assert.ok(t.view.players.every((p) => p.connected));
   });
 
+  it('says that the computer drove while the page was asleep', async () => {
+    const t = await start(await inQuickRoom({}, { raceTimeLimitSeconds: 30, awayTicks: 180 }));
+    await t.play(1);
+    // Locked: no frames, but the line is open and the race goes on.
+    for (let i = 0; i < 300; i++) { t.clock.advance(1000 * FRAME); t.hub.tick(); }
+    assert.equal(t.room.host.seats[1].human, false);
+    await t.play(0.5);
+    assert.equal(t.room.host.seats[1].human, true);
+    assert.equal(t.match.runner.localSeat, 1);
+    assert.equal(t.view.note, 'You are back. The computer drove for you.');
+  });
+
   it('comes back into the race after a short drop, on the same seat', async () => {
     const t = await start(await inQuickRoom({}, { raceTimeLimitSeconds: 4 }));
     await t.play(1);
@@ -1306,6 +1323,254 @@ describe('the race', () => {
     await t.on('error');
     assert.equal(t.view.message.code, 'world_failed');
     assert.equal(t.hub.details('join').length, 2);
+  });
+});
+
+describe('racing the same group again', () => {
+  const say = (t, state, room = t.room) => room.tell(NET_OP.REMATCH_STATE, state);
+  const soon = (t) => t.play(0.05);
+  /** At the result of a private race with Rook, with the offer to race again on screen. */
+  async function atOffer(make = inRoom, options) {
+    const t = await start(await make(options));
+    await t.on('results');
+    assert.equal(t.view.rematch, null, 'nothing is offered before the hub offers it');
+    say(t, { phase: 'open', waitS: 60 });
+    await soon(t);
+    assert.deepEqual(t.view.rematch, { state: 'open', text: '' });
+    return t;
+  }
+  /** The hub makes the next room, under the same code. */
+  function nextRoom(t, options) {
+    const old = t.room;
+    const next = t.hub.room({ code: old.code, ...options });
+    old.code = null;
+    t.rook = next.guest('Rook');
+    return { old, next };
+  }
+
+  it('asks once and goes into the next room by itself, with the same racer and code', async () => {
+    const t = await atOffer();
+    t.racer.car = 'gecko';
+    t.flow.raceAgain();
+    t.flow.raceAgain();
+    await soon(t);
+    assert.deepEqual([t.view.screen, t.view.rematch.state, t.room.asks], ['results', 'asked', 1]);
+    const { old, next } = nextRoom(t);
+    say(t, { phase: 'started', waitS: 0, matchId: next.matchId, name: 'Nova' }, old);
+    await t.on('lobby');
+    assert.deepEqual([t.view.kind, t.view.room.code, t.view.room.again, t.match.matchId], ['private', 'ABC234', true, next.matchId]);
+    assert.equal(mine(t.view).car, 'Gecko', 'the racer chosen meanwhile');
+    assert.equal(old.inside, false);
+    assert.equal(t.hub.details(RPC_IDS.ROOM_CREATE).length, 1, 'no room of its own making');
+    assert.equal(t.hub.details(RPC_IDS.ROOM_JOIN).length, 0);
+    await t.until('the circuit', () => t.view.courseReady);
+    await start(t);
+    await t.on('results');
+    assert.equal(t.view.results.rows.length, 3);
+    assert.equal(t.view.rematch, null, 'the next offer is the next room’s');
+  });
+
+  it('says who wants to race again, and goes along only when this player presses', async () => {
+    const t = await atOffer(inQuickRoom);
+    const { old, next } = nextRoom(t);
+    say(t, { phase: 'started', waitS: 0, matchId: next.matchId, name: 'Rook' }, old);
+    await t.play(1);
+    assert.deepEqual([t.view.screen, t.view.rematch], ['results', { state: 'started', text: 'Rook wants to race again.' }]);
+    // The old room closes. The next one is still there.
+    old.end();
+    await soon(t);
+    assert.equal(t.view.rematch.state, 'started');
+    t.flow.raceAgain();
+    await t.on('lobby');
+    assert.deepEqual([t.view.kind, t.match.matchId, old.asks], ['quick', next.matchId, 0]);
+  });
+
+  it('knows about an offer that came before the result was on screen', async () => {
+    const t = await start(await inRoom());
+    say(t, { phase: 'open', waitS: 60 });
+    await t.on('results');
+    assert.equal(t.view.rematch.state, 'open');
+  });
+
+  it('says why there is no next race, and leaves the other ways on', async () => {
+    for (const [reason, text] of [['timeout', /closed/], ['online_off', /switched off/], ['maintenance', /few minutes/], ['room_failed', /could not open a room/]]) {
+      const t = await atOffer();
+      t.flow.raceAgain();
+      await soon(t);
+      say(t, { phase: 'closed', waitS: 0, reason });
+      await soon(t);
+      assert.equal(t.view.screen, 'results');
+      assert.equal(t.view.rematch.state, 'closed');
+      assert.match(t.view.rematch.text, text);
+      t.flow.raceAgain();
+      assert.equal(t.view.rematch.state, 'closed', 'nothing to press any more');
+      t.flow.again();
+      assert.equal(t.view.screen, 'create');
+    }
+  });
+
+  it('stops offering when the room closes, the connection is given up or another tab takes over', async () => {
+    for (const end of [(t) => t.room.end(), (t) => { t.line.drop(); t.line.giveUp(); }, (t) => t.room.kick()]) {
+      const t = await atOffer();
+      end(t);
+      await soon(t);
+      assert.deepEqual([t.view.screen, t.view.rematch.state], ['results', 'closed']);
+      assert.ok(t.view.rematch.text);
+      assert.equal(t.clock.pending(), 0);
+    }
+  });
+
+  it('does not wait for ever for an answer', async () => {
+    const t = await atOffer();
+    t.flow.raceAgain();
+    t.room.dead = true;
+    await t.play(11);
+    assert.equal(t.view.rematch.state, 'closed');
+    assert.match(t.view.rematch.text, /did not answer/);
+  });
+
+  it('asks again after a drop, in case the first time was lost', async () => {
+    const t = await atOffer();
+    t.line.drop();
+    t.flow.raceAgain();
+    assert.equal(t.view.rematch.state, 'asked');
+    await t.play(1);
+    t.line.back();
+    say(t, { phase: 'open', waitS: 50 });
+    await soon(t);
+    assert.deepEqual([t.view.rematch.state, t.room.asks], ['asked', 1]);
+    const { old, next } = nextRoom(t);
+    say(t, { phase: 'started', waitS: 0, matchId: next.matchId, name: 'Nova' }, old);
+    await t.on('lobby');
+    assert.equal(t.match.matchId, next.matchId);
+  });
+
+  it('says when it is too late for the next race', async () => {
+    for (const [make, action] of [[inRoom, null], [inQuickRoom, 'retry']]) {
+      const t = await atOffer(make);
+      const { old, next } = nextRoom(t);
+      next.host.start();
+      say(t, { phase: 'started', waitS: 0, matchId: next.matchId, name: 'Rook' }, old);
+      await soon(t);
+      t.flow.raceAgain();
+      await t.on('error');
+      assert.deepEqual([t.view.message.code, t.view.message.action], ['race_started', action]);
+    }
+  });
+
+  it('tries the same room again when only the connection was the trouble', async () => {
+    const t = await atOffer();
+    const { old, next } = nextRoom(t);
+    say(t, { phase: 'started', waitS: 0, matchId: next.matchId, name: 'Rook' }, old);
+    await soon(t);
+    t.hub.refuse.set('join', 'rt_timeout');
+    t.flow.raceAgain();
+    await t.on('error');
+    t.hub.refuse.clear();
+    t.flow.retry();
+    await t.on('lobby');
+    assert.deepEqual([t.match.matchId, t.view.room.code], [next.matchId, 'ABC234']);
+  });
+
+  it('leaves nothing behind when the player closes while asking', async () => {
+    const t = await atOffer();
+    t.flow.raceAgain();
+    t.flow.close();
+    const { old, next } = nextRoom(t);
+    await t.play(1);
+    assert.equal(next.inside, false);
+    assert.equal(old.inside, false);
+    assertNothingLeft(t, 'closed while asking');
+  });
+});
+
+describe('a page that was loaded again', () => {
+  /** What the tab keeps through a reload. */
+  function tabMemory(place = null) {
+    const memory = { place, read: () => memory.place, write(value) { memory.place = value; }, clear() { memory.place = null; } };
+    return memory;
+  }
+
+  it('remembers the room and then the race, until it is over or left', async () => {
+    const memory = tabMemory();
+    const t = await inRoom({ memory });
+    const place = { matchId: t.room.matchId, code: 'ABC234', kind: 'private' };
+    assert.deepEqual(memory.place, { ...place, inRace: false });
+    await start(t);
+    assert.deepEqual(memory.place, { ...place, inRace: true });
+    await t.on('results');
+    assert.equal(memory.place, null);
+
+    const left = await start(await inRoom({ memory }));
+    left.flow.leave();
+    assert.equal(memory.place, null);
+    const closed = await start(await inRoom({ memory }));
+    closed.flow.close();
+    assert.equal(memory.place, null);
+  });
+
+  it('keeps it while the player looks at a lost connection', async () => {
+    const memory = tabMemory();
+    const t = await start(await inQuickRoom({ memory }, { raceTimeLimitSeconds: 30 }));
+    t.line.drop();
+    t.line.giveUp();
+    assert.equal(t.view.message.code, 'connection_lost');
+    assert.deepEqual(memory.place, { matchId: t.room.matchId, code: null, kind: 'quick', inRace: true });
+    t.flow.back();
+    assert.equal(memory.place, null);
+  });
+
+  /** A page that starts with `place` from before the reload, on a hub that has that race. */
+  async function reloaded(change = () => {}) {
+    const memory = tabMemory();
+    const t = page({ memory });
+    const race = t.hub.room({ raceTimeLimitSeconds: 30 });
+    const rook = race.guest('Rook');
+    race.host.join('me', { name: 'Nova' });
+    race.host.receive('me', NET_OP.HELLO, hello());
+    race.host.receive('me', NET_OP.READY, encodeJson({ ready: true }));
+    rook.ready();
+    for (let i = 0; i < 60; i++) race.host.tick();
+    assert.equal(race.host.phase, 'race');
+    race.host.leave('me');
+    memory.place = { matchId: race.matchId, code: 'ABC234', kind: 'private', inRace: true };
+    change(t, race);
+    assert.equal(t.flow.resume(), true);
+    return { t, race, memory };
+  }
+
+  it('goes straight back to the same kart, also with online racing switched off since', async () => {
+    const { t, race } = await reloaded((page_) => { page_.hub.status.enabled = false; });
+    await t.on('race');
+    assert.equal(t.match.runner.localSeat, 1);
+    await t.play(1);
+    assert.equal(race.host.seats[1].human, true);
+    assert.equal(t.view.room.code, 'ABC234');
+    assert.deepEqual(t.screens, ['checking', 'connecting', 'race']);
+  });
+
+  it('tries the same race again when the hub could not be reached at first', async () => {
+    const { t, race } = await reloaded((page_) => { page_.hub.refuse.set('sign in', 'rt_connect_failed'); });
+    await t.until('the refusal', () => t.view.screen === 'blocked');
+    t.hub.refuse.clear();
+    t.flow.retry();
+    await t.on('race');
+    assert.equal(t.match.matchId, race.matchId);
+  });
+
+  it('says so when the race is over', async () => {
+    const { t, memory } = await reloaded((_, race) => { race.gone = true; });
+    await t.on('error');
+    assert.deepEqual([t.view.message.code, memory.place], ['race_gone', null]);
+    t.flow.back();
+    assert.equal(t.view.screen, 'menu');
+  });
+
+  it('does nothing without a race to go back to, or with the menu open', async () => {
+    assert.equal(page().flow.resume(), false);
+    const t = await openMenu({ memory: tabMemory({ matchId: 'x', code: null, kind: 'quick', inRace: true }) });
+    assert.equal(t.flow.resume(), false);
+    assert.equal(t.view.screen, 'menu');
   });
 });
 
@@ -1769,14 +2034,14 @@ describe('who is in the room', () => {
     assert.deepEqual(f.news(), ['Ash back'], 'said once');
   });
 
-  it('says nothing about this player, nor about people leaving after the finish', () => {
+  it('tells this player only that they drive again, and nobody about people leaving after the finish', () => {
     const f = follow();
     f.welcome([row('Ash'), row('Nova')], 1);
     f.start(1, kart('Ash'), kart('Nova'));
     f.race('race', seat('Ash'), seat('Nova', false, false));
     f.race('race', seat('Ash'), seat('Nova'));
     f.race('finished', seat('Ash', false, false), seat('Nova'));
-    assert.deepEqual(f.news(), []);
+    assert.deepEqual(f.news(), ['Nova driving']);
   });
 
   it('keeps someone who dropped out before this player came back', () => {

@@ -260,7 +260,8 @@ export function createMatchHost(options = {}) {
       car: s.car,
       driver: s.driver,
       human: s.human,
-      connected: s.connected,
+      // Whoever has gone silent is away too: for the others it makes no difference.
+      connected: s.connected && !s.away,
     }));
   }
 
@@ -335,6 +336,7 @@ export function createMatchHost(options = {}) {
         lastKeyframeTick: -1e9,
         // Race ticks since this player's last input.
         quietTicks: 0,
+        away: false,
         queue: createSeatInputQueue(cfg),
       });
       if (p) p.seat = i;
@@ -405,6 +407,10 @@ export function createMatchHost(options = {}) {
       seat.queue.dropLatePresses();
     }
     broadcast(NET_OP.SEAT, encodeSeat(seat.id, human ? SEAT_KIND_HUMAN : SEAT_KIND_AI, tick));
+    if (human && seat.away) {
+      seat.away = false;
+      broadcastLobby();
+    }
   }
 
   function sendKeyframe(player, reason) {
@@ -493,6 +499,7 @@ export function createMatchHost(options = {}) {
     if (seat && seat.owner === playerId) {
       // The seat stays reserved for this player; the AI drives it from the next tick.
       seat.connected = false;
+      seat.away = false;
       seat.pending = false;
       seat.queue.reset();
       if (phase !== 'finished') setSeatDriver(seat, false);
@@ -544,6 +551,7 @@ export function createMatchHost(options = {}) {
     if (!seat) return sendError(player.id, phase === 'finished' ? 'race_over' : 'room_full');
     player.seat = seat.id;
     seat.connected = true;
+    seat.away = false;
     if (!seat.human) {
       // The AI keeps driving until this player's first input arrives.
       seat.pending = phase !== 'finished';
@@ -688,7 +696,8 @@ export function createMatchHost(options = {}) {
       else if (seat.human && ++seat.quietTicks > cfg.awayTicks) {
         setSeatDriver(seat, false);
         seat.queue.reset();
-        seat.pending = seat.connected;
+        seat.pending = seat.away = true;
+        broadcastLobby();
       }
     }
     const mask = humanMask();

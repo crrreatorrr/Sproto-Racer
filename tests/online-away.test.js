@@ -68,6 +68,31 @@ describe('a player who goes silent while still connected', () => {
     assert.deepEqual(m.hostPresses[seat], settled, 'no press is made up while they are away');
   });
 
+  it('is shown as away to everyone meanwhile', () => {
+    const m = createTestMatch({ humans: 2, seatCount: 6, conditions: { latencyMs: 60, jitterMs: 10 } });
+    m.start();
+    m.net.runFor(9000);
+    const [locked, other] = m.players;
+    const seat = locked.ep.client.localSeat;
+    const seen = [];
+    other.ep.transport.onMessage(({ opCode, data }) => {
+      if (opCode === NET_OP.LOBBY) seen.push(JSON.parse(typeof data === 'string' ? data : new TextDecoder().decode(data)).players[seat].connected);
+    });
+    locked.ep.frame.pause(8000);
+    m.net.runFor(7000);
+    assert.deepEqual(seen, [false]);
+    m.net.runFor(3000);
+    assert.deepEqual(seen, [false, true]);
+    // A drop while away, and back: not away any more.
+    locked.ep.frame.pause(6000);
+    m.net.runFor(5000);
+    locked.ep.disconnect();
+    m.net.runFor(500);
+    locked.ep.reconnect();
+    m.net.runFor(3000);
+    assert.equal(seen.at(-1), true);
+  });
+
   it('does not take the kart from someone who is there and does nothing', () => {
     const m = createTestMatch({ humans: 2, seatCount: 6, conditions: { latencyMs: 60, jitterMs: 10 } });
     m.start();

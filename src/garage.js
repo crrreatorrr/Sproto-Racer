@@ -26,7 +26,7 @@ export function createGarage(paddock,launch,relics=EMPTY_RELICS,table){
   let saved={};
   try{saved=JSON.parse(localStorage.getItem(key))||{};}catch{}
   let car=carById(saved.car),driver=driverById(saved.driver),step='',notice='';
-  let inspectOnly=false;
+  let inspectOnly=false,onClosed=null;
   const origin=()=>document.getElementById(inspectOnly?'open-garage':'launch');
   const selection=()=>({car:car.id,driver:driver.id});
   function coerce(){
@@ -135,6 +135,8 @@ export function createGarage(paddock,launch,relics=EMPTY_RELICS,table){
     coerce();
     preview();
     panel.hidden=true;turn.hidden=true;lobby.classList.remove('garage-open');paddock.setGarage(false);
+    const after=onClosed;onClosed=null;
+    if(after)queueMicrotask(after);
   }
   function back(){
     if(step==='car'){show('driver');return;}
@@ -165,8 +167,8 @@ export function createGarage(paddock,launch,relics=EMPTY_RELICS,table){
     if(step)update();else preview();
     return true;
   }
-  return {selection,close,back,move,chooseCar,get active(){return !!step},open({inspect=false,firstStep='driver'}={}){
-    inspectOnly=inspect;
+  return {selection,close,back,move,chooseCar,get active(){return !!step},open({inspect=false,firstStep='driver',onClose=null}={}){
+    inspectOnly=inspect;onClosed=onClose;
     lobby.classList.add('garage-open');panel.hidden=false;turn.hidden=false;turn.textContent='Rear view';
     paddock.setGarage(true);show(firstStep);
   }};

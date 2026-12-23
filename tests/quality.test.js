@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
-  QUALITY_KEY, SCALER_DEFAULTS, TIERS, TIER_IDS,
-  basePixelRatio, createResolutionScaler, loadTier, minScaleFor,
-  normalizeTier, saveTier, savedTier, tierFor, tierFromSearch,
+  QUALITY_KEY, SCALER_DEFAULTS, TIERS, TIER_IDS, TOUCH_AUTO,
+  autoTier, basePixelRatio, createResolutionScaler, deviceKind, loadTier, minScaleFor,
+  normalizeTier, readDevice, saveTier, savedTier, tierFor, tierFromSearch,
 } from '../src/quality.js';
 
 const FRAME = 1000 / 60;
@@ -133,6 +133,89 @@ describe('quality tiers', () => {
     assert.ok(minScaleFor(TIERS.low, 1) < minScaleFor(TIERS.medium, 1));
     // A screen already below the floor is left alone.
     assert.equal(minScaleFor(TIERS.auto, 0.5), 1);
+  });
+});
+
+describe('Auto on a phone or tablet', () => {
+  /** A page on a device: which pointers it has, its screen, and what the browser tells of its chip. */
+  function page({ coarse = false, fine = false, first = coarse && !fine ? 'coarse' : 'fine', screen = [1920, 1080], memory, cores } = {}) {
+    const media = { '(any-pointer: coarse)': coarse, '(any-pointer: fine)': fine, '(pointer: coarse)': first === 'coarse' };
+    return {
+      matchMedia: (query) => ({ matches: media[query] ?? false }),
+      screen: { width: screen[0], height: screen[1] },
+      navigator: { deviceMemory: memory, hardwareConcurrency: cores },
+    };
+  }
+  const iphone = { coarse: true, screen: [390, 844], cores: 4 };
+  const android = { coarse: true, screen: [412, 915], memory: 8, cores: 8 };
+  const oldPhone = { coarse: true, screen: [360, 640], memory: 2, cores: 8 };
+  const ipad = { coarse: true, screen: [820, 1180], cores: 8 };
+  const laptop = { coarse: true, fine: true, screen: [1440, 900], memory: 8, cores: 8 };
+  const pick = (options, storage = null, search = '') => loadTier(storage, search, readDevice(page(options)));
+
+  it('leaves a computer exactly as it was, with or without a touchscreen, strong or weak', () => {
+    assert.equal(pick({ fine: true, memory: 8, cores: 8 }), TIERS.auto);
+    assert.equal(pick({ fine: true, screen: [1366, 768], memory: 2, cores: 2 }), TIERS.auto);
+    assert.equal(pick(laptop), TIERS.auto);
+    assert.equal(pick({ ...laptop, first: 'coarse' }), TIERS.auto);
+    assert.equal(pick({}), TIERS.auto);
+    assert.equal(tierFor('auto', null), TIERS.auto);
+    assert.equal(TIERS.auto.label, 'Auto');
+  });
+
+  it('tells a phone from a tablet, also when a phone reports a pen or no screen size', () => {
+    const kind = (options) => deviceKind(readDevice(page(options)));
+    assert.deepEqual([iphone, android, oldPhone, ipad, laptop].map(kind), ['phone', 'phone', 'phone', 'tablet', 'computer']);
+    assert.equal(kind({ ...android, fine: true, first: 'coarse' }), 'phone');
+    assert.equal(kind({ ...iphone, screen: [0, 0] }), 'phone');
+    assert.equal(deviceKind(null), 'computer');
+  });
+
+  it('starts lighter on a phone: fewer pixels, no shadows, smaller textures, and says so', () => {
+    for (const phone of [iphone, android]) {
+      const tier = pick(phone);
+      assert.equal(tier.id, 'auto');
+      assert.equal(tier.label, 'Auto (phone)');
+      assert.equal(tier.shadows, false);
+      assert.equal(tier.maxTextureSize, 1024);
+      assert.equal(tier.antialias, true);
+      assert.ok(basePixelRatio(tier, 3, 844 * 390) <= 1.5);
+      assert.ok(844 * 390 * basePixelRatio(tier, 3, 844 * 390) ** 2 < 1_000_000);
+      // It may fall further than a computer's Auto.
+      const floor = basePixelRatio(tier, 3) * minScaleFor(tier, 3);
+      assert.ok(floor < TIERS.auto.minPixelRatio && floor >= 0.5, `floor ${floor}`);
+    }
+    assert.equal(pick(ipad).label, 'Auto (tablet)');
+    assert.ok(1180 * 820 * basePixelRatio(pick(ipad), 2, 1180 * 820) ** 2 <= TOUCH_AUTO.tablet.pixelBudget + 1);
+  });
+
+  it('drops edge smoothing and pixels where the device says it is weak, and only there', () => {
+    for (const weak of [oldPhone, { ...iphone, cores: 2 }, { ...android, memory: 4, cores: 4 }]) {
+      const tier = pick(weak);
+      assert.equal(tier.antialias, false);
+      assert.equal(basePixelRatio(tier, 3), 1);
+      assert.equal(tier.label, 'Auto (phone)');
+    }
+    // Safari tells no memory, and four cores alone say little.
+    assert.equal(pick(iphone).antialias, true);
+    assert.equal(pick({ coarse: true, screen: [390, 844] }).antialias, true);
+  });
+
+  it('gives way to a saved choice and to the address', () => {
+    const phone = readDevice(page(iphone));
+    for (const id of ['high', 'medium', 'low']) {
+      assert.equal(loadTier(memoryStorage({ [QUALITY_KEY]: id }), '', phone), TIERS[id]);
+      assert.equal(loadTier(memoryStorage(), '?quality=' + id, phone), TIERS[id]);
+      assert.equal(tierFor(id, phone), TIERS[id]);
+    }
+    assert.equal(loadTier(memoryStorage({ [QUALITY_KEY]: 'auto' }), '', phone), autoTier(phone));
+    assert.equal(tierFor('nonsense', phone), autoTier(phone));
+  });
+
+  it('survives a browser that answers nothing or throws', () => {
+    assert.equal(deviceKind(readDevice({})), 'computer');
+    assert.equal(deviceKind(readDevice({ matchMedia() { throw new Error('blocked'); } })), 'computer');
+    assert.equal(readDevice(null), null);
   });
 });
 

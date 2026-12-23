@@ -1,0 +1,107 @@
+/* The online screens (src/online/screens.js) on the timing board of race-menus.css. They are shown in
+   #overlay as the panel "online", and the results as "finish". `:has` finds them in both. */
+#overlay[data-panel]:has(.online-screen) {
+  --edge:clamp(8px,2vw,32px);
+  --above:max(var(--edge),env(safe-area-inset-top));--below:max(var(--edge),env(safe-area-inset-bottom));
+  padding:var(--above) max(var(--edge),env(safe-area-inset-right)) var(--below) max(var(--edge),env(safe-area-inset-left));
+}
+/* The panel scrolls inside itself, and never past the notch or the home bar. */
+#overlay[data-panel]:has(.online-screen) .panel {max-height:calc(100dvh - var(--above) - var(--below));overscroll-behavior:contain}
+#overlay[data-panel]:has(.online-screen) .panel h2 {margin:0 0 14px;overflow-wrap:anywhere}
+
+.online-screen {display:flex;flex-direction:column;gap:12px;flex:1 0 auto;outline:none}
+.online-screen .timing-rows {flex:1 0 auto}
+.online-sr {position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#overlay .online-screen p {margin:0;font:16px/1.4 Arial,Helvetica,sans-serif;color:#d3dbd5}
+/* An empty line keeps its place for screen readers and takes no room. */
+#overlay .online-screen p:empty {position:absolute}
+#overlay .online-screen p b {color:var(--paper)}
+#overlay .online-screen .online-message {padding:8px 12px;border-left:4px solid var(--orange);background:#2a2422;color:var(--paper)}
+#overlay .online-screen .online-message:empty {padding:0;border:0}
+.online-message b {display:block}
+
+/* Every control is at least a fingertip high, also where the timing board packs its rows closer. */
+#overlay .online-screen :is(button,.setting-row) {min-height:48px;touch-action:manipulation}
+#overlay .online-screen :is(.online-racer,.online-code-row,.online-actions) button {border:1px solid #9ba9a6;border-radius:2px;background:#10191c;color:var(--paper);padding:6px 12px;font:italic 800 22px/1 var(--display);letter-spacing:0}
+#overlay .online-screen :is(.online-racer,.online-code-row,.online-actions) button:hover {background:#26383f}
+#overlay .online-screen :is(.online-racer,.online-code-row,.online-actions) button:focus {outline:3px solid var(--lime);outline-offset:1px}
+#overlay .online-screen .online-actions .primary {display:flex;align-items:center;justify-content:center;gap:0;border-color:var(--lime);background:var(--lime);color:#10191c;font-size:24px}
+#overlay .online-screen .online-actions .primary:hover {background:#e1fa92}
+#overlay .online-screen .online-actions .primary:focus {outline-color:var(--paper)}
+#overlay .online-screen .online-actions .primary[data-to="false"] {background:#10191c;color:var(--lime)}
+#overlay .online-screen .online-actions .primary[aria-disabled="true"] {border-color:#74817e;background:#2b383c;color:#c3cdca;cursor:default}
+
+.online-racer {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;padding-bottom:12px;border-bottom:1px solid #a0aaa4}
+#overlay .online-screen .online-racer p {font:italic 800 24px/1.1 var(--display)}
+#overlay .online-screen .online-racer p b {color:var(--lime)}
+#overlay .online-screen .setting-row {margin:0}
+#overlay .online-screen .setting-row select {max-width:68%;min-height:44px;font-size:max(16px,1em);text-overflow:ellipsis}
+#overlay .online-screen .online-clock {font:700 clamp(40px,8vw,64px)/1 var(--mono);color:var(--lime)}
+
+.online-code {display:flex;flex-direction:column;gap:8px;flex:1 0 auto}
+#overlay .online-screen .online-code label {display:block;margin:0;font:700 16px/1.2 var(--mono);color:var(--paper)}
+/* Never under 16px: iOS zooms the page into a smaller field and leaves it zoomed. */
+.online-code input {width:100%;min-width:0;min-height:56px;padding:6px 12px;border:2px solid #9ba9a6;border-radius:2px;background:#0b1316;color:var(--paper);font:700 28px/1.2 var(--mono);letter-spacing:.12em;text-transform:uppercase;user-select:text;-webkit-user-select:text}
+.online-code input:focus {outline:3px solid var(--lime);outline-offset:1px}
+.online-code input[aria-invalid="true"] {border-color:var(--orange)}
+
+/* Lobby and results: one column, with the buttons kept in view at the bottom while the list scrolls. */
+.online-split {display:flex;flex-direction:column;gap:12px;flex:1 0 auto}
+.online-code-row {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}
+.online-code-row button {min-width:112px}
+#room-code {font:700 clamp(34px,8vw,48px)/1.1 var(--mono);letter-spacing:.06em;color:var(--lime);user-select:all;-webkit-user-select:all}
+.online-share p {padding-top:4px}
+#overlay .online-screen .online-course {margin-bottom:6px;font:italic 800 20px/1.1 var(--display);color:var(--paper)}
+#overlay .online-screen .online-status {color:var(--orange);font-weight:700}
+#overlay .online-screen .online-note {color:var(--lime)}
+.online-actions {position:sticky;bottom:0;z-index:1;display:grid;grid-template-columns:3fr 2fr;gap:8px;margin:auto -6px 0;padding:10px 6px 6px;border-top:1px solid #a0aaa4;background:#121d21}
+.online-actions.is-results {grid-template-columns:1fr 1fr}
+.online-actions p,.is-results .primary,.is-results button:nth-of-type(2):last-of-type {grid-column:1/-1}
+
+#overlay .online-screen .online-list {margin:0;gap:4px}
+#overlay .online-screen .online-list li {display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 10px;font:14px/1.25 Arial,Helvetica,sans-serif;color:var(--paper)}
+#overlay .online-screen .online-list .mine {border-color:var(--lime);background:#2a332a}
+#overlay .online-screen .online-list .online-cpu {border-style:dashed;background:none;color:#b7c4bd}
+.online-place {flex:none;min-width:1.2em;font:italic 900 24px/1 var(--display)}
+#overlay .online-screen .online-who {flex:1;min-width:0;display:grid;gap:1px;color:inherit}
+#overlay .online-screen .online-name {display:flex;align-items:center;gap:8px;min-width:0;color:inherit}
+.online-name bdi {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 17px/1.2 Arial,Helvetica,sans-serif}
+.online-name i {flex:none;padding:1px 6px;background:var(--lime);color:#10191c;font:700 13px/1.2 var(--mono)}
+.online-who small {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:13px/1.2 Arial,Helvetica,sans-serif;color:#b7c4bd}
+#overlay .online-screen .online-list em {flex:none;min-width:0;font:700 13px/1.2 var(--mono);color:#c3cdca;text-align:right}
+#overlay .online-screen .online-list .is-ready {color:var(--lime)}
+
+@media(max-width:680px){
+  #overlay[data-panel]:has(.online-screen) .panel {width:min(100%,500px);padding:20px}
+  #overlay .online-screen .online-actions button {padding:6px 8px}
+  #overlay .online-screen .online-actions .primary {font-size:22px}
+}
+/* A phone held sideways: the list on the left, the code and the buttons on the right. */
+@media(max-height:520px) and (min-width:620px){
+  #overlay[data-panel]:has(.online-screen) {justify-content:center}
+  #overlay[data-panel]:has(.online-screen) .panel {width:min(100%,880px);padding:12px 20px}
+  #overlay[data-panel]:has(.online-screen) .panel h2 {margin-bottom:6px;font-size:30px}
+  #overlay[data-panel]:has(.online-screen) .race-context {display:none}
+  .online-screen,.online-code {gap:6px}
+  #overlay .online-screen p {font-size:15px;line-height:1.3}
+  #overlay .online-screen :is(button,.setting-row) {min-height:44px}
+  .online-racer {padding-bottom:6px}
+  #overlay .online-screen .section-break {margin-top:0}
+  #overlay .online-screen .online-clock {font-size:34px}
+  .online-code input {min-height:46px;font-size:24px}
+  .online-split {display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:auto auto auto 1fr;gap:6px 18px;align-items:start}
+  .online-split>.online-people {grid-column:1;grid-row:1/-1}
+  .online-split>:not(.online-people) {grid-column:2}
+  .online-actions {position:static;margin:0;padding:0;border:0;background:none}
+  .online-code-row {flex-wrap:nowrap;gap:8px}
+  .online-code-row button {min-width:0;white-space:nowrap}
+  #overlay .online-screen :is(.online-racer,.online-code-row,.online-actions) button {padding:4px 8px;font-size:20px}
+  #overlay .online-screen .online-actions .primary {font-size:20px}
+  #room-code {font-size:32px;letter-spacing:.04em}
+  #overlay .online-screen .online-course {margin-bottom:4px;font-size:18px}
+  #overlay .online-screen .online-list {gap:3px}
+  #overlay .online-screen .online-list li {min-height:38px;padding:1px 10px}
+  #overlay .online-screen .online-who {gap:0}
+  .online-name bdi {font-size:16px;line-height:1.1}
+  .online-who small {line-height:1.1}
+}

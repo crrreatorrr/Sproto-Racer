@@ -230,6 +230,68 @@ describe('the page around a race', () => {
     step(2);
   });
 
+  it('drives by touch, lets go for a panel, and gives way to a key', () => {
+    const layer = document.querySelector('.touch-drive');
+    const finger = (kind, x, target = layer) => target.dispatchEvent(new PointerEvent(kind, {
+      pointerId: 5, pointerType: 'touch', isPrimary: true, clientX: x, clientY: 300, button: 0, bubbles: true, cancelable: true,
+    }));
+    Object.assign($('game'), { getBoundingClientRect: () => ({ left: 0, top: 0, right: 844, bottom: 390, width: 844, height: 390 }) });
+    // On a computer the controls wait for the first finger, and so do their settings.
+    expect($('game').dataset.touch).toBeUndefined();
+    key('Escape');
+    step(1);
+    $('pause-settings').click();
+    expect($('touch-auto')).toBeNull();
+    key('Escape');
+    key('Escape');
+    step(1);
+    expect(overlay()).toBe('');
+
+    Object.assign(kart(), { speed: 0, reverseSpeed: 0 });
+    finger('pointerdown', 200);
+    expect($('game').dataset.touch).toBe('on');
+    step(45);
+    // Nothing but the thumb is down: the kart goes by itself, straight on until the thumb moves.
+    expect(kart().speed).toBeGreaterThan(3);
+    const straight = kart().yaw;
+    finger('pointermove', 260);
+    step(20);
+    expect(Math.abs(kart().yaw - straight)).toBeGreaterThan(0.02);
+    expect(layer.hasAttribute('data-steering')).toBe(true);
+
+    // A panel takes the race away with the thumb still down: it is not steering when the race is back.
+    $('pause').click();
+    step(1);
+    expect(overlay()).toBe('pause');
+    expect(layer.hasAttribute('data-steering')).toBe(false);
+    $('driving-help').click();
+    const help = $('overlay').textContent;
+    for (const words of ['Left thumb', 'BRAKE', 'Slide up from DRIFT']) expect(help).toContain(words);
+    expect(help).not.toContain('WASD');
+    $('driving-back').click();
+    $('pause-settings').click();
+    expect($('touch-auto').textContent).toContain('On');
+    $('touch-auto').click();
+    expect($('touch-auto').textContent).toContain('Off');
+    $('graphics-done').click();
+    $('resume').click();
+    step(1);
+    expect(document.querySelector('[data-drive="gas"]').hidden).toBe(false);
+    key('Escape');
+    step(1);
+    $('pause-settings').click();
+    $('touch-auto').click();
+    $('graphics-done').click();
+    $('resume').click();
+
+    // A key drives now, so the controls leave the screen.
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW', key: 'w', bubbles: true }));
+    window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW', key: 'w', bubbles: true }));
+    step(1);
+    expect($('game').dataset.touch).toBeUndefined();
+    delete $('game').getBoundingClientRect;
+  });
+
   it('KNOWN-1: says WRONG WAY after driving backwards for a while', () => {
     Object.assign(kart(), { s: 900, x: 0, y: 0, speed: 0, grounded: true, fall: null });
     window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyS', key: 's', bubbles: true }));

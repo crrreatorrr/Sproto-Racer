@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import './style.css';
 import './race-menus.css';
+import './touch.css';
 import {mountUI,MODES} from './ui.js';
 import {icon} from './icons.js';
 import {createInput,bindingName,keyNames} from './input.js';
@@ -25,17 +26,20 @@ import {createRaceFX} from './race-fx.js';
 import {createSession,DEFAULT_TEST,SPLIT_SHOWN,splitText,timeText} from './session.js';
 import {createCuePlayer,cueEvent} from './race-cues.js';
 import {onlineSwitch} from './online-switch.js';
+import {createOnlineFlow} from './online/flow.js';
+import {bindOnlineScreen,onlineScreenHtml,patchOnlineScreen} from './online/screens.js';
 import {createPerfMonitor} from './perf.js';
-import {TIERS,TIER_IDS,basePixelRatio,createResolutionScaler,loadTier,minScaleFor,saveTier,tierFor} from './quality.js';
+import {TIER_IDS,basePixelRatio,createResolutionScaler,loadTier,minScaleFor,saveTier,tierFor} from './quality.js';
 import {saveMuted,startMuted} from './sound-pref.js';
 import {lerpAngle} from './sim/math.js';
 import {laneCeiling,lapOf,nextCell} from './sim/sky.js';
-import {createTrackSample} from './sim/track-core.js';
+import {CIRCUITS,createTrackSample} from './sim/track-core.js';
 import {createSimWorld} from './sim/world.js';
 import {bootHub} from './hub/boot.js';
 import {chipFrom,paintAccount} from './hub/account.js';
 import {paintRelics} from './hub/relics.js';
 import {holdButton,secondFingerTap} from './hud-touch.js';
+import {TOUCH_TIP,createTouchDrive,touchHelp} from './touch-drive.js';
 import {controlRole,hubConfirmCopy,lobbyPadAction,menuKeyAction,modalPadAction,padEdges} from './hub/portal.js';
 import {pageStory} from './story.js';
 import {lapReadout,leaveScript} from './dialogue.js';
@@ -44,11 +48,9 @@ import {volumeRowsHtml,bindVolumeRows} from './audio/volume-ui.js';
 import {restartKeyAction} from './restart-key.js';
 import {createResultsGuard} from './results-guard.js';
 import {createWrongWay} from './wrong-way.js';
-import {createTouchNotice} from './touch-notice.js';
 
 mountUI();
 const $=id=>document.getElementById(id);
-const touchNotice=createTouchNotice($('needs-keys'));
 const input=createInput();
 const perf=createPerfMonitor();
 // Graphics tier: the ?quality= override, then the saved choice, then Auto.
@@ -131,7 +133,8 @@ let session=createSession(track,play,cueTones,undefined,itemFx.cue,audioEvents),
 // player's runner, or an online one. `player` is the kart this player drives and `view`
 // its lap, sector and place; neither is tied to seat 0.
 let runner=session.runner,player=null,view=null;
-// The online test race behind the ?online= development switch, or null (src/online-dev.js).
+// The online race on this page, or null: a hub room (`live`, src/online/), or the test race behind
+// the ?online= development switch (src/online-dev.js).
 let online=null;
 const onlineDev=import.meta.env.DEV?onlineSwitch(location.search,true):null;
 // Item meshes are kept through a correction. Only a measurement run turns that off.
@@ -231,7 +234,7 @@ function paintTitle(){
   document.title=$('lobby').dataset.view==='main'?'Sproto Racing':'Sproto Racing — '+chosenCourse.name;
 }
 function setLobbyView(view, focus){
-  $('lobby').dataset.view=view;paintTitle();touchNotice.check();
+  $('lobby').dataset.view=view;paintTitle();
   const button=focus || (view==='main'?$('setup-race'):view==='circuits'?document.querySelector('[data-track][aria-pressed=true]'):document.querySelector('[data-mode][aria-pressed=true]'));
   button?.focus({preventScroll:true});
 }
@@ -248,10 +251,10 @@ function backFromPanel(){
   else closePanel();
 }
 function availableControls(root){
-  return [...root.querySelectorAll('button:not(:disabled),select:not(:disabled),input[type=range]:not(:disabled)')].filter(el=>el.getClientRects().length);
+  return [...root.querySelectorAll('button:not(:disabled),select:not(:disabled),input[type=range]:not(:disabled),input[type=text]:not(:disabled)')].filter(el=>el.getClientRects().length);
 }
 // Forget fingers on the HUD when the page takes the race away from them.
-function releaseHudTouches(){itemTouch.cancel();pauseTouch.cancel();}
+function releaseHudTouches(){itemTouch.cancel();pauseTouch.cancel();touchDrive.release();}
 window.addEventListener('blur',releaseHudTouches);
 function showPanel(name,html,back=null){
   releaseHudTouches();
@@ -260,7 +263,7 @@ function showPanel(name,html,back=null){
   panelBack=back;
   $('lobby').inert=true;$('game').inert=true;
   overlay.dataset.panel=name;
-  overlay.classList.toggle('timing', ['pause','settings','driving','race-exit','restart','hub-exit'].includes(name));
+  overlay.classList.toggle('timing', ['pause','settings','driving','race-exit','restart','hub-exit','online'].includes(name));
   const id=screen==='game'?track.id:'track07';
   overlay.style.setProperty('--course-photo','url('+courseImage(id==='track07'?'breakwater-bend':id)+')');
   const pad=input.rawPad();
@@ -280,10 +283,13 @@ function closePanel(){
 }
 function home(){
   leaveOnline();
+  showPaddock();
+  presentPaddock();
+}
+function showPaddock(){
   audio.menu();garage.close();closePanel();screen='lobby';fx.pause();$('lobby').hidden=false;$('game').hidden=true;
   setLobbyView('main');$('hero-canvas').append(renderer.domElement);w=0;h=0;
   selectMode(selected);
-  presentPaddock();
 }
 
 function feedbackSnapshot(){
@@ -379,16 +385,19 @@ function raceReady(title){
   warmRaceShaders(renderer,world,camera,{built:[track,ghostModel,...karts],rivals:karts.filter((_,i)=>i!==seat),play,itemFx});
   audio.race({runner,track,models,camera,mode:state.mode,online:!!online});
 }
-function loadSelectedCourse(){
-  if(chosenCourse.id===track.id){ensureTrackVisuals();return;}
-  const next=createTrack(world,chosenCourse);
+function loadSelectedCourse(){loadCourse(chosenCourse);}
+// Single player loads the circuit picked in the road book. An online room has its own, which leaves
+// the player's pick alone.
+function loadCourse(course){
+  if(course.id===track.id){ensureTrackVisuals();return;}
+  const next=createTrack(world,course);
   next.setVisualsPerFrame(true);
   track.dispose();track=next;
   sceneLight.prepareTrack(next.trackGroup);
-  setCircuitAtmosphere(chosenCourse);
+  setCircuitAtmosphere(course);
   play.setTrack(track);fx.setTrack(track);itemFx.setTrack(track);
   session=createSession(track,play,cueTones,undefined,itemFx.cue,audioEvents);state=session.state;
-  runner=session.runner;player=null;view=null;
+  runner=online?online.runner:session.runner;player=null;view=null;
   followKart=createChaseCamera(camera,track);
   rebuildMap();config={...DEFAULT_TEST};
 }
@@ -405,6 +414,7 @@ $('setup-race').onclick=()=>{setLobbyView('circuits');presentPaddock();};
 $('choose-mode').onclick=()=>setLobbyView('modes');
 $('circuits-back').onclick=$('modes-back').onclick=backInLobby;
 $('open-garage').onclick=()=>garage.open({inspect:true});
+$('race-online').onclick=()=>onlineFlow.open();
 setLobbyView('main');
 let hubLeaving=false,hubLeaveTimer=0,hubSessionLeft=false;
 function returnToHub(){
@@ -430,6 +440,7 @@ const HUB_LEAVE_MS=5000;
 function stillHere(){
   if(!hubLeaving)return;
   hubLeaving=false;clearTimeout(hubLeaveTimer);
+  if(online?.live)home();
   if(hubSessionLeft)hub.link.noteSessionError({code:'session_closed'});
 }
 window.addEventListener('pageshow',stillHere);
@@ -466,10 +477,11 @@ function settingsPanel(){
   const inRace=screen==='game';
   const back=inRace?()=>pause('pause-settings'):closePanel;
   showPanel('settings',boardHeading('Settings')+`<div class="timing-rows">
-    <label class="setting-row" for="graphics-choice">Graphics quality<select id="graphics-choice">${options(TIER_IDS.map(id=>[id,TIERS[id].label]),gfx.id)}</select></label>
+    <label class="setting-row" for="graphics-choice">Graphics quality<select id="graphics-choice">${options(TIER_IDS.map(id=>[id,tierFor(id).label]),gfx.id)}</select></label>
     <p id="graphics-help" class="setting-note" hidden></p>
     ${inRace?'':'<button id="graphics-reload" hidden>Reload to apply</button>'}
     <button id="audio">Sound<strong></strong></button>${volumeRowsHtml(audio.volumes())}<button id="motion-setting">Reduce speed lines<strong></strong></button>
+    ${touchDrive.available?'<button id="touch-auto">Automatic acceleration<strong></strong></button>':''}
     <button id="edit-pad">Controller setup<strong aria-hidden="true">›</strong></button>
     <button class="section-break" id="graphics-done">${inRace?(online?'Back to race menu':'Back to pause'):'Back to main menu'}</button>
   </div>`,back);
@@ -481,10 +493,17 @@ function settingsPanel(){
   };
   $('graphics-choice').onchange=event=>{setGraphics(event.target.value);paintQuality();};
   if($('graphics-reload'))$('graphics-reload').onclick=()=>{
-    const url=new URL(location.href);url.searchParams.delete('quality');location.replace(url);
+    const url=new URL(location.href);url.searchParams.delete('quality');
+    // The hub opens games at `#g=low`, which stays in the address. Replacing an address that ends in
+    // a fragment with itself only jumps within the page, so an unchanged one needs a real reload.
+    if(url.href===location.href)location.reload();else location.replace(url);
   };
   $('audio').onclick=soundToggle;updateSound();bindVolumeRows($('overlay'),audio);
   $('motion-setting').onclick=()=>{input.settings.reduceSpeedLines=!input.settings.reduceSpeedLines;input.save();paintMotion();};
+  if($('touch-auto')){
+    const paint=()=>{const on=input.settings.touchAuto;$('touch-auto').querySelector('strong').textContent=on?'On':'Off';$('touch-auto').setAttribute('aria-pressed',String(on));};
+    $('touch-auto').onclick=()=>{input.settings.touchAuto=!input.settings.touchAuto;input.save();paint();};paint();
+  }
   paintMotion();paintQuality();
   $('edit-pad').onclick=controller;$('graphics-done').onclick=back;
   $('graphics-choice').focus({preventScroll:true});
@@ -496,15 +515,17 @@ function restartSection(){
 }
 function drivingControls(){
   const back=()=>pause('driving-help');
-  const pairs=[['WASD / ↑↓←→','Drive'],[keyNames('drift'),'Hop & drift'],[keyNames('driftBoost'),'Drift boost']];
+  const touch=input.deviceName==='Touch';
+  let pairs=[['WASD / ↑↓←→','Drive'],[keyNames('drift'),'Hop & drift'],[keyNames('driftBoost'),'Drift boost']];
   if(state.mode!=='trial')pairs.push([keyNames('item'),state.mode==='test'?'Use item':'Use item (hold to swap)']);
   if(state.mode==='test')pairs.push([keyNames('prev'),'Previous item'],[keyNames('next'),'Next item']);
   if(player?.car==='barrage'&&state.mode!=='trial')pairs.push([keyNames('blasters'),'Pulse blasters']);
   pairs.push([keyNames('lookBack'),'Look back'],[keyNames('distance'),'Camera distance'],[keyNames('map'),'Minimap']);
   if(!online)pairs.push([keyNames('reset'),'Restart']);
   pairs.push([keyNames('pause'),'Pause'],['N N','Feedback']);
+  if(touch)pairs=touchHelp({auto:input.settings.touchAuto,items:state.mode!=='trial',blasters:player?.car==='barrage'&&state.mode!=='trial'});
   showPanel('driving',boardHeading('Driving controls')+`<dl class="driving-list">${pairs.map(([key,action])=>'<div><dt>'+action+'</dt><dd>'+key+'</dd></div>').join('')}</dl>
-    <p>Steer and hold drift through the hop. Press boost in the marked zone to chain up to three boosts.</p>
+    <p>${touch?TOUCH_TIP:'Steer and hold drift through the hop. Press boost in the marked zone to chain up to three boosts.'}</p>
     <div class="timing-rows"><button id="edit-pad">Controller setup</button><button id="driving-back">Back</button></div>`,back);
   $('edit-pad').onclick=controller;$('driving-back').onclick=back;
 }
@@ -532,7 +553,7 @@ function graphicsPanel(){
 }
 // `back` is where Cancel goes: the pause menu, or straight back to the race when R asked.
 function confirmRaceAction(restart,back=()=>pause(restart?'retry':'leave-race')){
-  showPanel(restart?'restart':'race-exit',boardHeading(restart?'Restart?':'Leave race?')+`<p>This attempt will end.</p><div class="timing-rows">
+  showPanel(restart?'restart':'race-exit',boardHeading(restart?'Restart?':'Leave race?')+`<p>${online?'You leave the race, and the computer drives on for you.':'This attempt will end.'}</p><div class="timing-rows">
     <button id="stay-racing">Cancel</button>${restart?'<button id="confirm-restart">Restart</button>':'<button id="back-home">Return to paddock</button><button id="pause-hub">Return to hub</button>'}</div>`,back);
   $('stay-racing').onclick=back;
   if(restart)$('confirm-restart').onclick=restartSection;
@@ -648,9 +669,70 @@ function paintRadio(spoken){
 const lapsText=laps=>laps===1?'1 lap':laps+' laps';
 const onlineNote=()=>`Test build: the race server and the other players run inside this page, each on a simulated connection of ${onlineDev.latencyMs} ms each way.`;
 function leaveOnline(){
+  onlineFlow.close();
   if(!online)return;
-  online.dispose();online=null;
+  online.dispose();onlineOver();
+}
+function onlineOver(){
+  online=null;
   runner=session.runner;state=session.state;player=runner.localActor;view=player?runner.hud():null;
+}
+// ---- Online races through the hub: src/online/flow.js decides, src/online/screens.js draws ----
+let onlineShown=null;
+const onlineFlow=createOnlineFlow({
+  hub,racer:()=>garage.selection(),
+  courses:CIRCUITS.map(({id,name})=>({id,name})),courseId:()=>chosenCourse.id,
+  loadCourse:loadRoomCourse,
+  // The race can be set up before the lobby has loaded its circuit.
+  createWorld(config){loadRoomCourse(config.courseId);return createSimWorld({...config,track,play});},
+  onMatch(match){
+    if(match){online=match;runner=match.runner;}
+    else if(online?.live)onlineOver();
+  },
+  onView:paintOnline,
+});
+const onlineActions={
+  ...Object.fromEntries(['find','showCreate','create','showCode','join','cancel','leave','back','retry','again']
+    .map(name=>[name,(...args)=>onlineFlow[name](...args)])),
+  // The race starts from a message, not a press, so sound is unlocked by the press before it.
+  ready(on){audio.unlock();onlineFlow.ready(on);},
+  changeRacer(){closePanel();garage.open({inspect:true,onClose:()=>onlineFlow.open()});},
+  openHub:()=>returnToHub(),reload:()=>location.reload(),
+  close(){if(screen==='game')home();else onlineFlow.close();},
+};
+function loadRoomCourse(id){
+  const course=CIRCUITS.find(circuit=>circuit.id===id);
+  if(!course)throw new Error('unknown circuit '+id);
+  loadCourse(course);
+}
+const onlineHeading=title=>`<h2 id="panel-title">${title}<i aria-hidden="true">///</i></h2>`;
+// What the online menu wants to show while the player writes feedback. A panel would take the
+// focus out of the note, so it waits until the feedback window closes.
+let onlineHeld=null;
+function paintOnline(shown){
+  if(feedbackHold.held()){onlineHeld={shown};return;}
+  onlineHeld=null;
+  const before=onlineShown;onlineShown=shown;
+  const note=shown?.screen==='race'?shown.note:'';
+  setText('online-note',note);setHidden($('online-note'),!note);
+  if(!shown){if(modal==='online')closePanel();return;}
+  if(shown.screen==='race'){
+    if(before?.screen==='race')return;
+    // The server has set the race: draw it now. Its countdown starts a moment later.
+    showRaceScreen();raceReady('Online race');
+    return;
+  }
+  // Changing the driver and car: the menu comes back when the garage closes.
+  if(garage.active)return;
+  const finished=shown.screen==='results',name=finished?'finish':'online',root=$('overlay').firstElementChild;
+  if(modal===name&&before?.screen===shown.screen&&patchOnlineScreen(root,shown))return;
+  if(finished){
+    if(player)hud();
+    audio.result({place:shown.results.place,racers:shown.results.racers,mode:'race',record:false});
+    resultsGuard.open(performance.now());
+  }else if(screen==='game')showPaddock();
+  showPanel(name,onlineScreenHtml(shown,finished?{}:{heading:onlineHeading}),finished?home:()=>onlineFlow.back());
+  bindOnlineScreen(root,shown,onlineActions);
 }
 async function openOnline(){
   if(!loadOnlineDev)return;
@@ -722,6 +804,11 @@ const itemTouch=holdButton(itemHud,{
   abort(){hudItemDown=false;hudItemPressed=false;itemHold=-1;},
 });
 itemHud.onclick=event=>{if(event.detail===0&&itemHudLive())hudItemPressed=true;};
+// Steering, drift, brake and the rest of driving by touch. input.poll() reads it with the keys and the pad.
+const touchDrive=createTouchDrive({root:$('game'),input,state:()=>({
+  driving:screen==='game'&&!modal&&!controllerOpen&&!feedbackHold.held()&&!!player,
+  countdown:state.countdown,flying:!!player?.kart.flying,car:player?.car,mode:state.mode,
+})});
 function itemGesture(c,dt){
   const pressed=c.itemPressed||hudItemPressed,down=c.item||hudItemDown;
   c.itemPressed=false;hudItemPressed=false;
@@ -840,7 +927,7 @@ function menuPad(){
     const action=modalPadAction({modal,edges:edge,index,count:list.length,tagName:current?.tagName});
     if(['close','home','back-to-pause'].includes(action.type))backFromPanel();
     else if(action.type==='focus')list[action.index]?.focus();
-    else if(action.type==='select'){
+    else if(action.type==='select'&&current.type!=='text'){
       if(current.tagName==='INPUT'){
         if(action.direction>0)current.stepUp();else current.stepDown();
         current.dispatchEvent(new Event('input',{bubbles:true}));current.dispatchEvent(new Event('change',{bubbles:true}));
@@ -888,7 +975,7 @@ window.addEventListener('keydown',e=>{
       const first=buttons[0],last=buttons.at(-1);
       if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}
       else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}
-    }else if(arrows.includes(e.key)&&document.activeElement?.tagName!=='SELECT'&&!(document.activeElement?.type==='range'&&(e.key==='ArrowLeft'||e.key==='ArrowRight'))){
+    }else if(arrows.includes(e.key)&&document.activeElement?.tagName!=='SELECT'&&!(/^(range|text)$/.test(document.activeElement?.type)&&(e.key==='ArrowLeft'||e.key==='ArrowRight'))){
       e.preventDefault();moveFocus(buttons,arrows.indexOf(e.key)<2?-1:1);
     }
     return;
@@ -1101,7 +1188,7 @@ function hud(){
  const notice=a.noticeTime>0&&!a.notice.endsWith(' INCOMING')?a.notice:'';
  const grade=b.feedbackTime>0?b.feedback:'';
  // The first seconds of each flight teach the Sky Lane controls.
- const skyTip=k.flying&&state.elapsed-flightStartedAt<2.6&&!notice&&!grade?(input.deviceName==='Keyboard'?'W DIVE · S CLIMB · Q CARVE · Q+A/D ROLL':'STICK PITCH · DRIFT CARVE · DRIFT+STEER ROLL'):'';
+ const skyTip=k.flying&&state.elapsed-flightStartedAt<2.6&&!notice&&!grade?(input.deviceName==='Touch'?(input.settings.invertPitch?'THUMB UP CLIMBS · DOWN DIVES':'THUMB UP DIVES · DOWN CLIMBS')+' · DRIFT CARVES':input.deviceName==='Keyboard'?'W DIVE · S CLIMB · Q CARVE · Q+A/D ROLL':'STICK PITCH · DRIFT CARVE · DRIFT+STEER ROLL'):'';
  const iceDistance=!k.flying&&!k.fall?(track.distanceToIce?.(k.s)??Infinity):Infinity;
  const wetDistance=!k.flying&&!k.fall?(track.distanceToWet?.(k.s)??Infinity):Infinity;
  const iceTip=iceDistance===0?'ICE · REDUCED GRIP':iceDistance<60?'ICE AHEAD · BRAKE EARLY'
@@ -1145,8 +1232,8 @@ function hud(){
  setText('item-key',frontRolling?'ITEM ROULETTE':state.mode==='test'?'UNLIMITED  ∞':'ITEM');
  if(state.mode==='test'){
    for(let i=0;i<inventory.children.length;i++)setAttr(inventory.children[i],'aria-pressed',String(i===a.held));
-   const switchKey=input.deviceName==='Keyboard'?'X / I':bindingName(input.settings.bindings.next);
-   setText('item-cycle',(a.held===8?a.charges+' CHARGES · ':'')+switchKey+' · NEXT');
+   const switchKey=input.deviceName==='Touch'?'':(input.deviceName==='Keyboard'?'X / I':bindingName(input.settings.bindings.next))+' · NEXT';
+   setText('item-cycle',[a.held===8?a.charges+' CHARGES':'',switchKey].filter(Boolean).join(' · '));
  }else setText('item-cycle',a.held===8?a.charges+' CHARGES':'');
  $('item-hud').hidden=state.mode==='trial';
  ctx.clearRect(0,0,map.width,map.height);
@@ -1218,7 +1305,8 @@ function raceFrame(now,dt,rawDt,c){
  perf.recordFrame(rawDt*1000,renderer,now);
  scaler.sample(debugFrameMs||rawDt*1000);
  noteCrumbs();
- if(online){if(online.finished()){hud();onlineResults();}}
+ if(online?.live)onlineFlow.frame(dt);
+ else if(online){if(online.finished()){hud();onlineResults();}}
  else if(state.done){hud();finish();}
 }
 function frameStep(now){
@@ -1232,7 +1320,9 @@ function frameStep(now){
  // The paddock always renders at the tier's full resolution; only a race is scaled.
  const ratio=basePixelRatio(gfx,dpr,area)*(screen==='game'?scaler.scale:1),resized=W&&H&&(W!==w||H!==h);
  // An online race runs on whatever this page shows; only the feedback tool's frozen frame stops it.
- const racingOn=online&&screen==='game';
+ // Asked each time: a gamepad press in a panel can end the race in the middle of this frame, and the
+ // single-player race behind it must not run then.
+ const racingOn=()=>online&&screen==='game';
  if(resized||ratio!==pixelRatio){
    if(ratio!==pixelRatio){pixelRatio=ratio;renderer.setPixelRatio(ratio);}
    if(resized){w=W;h=H;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();scaler.restart();}
@@ -1241,27 +1331,30 @@ function frameStep(now){
    if(screen==='game'&&w&&h&&(modal||controllerOpen||feedbackHold.held())){track.drawVisuals(player?.kart?.s,camera);renderer.render(world,camera);}
  }
  // Frames outside a running race only teach the scaler how fast this screen refreshes.
- if(screen!=='game'||feedbackHold.held()||(!racingOn&&(modal||controllerOpen)))scaler.observe(rawDt*1000);
+ if(screen!=='game'||feedbackHold.held()||(!racingOn()&&(modal||controllerOpen)))scaler.observe(rawDt*1000);
  // The in-page server and the other players keep going whatever this page is doing.
  if(online)online.pump(now);
  if(feedbackHold.held())return;
+ if(onlineHeld)paintOnline(onlineHeld.shown);
  const c=input.poll();
- if(controllerOpen){menuPad();if(racingOn)raceFrame(now,dt,rawDt,null);return;}
+ if(controllerOpen){menuPad();if(racingOn())raceFrame(now,dt,rawDt,null);return;}
  if(screen==='lobby'){
    menuPad();if(garage.active&&w&&h)paddock.render(renderer,animation,w,h);
    perf.recordFrame(rawDt*1000,renderer,now);
-   const label=input.gamepadName?'GAMEPAD CONNECTED':'KEYBOARD';
-   if($('device-info').lastElementChild.textContent!==label)$('device-info').innerHTML=icon(input.gamepadName?'pad':'keyboard')+'<span>'+label+'</span>';
+   const byTouch=input.deviceName==='Touch';
+   const label=byTouch?'TOUCH':input.gamepadName?'GAMEPAD CONNECTED':'KEYBOARD';
+   if($('device-info').lastElementChild.textContent!==label)$('device-info').innerHTML=icon(byTouch||input.gamepadName?'pad':'keyboard')+'<span>'+label+'</span>';
    const bindings=input.settings.bindings;
-   const hints=input.gamepadName
+   const hints=byTouch?[['LEFT THUMB','Steer'],['RIGHT THUMB','Drift · Boost · Item']]:input.gamepadName
      ? [[bindingName(bindings.throttle),'Drive'],[bindingName(bindings.drift),'Drift'],[bindingName(bindings.driftBoost),'Boost'],[bindingName(bindings.item),'Item']]
      : [['WASD','Drive'],['Q','Drift'],['E','Boost'],['SPACE','Item']];
    const key=hints.map(([k,v])=>k+v).join('|');
    if($('driving-keys').dataset.key!==key){$('driving-keys').dataset.key=key;$('driving-keys').innerHTML=hints.map(([k,v])=>'<kbd>'+k+'</kbd> '+v).join(' ');}
-   if(online)onlineLobbyFrame(dt);
+   if(online?.live)onlineFlow.frame(dt);
+   else if(online)onlineLobbyFrame(dt);
  }else if(modal){
    menuPad();
-   if(racingOn)raceFrame(now,dt,rawDt,null);
+   if(racingOn())raceFrame(now,dt,rawDt,null);
  }
  else if(c.pausePressed){pause();}
  // An online race cannot pause. The keyboard can take over there, as here.

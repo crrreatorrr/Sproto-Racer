@@ -71,7 +71,9 @@ function settingsFromDisk() {
     deadzone: Number.isFinite(saved.deadzone) ? Math.max(0, Math.min(0.4, saved.deadzone)) : 0.14,
     invert: saved.invert === true,
     invertPitch: saved.invertPitch === true,
-    reduceSpeedLines: saved.reduceSpeedLines === true
+    reduceSpeedLines: saved.reduceSpeedLines === true,
+    // Touch driving accelerates by itself after GO; off shows a GAS button instead.
+    touchAuto: saved.touchAuto !== false
   };
 }
 
@@ -110,6 +112,8 @@ export function createInput() {
   // The pad that is driving, or null while the keyboard is.
   let drivingPad = null;
   let blocked = false;
+  // The on-screen controls (src/touch-drive.js), once attached.
+  let touch = null;
 
   function padHoldsDrift() {
     return readBinding(api.rawPad(),settings.bindings.drift,settings.deadzone)>=0.5;
@@ -122,19 +126,20 @@ export function createInput() {
     keys.add(event.code);
     activeDevice = 'Keyboard';
     drivingPad = null;
+    touch?.yield('keyboard');
   }
   function keyup(event) {
     if(event.code==='KeyQ' && keys.has(event.code) && !padHoldsDrift())keyDriftReleased=true;
     keys.delete(event.code);
   }
-  function clear() { keys.clear(); freshKeys.clear(); keyDriftReleased=false; pendingSlot=null; }
+  function clear() { keys.clear(); freshKeys.clear(); keyDriftReleased=false; pendingSlot=null; touch?.release(); }
   window.addEventListener('keydown', keydown);
   window.addEventListener('keyup', keyup);
   window.addEventListener('blur', clear);
 
   const api = {
     settings,
-    get deviceName() { return activeDevice !== 'Keyboard' && !api.rawPad() ? 'Keyboard' : activeDevice; },
+    get deviceName() { return touch?.on ? 'Touch' : activeDevice !== 'Keyboard' && !api.rawPad() ? 'Keyboard' : activeDevice; },
     get gamepadName() { return api.rawPad()?.id ?? ''; },
     rawPad() {
       const pads = listPads();
@@ -143,6 +148,12 @@ export function createInput() {
       if (selected) activePadIndex = selected.index;
       return selected;
     },
+    /**
+     * Adds the on-screen controls. `read()` is asked once per poll for what is held and what was
+     * pressed or let go since the last one, or null while they are hidden or nobody is driving.
+     * `yield(by)` tells them a key or a gamepad drives now, `release()` that every finger is gone.
+     */
+    attachTouch(source) { touch = source; },
     save() { try { localStorage.setItem(STORAGE, JSON.stringify(settings)); } catch {} },
     setBinding(action, code) {
       if (!Object.hasOwn(DEFAULT_BINDINGS, action) || !validBinding(code)) return;
@@ -159,6 +170,7 @@ export function createInput() {
       settings.invert = false;
       settings.invertPitch = false;
       settings.reduceSpeedLines = false;
+      settings.touchAuto = true;
       api.save();
     },
     /** Spends the key that closed a menu, so it does not act on the race. Other held keys stay down. */
@@ -179,23 +191,31 @@ export function createInput() {
     },
     poll() {
       const pad = blocked ? null : api.rawPad();
+      const finger = blocked ? null : touch?.read() ?? null;
+      // A pad that was put down for the touch controls can leave without stopping the race.
+      if (touch?.on) drivingPad = null;
       const padLost = !blocked && drivingPad !== null && !listPads().some(p => p.index === drivingPad);
       if (padLost) drivingPad = null;
       const values = {}, pressed = {}, released = {}, padValues = {}, keyValues = {};
+      let padDrives = false;
       for (const [action] of ACTIONS) {
         const padValue = readBinding(pad, settings.bindings[action], settings.deadzone);
-        if (padValue > 0.25) { activeDevice = pad.id || 'Gamepad'; drivingPad = pad.index; }
+        if (padValue > 0.25) { activeDevice = pad.id || 'Gamepad'; drivingPad = pad.index; padDrives = true; }
         const bindings = keyBindings[action];
         const keyboardHeld = bindings.some(key => keys.has(key));
         const keyboardEdge = bindings.some(key => freshKeys.has(key));
-        const digital = padValue >= 0.5 || keyboardHeld;
+        const fingerHeld = !!finger?.held[action];
+        // A tap that began and ended since the last poll. Not a new press if a key or the pad holds the action.
+        const fingerEdge = !!finger?.pressed[action] && padValue < 0.5 && !keyboardHeld;
+        const digital = padValue >= 0.5 || keyboardHeld || fingerHeld;
         padValues[action] = padValue;
         keyValues[action] = keyboardHeld ? 1 : 0;
-        values[action] = Math.max(keyboardHeld ? 1 : 0, padValue);
-        pressed[action] = !blocked && ((digital && !previous[action]) || keyboardEdge);
+        values[action] = Math.max(keyboardHeld || fingerHeld ? 1 : 0, padValue);
+        pressed[action] = !blocked && ((digital && !previous[action]) || keyboardEdge || fingerEdge);
         released[action]=!digital&&previous[action];
         previous[action] = digital;
       }
+      if (padDrives) touch?.yield('pad');
       const slot=pendingSlot;
       pendingSlot=null;
       freshKeys.clear();
@@ -205,17 +225,23 @@ export function createInput() {
       const dpad=settings.scheme==='classic' ?
         ((!used.includes('b15')&&pad?.buttons[15]?.pressed?1:0)-(!used.includes('b14')&&pad?.buttons[14]?.pressed?1:0)):0;
       const raw=fromPad||dpad;
-      const steer=fromKeys||(settings.invert?-raw:raw);
-      const driftReleased=released.drift||keyDriftReleased;
+      const ownSteer=fromKeys||(settings.invert?-raw:raw);
+      const steer=finger&&Math.abs(finger.steer)>Math.abs(ownSteer)?finger.steer:ownSteer;
+      const fingerDriftReleased=!!finger?.driftReleased&&!keyValues.drift&&padValues.drift<0.5;
+      const driftReleased=released.drift||keyDriftReleased||fingerDriftReleased;
       keyDriftReleased=false;
       // Sky Lane pitch: W / Up dives and S / Down climbs; on a pad the left stick
       // pushes up to dive. Speed is automatic in the air, so these keys are free.
       const keyPitch=(keyBindings.throttle.some(k=>keys.has(k))?1:0)-(keyBindings.brake.some(k=>keys.has(k))?1:0);
       const stickY=pad?.axes?.[1]??0;
       const padPitch=Math.abs(stickY)>settings.deadzone?-stickY*(settings.invertPitch?-1:1):0;
-      const pitch=blocked?0:(keyPitch||padPitch);
+      const ownPitch=keyPitch||padPitch;
+      const fingerPitch=(finger?.pitch??0)*(settings.invertPitch?-1:1);
+      const pitch=blocked?0:Math.abs(fingerPitch)>Math.abs(ownPitch)?fingerPitch:ownPitch;
+      // Braking beats automatic gas, whichever device brakes: reverse needs the throttle shut.
+      const throttle=finger?.auto&&values.brake<0.05&&values.reverse<0.05?1:values.throttle;
       return {
-        throttle: values.throttle, brake: values.brake, reverse:values.reverse, mapPressed:pressed.map, steer, pitch,
+        throttle, brake: values.brake, reverse:values.reverse, mapPressed:pressed.map, steer, pitch,
         driftHeld:!!previous.drift,driftPressed:pressed.drift,driftReleased,driftBoostPressed:pressed.driftBoost,
         distancePressed:pressed.distance,lookBack:!!previous.lookBack,
         blasters:!!previous.blasters,blastersPressed:pressed.blasters,

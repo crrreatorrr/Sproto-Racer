@@ -42,6 +42,20 @@ describe('the key that closes a menu (INPUT-1)', () => {
   });
 });
 
+describe('a page that goes out of sight', () => {
+  it('lets go of every key, also when the phone never says the key went up', () => {
+    key('keydown', 'KeyW');
+    key('keydown', 'KeyA');
+    expect(input.poll().throttle).toBe(1);
+    const hide = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+    document.dispatchEvent(new Event('visibilitychange'));
+    hide.mockReturnValue(false);
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(input.poll()).toMatchObject({ throttle: 0, steer: 0 });
+    hide.mockRestore();
+  });
+});
+
 describe('losing the controller (INPUT-3)', () => {
   it('reports the pad that was driving, once', () => {
     pads = [pad(0, [0])];

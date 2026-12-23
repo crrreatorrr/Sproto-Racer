@@ -2,14 +2,14 @@ import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bindOnlineScreen, onlineScreenHtml, patchOnlineScreen } from '../src/online/screens.js';
 
-const ACTIONS = ['find', 'showCreate', 'create', 'showCode', 'join', 'cancel', 'ready', 'leave', 'back', 'retry', 'again',
+const ACTIONS = ['find', 'showCreate', 'create', 'showCode', 'join', 'cancel', 'ready', 'leave', 'back', 'retry', 'again', 'raceAgain',
   'changeRacer', 'openHub', 'reload', 'close'];
 const heading = (title) => `<h2 id="panel-title">${title}<i aria-hidden="true">///</i></h2>`;
 const view = (screen, more = {}) => ({
   screen, kind: null, message: null, racer: { car: 'Apex', driver: 'Pip' }, playersOnline: null,
   courses: [{ id: 'track07', name: 'Breakwater Bend' }, { id: 'track04', name: 'Orchid Run' }], courseId: 'track04',
   codeText: '', seconds: 0, room: null, players: [], courseReady: false, saidReady: false, connection: 'ok', note: '',
-  results: null, ...more,
+  results: null, rematch: null, ...more,
 });
 const ROOM = { code: 'ABC234', courseId: 'track07', courseName: 'Breakwater Bend', laps: 3, seats: 6 };
 const PIP = { key: 'a', name: 'Pip', car: 'Apex', driver: 'Pip', ready: false, me: true, connected: true };
@@ -71,6 +71,10 @@ describe('every online screen', () => {
       [view('results', { kind: 'quick', results: RESULTS }), 'Race complete', [['Find another race', 'again'], ['Leave', 'close']]],
       [view('results', { kind: 'private', results: RESULTS }), 'Race complete',
         [['New private room', 'again'], ['Join with a code', 'showCode'], ['Leave', 'close']]],
+      [view('results', { kind: 'private', results: RESULTS, rematch: { state: 'open', text: '' } }), 'Race complete',
+        [['Race again', 'raceAgain'], ['New private room', 'again'], ['Leave', 'close']]],
+      [view('results', { kind: 'quick', results: RESULTS, rematch: { state: 'started', text: 'Rook wants to race again.' } }), 'Race complete',
+        [['Race again', 'raceAgain'], ['Find another race', 'again'], ['Leave', 'close']]],
     ];
     for (const [shown, title, presses] of cases) {
       show(shown);
@@ -460,6 +464,56 @@ describe('results', () => {
     expect(buttons()).toEqual(['New private room', 'Join with a code', 'Leave']);
     expect($('#again').textContent).toBe('New private room');
     expect(text()).toContain('To race this group again, one player makes a new room and shares its code.');
+  });
+});
+
+describe('racing the same group again', () => {
+  const after = (rematch, kind = 'private') => view('results', { kind, results: RESULTS, rematch });
+
+  it('comes first while the hub offers it', () => {
+    show(after({ state: 'open', text: '' }));
+    expect(buttons()).toEqual(['Race again', 'New private room', 'Leave']);
+    expect(document.activeElement).toBe($('#race-again'));
+    expect(text()).not.toContain('makes a new room and shares its code');
+  });
+
+  it('says who asked, in a line that is read out, and never as markup', () => {
+    show(after({ state: 'open', text: '' }, 'quick'));
+    const line = $('.online-status[role="status"]');
+    expect(patchOnlineScreen(root, after({ state: 'started', text: '<b>Rook</b> wants to race again.' }, 'quick'))).toBe(true);
+    expect($('.online-status')).toBe(line);
+    expect(line.textContent).toBe('<b>Rook</b> wants to race again.');
+    expect(document.activeElement).toBe($('#race-again'));
+  });
+
+  it('cannot be pressed twice, and keeps the focus while it waits', () => {
+    show(after({ state: 'open', text: '' }));
+    $('#race-again').click();
+    patchOnlineScreen(root, after({ state: 'asked', text: '' }));
+    $('#race-again').click();
+    expect(calls()).toEqual([['raceAgain']]);
+    expect(text()).toContain('Getting the next race ready.');
+    expect(document.activeElement).toBe($('#race-again'));
+  });
+
+  it('does not send the group to a new room while online racing is switched off', () => {
+    show(after({ state: 'closed', text: 'Online racing is switched off right now.', off: true }));
+    expect(text()).toContain('switched off');
+    expect(text()).not.toContain('makes a new room');
+  });
+
+  it('goes back to the other ways on when it is no longer possible', () => {
+    show(after({ state: 'open', text: '' }));
+    patchOnlineScreen(root, after({ state: 'closed', text: 'This room has closed.' }));
+    expect(buttons()).toEqual(['New private room', 'Join with a code', 'Leave']);
+    expect(text()).toContain('This room has closed.');
+    expect(root.contains(document.activeElement)).toBe(true);
+  });
+
+  it('tells the lobby of the next race what it waits for', () => {
+    show(lobby({ room: { ...ROOM, again: true } }));
+    // Not "or after a short wait": after the wait the race still needs everyone here to be ready.
+    expect(text()).toContain('The race waits a short time for everyone from the last race. Then it starts when everyone here is ready.');
   });
 });
 

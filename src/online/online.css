@@ -10,7 +10,8 @@
 #overlay[data-panel]:has(.online-screen) .panel h2 {margin:0 0 14px;overflow-wrap:anywhere}
 
 .online-screen {display:flex;flex-direction:column;gap:12px;flex:1 0 auto;outline:none}
-.online-screen .timing-rows {flex:1 0 auto}
+/* minmax: a long circuit name is cut short instead of pushing the rows off the panel. */
+.online-screen .timing-rows {flex:1 0 auto;grid-template-columns:minmax(0,1fr)}
 .online-sr {position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #overlay .online-screen p {margin:0;font:16px/1.4 Arial,Helvetica,sans-serif;color:#d3dbd5}
 /* An empty line keeps its place for screen readers and takes no room. */
@@ -35,8 +36,10 @@
 #overlay .online-screen .online-racer p {font:italic 800 24px/1.1 var(--display)}
 #overlay .online-screen .online-racer p b {color:var(--lime)}
 #overlay .online-screen .setting-row {margin:0}
-#overlay .online-screen .setting-row select {max-width:68%;min-height:44px;font-size:max(16px,1em);text-overflow:ellipsis}
+#overlay .online-screen .setting-row select {min-width:0;max-width:68%;min-height:44px;font-size:max(16px,1em);text-overflow:ellipsis}
 #overlay .online-screen .online-clock {font:700 clamp(40px,8vw,64px)/1 var(--mono);color:var(--lime)}
+/* While a controller is in use (`data-pad`, set in main.js): left and right change the circuit. The arrows are not read out. */
+#overlay[data-pad] .online-screen .setting-row::after {content:'‹ ›';content:'‹ ›' / '';flex:none;letter-spacing:.12em}
 
 .online-code {display:flex;flex-direction:column;gap:8px;flex:1 0 auto}
 #overlay .online-screen .online-code label {display:block;margin:0;font:700 16px/1.2 var(--mono);color:var(--paper)}
@@ -44,6 +47,9 @@
 .online-code input {width:100%;min-width:0;min-height:56px;padding:6px 12px;border:2px solid #9ba9a6;border-radius:2px;background:#0b1316;color:var(--paper);font:700 28px/1.2 var(--mono);letter-spacing:.12em;text-transform:uppercase;user-select:text;-webkit-user-select:text}
 .online-code input:focus {outline:3px solid var(--lime);outline-offset:1px}
 .online-code input[aria-invalid="true"] {border-color:var(--orange)}
+/* The letter a controller is choosing is the selected one. */
+.online-code input::selection {background:var(--lime);color:#10191c}
+#overlay:not([data-pad]) #room-code-pad {display:none}
 
 /* Lobby and results: one column, with the buttons kept in view at the bottom while the list scrolls. */
 .online-split {display:flex;flex-direction:column;gap:12px;flex:1 0 auto}
@@ -54,9 +60,12 @@
 #overlay .online-screen .online-course {margin-bottom:6px;font:italic 800 20px/1.1 var(--display);color:var(--paper)}
 #overlay .online-screen .online-status {color:var(--orange);font-weight:700}
 #overlay .online-screen .online-note {color:var(--lime)}
+/* Above "Race again" the line is good news. Without that button it says why there is none. */
+#overlay .online-screen .online-status:has(+#race-again) {color:var(--lime)}
 .online-actions {position:sticky;bottom:0;z-index:1;display:grid;grid-template-columns:3fr 2fr;gap:8px;margin:auto -6px 0;padding:10px 6px 6px;border-top:1px solid #a0aaa4;background:#121d21}
 .online-actions.is-results {grid-template-columns:1fr 1fr}
-.online-actions p,.is-results .primary,.is-results button:nth-of-type(2):last-of-type {grid-column:1/-1}
+/* The main button has a row to itself, and so has the last one when it would stand alone in half of one. */
+.online-actions p,.is-results .primary,.is-results button:nth-of-type(even):last-of-type {grid-column:1/-1}
 
 #overlay .online-screen .online-list {margin:0;gap:4px}
 #overlay .online-screen .online-list li {display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 10px;font:14px/1.25 Arial,Helvetica,sans-serif;color:var(--paper)}
@@ -85,14 +94,18 @@
   .online-screen,.online-code {gap:6px}
   #overlay .online-screen p {font-size:15px;line-height:1.3}
   #overlay .online-screen :is(button,.setting-row) {min-height:44px}
-  .online-racer {padding-bottom:6px}
-  #overlay .online-screen .section-break {margin-top:0}
+  .online-racer {flex-wrap:nowrap;padding-bottom:6px}
+  .online-racer button {flex:none}
+  /* Two columns, so that the way back is in view as well. */
+  .online-screen:is([data-screen="menu"],[data-screen="code"]) .timing-rows {grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 18px}
+  #overlay .online-screen .section-break {margin-top:0;border-top-color:transparent}
   #overlay .online-screen .online-clock {font-size:34px}
   .online-code input {min-height:46px;font-size:24px}
   .online-split {display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:auto auto auto 1fr;gap:6px 18px;align-items:start}
   .online-split>.online-people {grid-column:1;grid-row:1/-1}
   .online-split>:not(.online-people) {grid-column:2}
   .online-actions {position:static;margin:0;padding:0;border:0;background:none}
+  .is-results:has(button:nth-of-type(4)) .primary,.is-results button:nth-of-type(4):last-of-type {grid-column:auto}
   .online-code-row {flex-wrap:nowrap;gap:8px}
   .online-code-row button {min-width:0;white-space:nowrap}
   #overlay .online-screen :is(.online-racer,.online-code-row,.online-actions) button {padding:4px 8px;font-size:20px}

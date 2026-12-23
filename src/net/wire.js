@@ -17,6 +17,10 @@
 //   PING         client -> server   [u32 clientMs]
 //   PONG         server -> client   [u32 clientMs echo][u32 serverTick]
 //
+// Two JSON messages are between the player and the hub's match handler, after the finish:
+//   REMATCH       client -> server  {"yes":true}: race again with this group
+//   REMATCH_STATE server -> clients {"phase":"open"|"started"|"closed","waitS","matchId"?,"name"?,"reason"?}
+//
 // No DOM, timers or platform text codecs here: the server half must run in Nakama's Goja engine.
 
 import {
@@ -38,11 +42,16 @@ export const NET_OP = Object.freeze({
   KEYFRAME: 17,
   SEAT: 18,
   ERROR: 19,
+  // Racing again as a group. The hub handles these two itself; the match host never sees them.
+  REMATCH: 20,
+  REMATCH_STATE: 21,
   LOBBY: OP.PEER,
 });
 
 export const SEAT_KIND_AI = 0;
 export const SEAT_KIND_HUMAN = 1;
+/** The AI drives for a player who is still connected but silent. */
+export const SEAT_KIND_AWAY = 2;
 
 export const KEYFRAME_REASON = Object.freeze({ JOIN: 1, DESYNC: 2, BEHIND: 3, REQUEST: 4 });
 

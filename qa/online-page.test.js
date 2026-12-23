@@ -12,7 +12,7 @@ const flow = vi.hoisted(() => ({ calls: [], on: {}, options: null, feedback: nul
 vi.mock('../src/online/flow.js', () => ({
   createOnlineFlow(options) {
     flow.options = options;
-    const names = ['open', 'close', 'frame', 'find', 'showCreate', 'create', 'showCode', 'join', 'cancel', 'ready', 'leave', 'back', 'retry', 'again'];
+    const names = ['open', 'resume', 'forget', 'close', 'frame', 'find', 'showCreate', 'create', 'showCode', 'join', 'cancel', 'ready', 'leave', 'back', 'retry', 'again', 'raceAgain'];
     return Object.fromEntries(names.map((name) => [name, (...args) => { if (name !== 'frame' && name !== 'close') flow.calls.push([name, ...args]); flow.on[name]?.(...args); }]));
   },
 }));
@@ -177,6 +177,13 @@ function askToLeave() {
 }
 
 describe('online races on the page', () => {
+  it('shows nothing of them without a hub that offers them', () => {
+    dismissStory();
+    expect($('race-online').hidden).toBe(true);
+    expect(network.filter((line) => line.includes('racer.'))).toEqual([]);
+    expect(sent()).toEqual([]);
+  });
+
   it('opens from the main menu and closes again', () => {
     dismissStory();
     $('race-online').click();
@@ -258,6 +265,35 @@ describe('online races on the page', () => {
     expect($('online-note').textContent).toContain('Rook dropped out');
     show({ screen: 'race', kind: 'private', room: ROOM });
     expect($('online-note').hidden).toBe(true);
+  }, 60_000);
+
+  it('forgets a press made while the race is still being fetched', async () => {
+    const { runner } = window.__sprotoRace;
+    const seen = [];
+    const advance = runner.advance;
+    runner.advance = (dt, sample) => advance(dt, sample && (() => { const c = sample(); if (c) seen.push(c.itemPressed); return c; }));
+    const press = () => { window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', key: ' ', bubbles: true })); step(1); window.dispatchEvent(new KeyboardEvent('keyup', { code: 'Space', key: ' ', bubbles: true })); };
+    try {
+      // The online race runs on the real clock, so its next tick takes a moment.
+      const ticks = () => vi.waitFor(() => { step(1); expect(seen.length).toBeGreaterThan(0); }, { timeout: 5000, interval: 5 });
+      await ticks();
+      expect(runner.phase).not.toBe('waiting');
+      seen.length = 0;
+      press();
+      await ticks();
+      expect(seen, 'a press in the race counts').toContain(true);
+      seen.length = 0;
+      const waiting = vi.spyOn(runner, 'phase', 'get').mockReturnValue('waiting');
+      const quiet = runner.advance;
+      runner.advance = () => 0; // no tick runs before the server's race is here
+      press();
+      waiting.mockRestore();
+      runner.advance = quiet;
+      await ticks();
+      expect(seen).not.toContain(true);
+    } finally {
+      runner.advance = advance;
+    }
   }, 60_000);
 
   it('drops the old race and draws the new one when the player has to go back in by another door', () => {
@@ -394,5 +430,17 @@ describe('online races on the page', () => {
     $('back-home').click();
     unplug();
     expect(window.__sprotoRace.online).toBe(null);
+  }, 60_000);
+
+  it('does not come back into the room by itself after the player went to the hub', async () => {
+    const { bootHub } = await import('../src/hub/boot.js');
+    const leave = vi.spyOn(bootHub(), 'leaveForHub').mockImplementation(() => {});
+    sent();
+    $('return-hub').click();
+    if (overlay() === 'story') $('confirm-hub').click();
+    expect(leave).toHaveBeenCalledTimes(1);
+    expect(sent()).toEqual([['forget']]);
+    window.dispatchEvent(new Event('pageshow'));
+    leave.mockRestore();
   }, 60_000);
 });

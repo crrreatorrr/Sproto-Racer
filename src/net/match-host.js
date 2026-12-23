@@ -26,6 +26,7 @@ import {
   MARGIN_NONE,
   NET_OP,
   SEAT_KIND_AI,
+  SEAT_KIND_AWAY,
   SEAT_KIND_HUMAN,
   asBytes,
   createInputsBatcher,
@@ -46,6 +47,8 @@ export const HOST_DEFAULTS = Object.freeze({
   laps: 3,
   seatCount: 6,
   minPlayers: 1,
+  // Players the lobby waits for by name, whoever else is there: a group that races again.
+  expected: Object.freeze([]),
   // Ticks between START and race tick 0, so every client has the message and a clock fix.
   startDelayTicks: 120,
   // Relayed inputs are flushed every 2 ticks: 30 messages a second instead of 60, at the
@@ -57,6 +60,9 @@ export const HOST_DEFAULTS = Object.freeze({
   maxLateTicks: 120,
   // With no fresh input the host repeats the last one for this long, then coasts.
   maxHoldTicks: 30,
+  // A player who is connected but has sent no input for this long (a locked phone, a hidden tab:
+  // a page that runs sends one even with hands off) is away. The AI drives until the next input.
+  awayTicks: 180,
   // Per-player budgets (token buckets, refilled every tick).
   // Inputs: a stalled connection delivers everything it held back at once, so the burst
   // allowance covers four seconds of honest input while the steady rate stays near 60.
@@ -134,7 +140,7 @@ export function createSeatInputQueue(options = {}) {
       future.set(tick, { a: packFrameA(frame), b: packFrameB(frame), buttons: frame.buttons, frame });
       return 'ok';
     },
-    /** The input to use for `tick`, written into `out` as { a, b, margin }. */
+    /** The input to use for `tick`, written into `out` as { a, b, margin, driven }; `driven`: it is the player's, not silence. */
     take(tick, out) {
       const exact = future.get(tick);
       if (exact) {
@@ -150,7 +156,8 @@ export function createSeatInputQueue(options = {}) {
           edges |= 1 << bit;
         }
       }
-      if (heldTick < 0 || tick - heldTick > maxHoldTicks) {
+      out.driven = heldTick >= 0 && tick - heldTick <= maxHoldTicks;
+      if (!out.driven) {
         out.a = 0;
         out.b = (edges << 8) >>> 0;
       } else {
@@ -176,8 +183,9 @@ export function createSeatInputQueue(options = {}) {
   };
 }
 
-function defaultValidateHello(playerId, choice) {
-  return validateRacerChoice({ car: choice.car, driver: choice.driver }, []);
+/** The server's own strings, or nothing: a list that is not one unlocks nothing. */
+function relicList(relics) {
+  return Array.isArray(relics) ? relics.filter((id) => typeof id === 'string') : [];
 }
 
 export function createMatchHost(options = {}) {
@@ -188,7 +196,9 @@ export function createMatchHost(options = {}) {
   const seed = (cfg.seed ?? 1) >>> 0;
   const sendRaw = cfg.send;
   if (typeof sendRaw !== 'function') throw new Error('createMatchHost requires send(playerId, opCode, data)');
-  const validateHello = cfg.validateHello ?? defaultValidateHello;
+  // What a player owns comes from the server with `join`. HELLO is the player's own word.
+  const validateHello = cfg.validateHello
+    ?? ((playerId, choice, relics) => validateRacerChoice({ car: choice.car, driver: choice.driver }, relics, cfg.unlockTable));
   const aiSetup = cfg.aiSetup ?? ((index) => {
     const { car, driver } = racerSetup(index, {});
     return { car: car.id, driver: driver.id };
@@ -205,7 +215,7 @@ export function createMatchHost(options = {}) {
   let keyframeId = 0;
   let pendingHash = null;
   const batcher = createInputsBatcher(MAX_SEATS_LIMIT);
-  const takeScratch = { a: 0, b: 0, margin: 0 };
+  const takeScratch = { a: 0, b: 0, margin: 0, driven: false };
   const frameScratch = [];
   for (let i = 0; i < MAX_SEATS_LIMIT; i++) frameScratch.push({ tick: 0, steer: 0, throttle: 0, brake: 0, reverse: 0, buttons: 0 });
   const seatInputs = Object.create(null);
@@ -254,7 +264,8 @@ export function createMatchHost(options = {}) {
       car: s.car,
       driver: s.driver,
       human: s.human,
-      connected: s.connected,
+      // Whoever has gone silent is away too: for the others it makes no difference.
+      connected: s.connected && !s.away,
     }));
   }
 
@@ -326,7 +337,13 @@ export function createMatchHost(options = {}) {
         gridIndex: order[i],
         // Whether a human was driving when this seat crossed the line (null: not yet).
         finishedByHuman: null,
+        // Ticks from GO to this kart's finish, and how many of them its player drove.
+        raceTicks: 0,
+        drivenTicks: 0,
         lastKeyframeTick: -1e9,
+        // Race ticks since this player's last input.
+        quietTicks: 0,
+        away: false,
         queue: createSeatInputQueue(cfg),
       });
       if (p) p.seat = i;
@@ -355,6 +372,7 @@ export function createMatchHost(options = {}) {
 
   function maybeStart() {
     if (phase !== 'lobby' || lobby.length < cfg.minPlayers) return;
+    if (cfg.expected.some((id) => !lobby.some((player) => player.id === id))) return;
     for (let i = 0; i < lobby.length; i++) {
       if (!lobby[i].ready) return;
     }
@@ -380,22 +398,31 @@ export function createMatchHost(options = {}) {
     }
   }
 
-  /** Switches who drives a seat, effective at the tick the host runs next. */
-  function setSeatDriver(seat, human) {
-    if (seat.human === human) return;
+  /**
+   * Switches who drives a seat, effective at the tick the host runs next. `away`: the AI drives for
+   * a player who is connected but silent, and the race goes on waiting for that kart.
+   */
+  function setSeatDriver(seat, human, away = false) {
+    if (seat.human === human && seat.away === away) return;
     flushBatch();
     const tick = world.state.tick;
     const actor = world.state.actors[seat.id];
     actor.kind = human ? 'remote' : 'ai';
     actor.isHuman = human;
+    actor.awaited = away;
     seat.human = human;
     seat.pending = false;
     if (human) {
+      seat.quietTicks = 0;
       batcher.setPrevious(seat.id, 0, 0);
       // Presses that arrived late, for ticks the AI drove, are not the player's to replay.
       seat.queue.dropLatePresses();
     }
-    broadcast(NET_OP.SEAT, encodeSeat(seat.id, human ? SEAT_KIND_HUMAN : SEAT_KIND_AI, tick));
+    broadcast(NET_OP.SEAT, encodeSeat(seat.id, human ? SEAT_KIND_HUMAN : away ? SEAT_KIND_AWAY : SEAT_KIND_AI, tick));
+    if (seat.away !== away) {
+      seat.away = away;
+      broadcastLobby();
+    }
   }
 
   function sendKeyframe(player, reason) {
@@ -447,6 +474,7 @@ export function createMatchHost(options = {}) {
         name: (given ?? (typeof playerId === 'string' ? playerId : 'Player')).slice(0, 24),
         car: null,
         driver: null,
+        relics: [],
         ready: false,
         seat: null,
         inLobby: false,
@@ -458,6 +486,7 @@ export function createMatchHost(options = {}) {
       };
       players.set(playerId, player);
     }
+    if (meta && meta.relics !== undefined) player.relics = relicList(meta.relics);
     // Presences are counted: a reconnecting player's new presence can be reported before
     // the old one's leave, and that leave must not drop the live connection.
     player.presences++;
@@ -498,7 +527,11 @@ export function createMatchHost(options = {}) {
     if (typeof payload.sim !== 'string' || payload.sim !== RACER_SIM_VERSION) return sendError(player.id, 'sim_version_mismatch');
     if (typeof payload.car !== 'string') return sendError(player.id, 'invalid_car');
     if (typeof payload.driver !== 'string') return sendError(player.id, 'invalid_driver');
-    const choice = validateHello(player.id, { car: payload.car, driver: payload.driver });
+    // Someone back in a race keeps the seat, the car and the driver: those were checked in the lobby.
+    let seat = seats.find((s) => s.owner === player.id) ?? null;
+    const choice = seat
+      ? { ok: true, value: { car: seat.car, driver: seat.driver } }
+      : validateHello(player.id, { car: payload.car, driver: payload.driver }, player.relics);
     if (!choice || choice.ok !== true || !choice.value || typeof choice.value.car !== 'string' || typeof choice.value.driver !== 'string') {
       return sendError(player.id, choice && typeof choice.error === 'string' ? choice.error : 'invalid_choice');
     }
@@ -517,8 +550,7 @@ export function createMatchHost(options = {}) {
       return undefined;
     }
 
-    // Race already set up: give this player their old seat back, or a free AI seat.
-    let seat = seats.find((s) => s.owner === player.id) ?? null;
+    // Race already set up: this player has their old seat back, or gets a free AI seat.
     // A late joiner takes a free AI seat, while fewer than `maxHumans` seats have an owner.
     if (!seat && cfg.allowLateJoin && phase !== 'finished' && seats.filter((s) => s.owner != null).length < maxHumans) {
       seat = seats.find((s) => s.owner == null && !s.human) ?? null;
@@ -565,6 +597,7 @@ export function createMatchHost(options = {}) {
       stats.rejectedSeat++;
       return;
     }
+    seat.quietTicks = 0;
     const nowTick = world.state.tick;
     // Frames arrive newest first; feed them oldest first.
     for (let i = packet.frames.length - 1; i >= 0; i--) {
@@ -658,7 +691,12 @@ export function createMatchHost(options = {}) {
       // A result is the owner's only if they were driving when it was decided: over the line,
       // or at the end for a kart that did not finish. Otherwise the AI drove it home.
       const credited = seat.owner != null && (finished ? seat.finishedByHuman === true : seat.human);
-      return { human: credited, name: seat.owner != null && !credited ? `${seat.name} (CPU)` : seat.name };
+      return {
+        human: credited,
+        name: seat.owner != null && !credited ? `${seat.name} (CPU)` : seat.name,
+        raceTicks: seat.raceTicks,
+        drivenTicks: seat.drivenTicks,
+      };
     });
     phase = 'finished';
     broadcast(NET_OP.RESULT, encodeJson(results));
@@ -670,16 +708,24 @@ export function createMatchHost(options = {}) {
     for (let i = 0; i < seats.length; i++) {
       const seat = seats[i];
       if (seat.pending && seat.connected && seat.queue.lastSeenTick >= 0) setSeatDriver(seat, true);
+      else if (seat.human && ++seat.quietTicks > cfg.awayTicks) {
+        setSeatDriver(seat, false, true);
+        seat.queue.reset();
+        seat.pending = true;
+      }
     }
     const mask = humanMask();
     batcher.beginTick(tick, mask);
     for (let i = 0; i < seats.length; i++) {
       const seat = seats[i];
+      const racing = world.state.countdown === 0 && world.state.actors[i].finish === null;
+      if (racing) seat.raceTicks++;
       if (!seat.human) {
         delete seatInputs[i];
         continue;
       }
       seat.queue.take(tick, takeScratch);
+      if (racing && takeScratch.driven) seat.drivenTicks++;
       if (takeScratch.margin < 0) stats.heldTicks++;
       batcher.add(i, takeScratch.a, takeScratch.b, takeScratch.margin);
       seatInputs[i] = unpackFrame(takeScratch.a, takeScratch.b, tick, frameScratch[i]);

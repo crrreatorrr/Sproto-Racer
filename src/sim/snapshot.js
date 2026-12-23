@@ -59,6 +59,7 @@ export function captureSnapshot(world, ackBySeat = null) {
       driver: a.driver,
       isPlayer: a.isPlayer,
       isHuman: a.isHuman,
+      awaited: a.awaited,
       kart: cloneKart(a.kart),
       boost: cloneBoost(a.boost),
       held: a.held,
@@ -143,6 +144,7 @@ export function applySnapshot(world, snap) {
       actor.driver = raw.driver;
       actor.isPlayer = raw.isPlayer;
       actor.isHuman = raw.isHuman;
+      actor.awaited = raw.awaited;
       Object.assign(actor.kart, createKart(car), raw.kart, {
         tuning: car,
         fall: raw.kart.fall ? { ...raw.kart.fall } : null,

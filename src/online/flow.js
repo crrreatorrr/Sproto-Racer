@@ -28,6 +28,10 @@ const HELLO_WAIT_S = 15;
 // this long without a word, in seconds, the player is told, and then the hub is asked about it.
 const STILL_S = 3;
 const SILENT_S = 10;
+// Why the hub may refuse one more race and still take the next request for it.
+const RACE_AGAIN_LATER = new Set(['room_failed', 'maintenance']);
+// How long the hub may take to say where the next race is.
+const REMATCH_WAIT_MS = 10000;
 // Only time in which pings went out counts: a hidden tab or a frame that hangs sends none.
 const LONGEST_FRAME_S = 0.1;
 
@@ -42,9 +46,12 @@ const ROOM_STAYS = new Set(['connection_lost', 'match_silent', 'world_failed', '
 
 const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
 const coded = (code) => Object.assign(new Error(code), { code });
+const FORGETFUL = { read: () => null, write() {}, clear() {} };
 
 export function createOnlineFlow(options) {
   const { hub, racer, courses, loadCourse, createWorld, onView, onMatch } = options;
+  // Where this tab is racing, kept through a reload (./room-memory.js).
+  const memory = options.memory ?? FORGETFUL;
   const connect = options.connect ?? realtimeForHub;
   const makeLobby = options.makeLobby ?? createHubLobby;
   const now = options.now ?? (() => performance.now());
@@ -63,16 +70,20 @@ export function createOnlineFlow(options) {
   let statusAt = 0;
   let match = null;
   // What this page keeps about `match`: { code, matchId, hello, courseAsked, seen, asked, waited,
-  // heard, quiet, asking }. `seen` is the roster version drawn, `asked` and `waited` the seconds
-  // spent on the way in and on the result, `quiet` those since the match was last `heard`.
+  // heard, quiet, asking, next, wanted, unanswered }. `seen` is the roster version drawn, `asked`
+  // and `waited` the seconds spent on the way in and on the result, `quiet` those since the match was
+  // last `heard`. `next`: this is the group's next race. `wanted`: this player has asked for another
+  // one; `unanswered`: and heard nothing.
   let room = null;
   // How the player got here: { kind, from, again }. `again` is what "Try again" does, or null.
   let way = { kind: null, from: null, again: null };
+  let afterCheck = null;
   let pickedCourse = null;
   let codeText = '';
   let playersOnline = null;
   let noteTimer = null;
   let countTimer = null;
+  let rematchTimer = null;
   let ticker = null;
 
   const at = (...screens) => !!view && screens.includes(view.screen);
@@ -114,6 +125,7 @@ export function createOnlineFlow(options) {
       connection: 'ok',
       note: '',
       results: null,
+      rematch: null,
       ...changes,
     };
     onView(view);
@@ -146,8 +158,9 @@ export function createOnlineFlow(options) {
   function stopTimers() {
     if (noteTimer !== null) clearTimer(noteTimer);
     if (countTimer !== null) clearTimer(countTimer);
+    if (rematchTimer !== null) clearTimer(rematchTimer);
     if (ticker !== null) clearTicker(ticker);
-    noteTimer = countTimer = ticker = null;
+    noteTimer = countTimer = rematchTimer = ticker = null;
   }
 
   /** Whatever was going on is over. Returns the new run. */
@@ -163,6 +176,7 @@ export function createOnlineFlow(options) {
     const gone = match;
     match = null;
     room = null;
+    memory.clear();
     gone.dispose();
     onMatch(null);
   }
@@ -185,7 +199,7 @@ export function createOnlineFlow(options) {
     return link?.status === 'connected' || link?.status === 'guest' ? '' : 'not_signed_in';
   }
 
-  /** Throws the reason if not. The hub does not check the live switch for a room code, so this does. */
+  /** Throws the reason if not. The hub refuses too; asking first says so before the player waits. */
   async function ask() {
     const trouble = signInTrouble();
     if (trouble) throw coded(trouble);
@@ -203,8 +217,10 @@ export function createOnlineFlow(options) {
     if (problem) throw coded(problem);
   }
 
-  async function check() {
+  /** `then`: where to when all is well. The menu, unless there is a race to go back to. */
+  async function check(then = null) {
     const mine = turn();
+    afterCheck = then;
     leaveMatch();
     hangUp();
     show('checking');
@@ -226,12 +242,15 @@ export function createOnlineFlow(options) {
       realtime = line;
       offState = line.onState?.(connectionChanged) ?? null;
       lobby = makeLobby(line);
-      await ask();
+      if (!then) await ask();
     } catch (err) {
       if (mine === run) block(err);
       return;
     }
-    if (mine === run) menu();
+    if (mine !== run) return;
+    // From here on "Try again" is about the menu, not about the race this was for.
+    afterCheck = null;
+    (then ?? menu)();
   }
 
   function block(err) {
@@ -244,8 +263,14 @@ export function createOnlineFlow(options) {
   // ---- Menu ----
 
   function menu() {
+    // Straight back into a race, nobody has asked yet whether online racing is on.
+    if (!status) {
+      check();
+      return;
+    }
     const mine = turn();
     leaveMatch();
+    memory.clear();
     way = { kind: null, from: null, again: null };
     show('menu');
     countPlayers(mine);
@@ -332,26 +357,49 @@ export function createOnlineFlow(options) {
     enter({ kind: 'private', from: 'code', screen: 'connecting', again: () => useCode(code) }, () => lobby.joinRoom(code));
   }
 
-  /** Back into a match this page has lost. The server keeps the seat of a player who is away. */
-  function goBackIn(kind, { matchId, code }, inRace) {
-    enter({ kind, from: 'menu', screen: 'connecting', inside: true, again: () => goBackIn(kind, { matchId, code }, inRace) }, async () => {
+  /**
+   * Into a match whose id this page has: one it has lost, where the server keeps the seat of a player
+   * who is away, or the group's next race. `shut` is what to say when it is closed to this player, or
+   * null to say the server's own reason.
+   */
+  function goInto(kind, place, shut) {
+    enter({ kind, from: 'menu', screen: 'connecting', inside: true, again: () => goInto(kind, place, shut) }, async () => {
       const here = way;
+      // Until the server has said no, the place may still be kept: also for a page that is loaded again.
+      remember(place, shut === 'race_gone');
       try {
-        return { ...(await lobby.rejoin(matchId)), code };
+        return { ...(await lobby.rejoin(place.matchId)), code: place.code, next: place.next, back: shut === 'race_gone' };
       } catch (err) {
         if (!ROOM_SHUT.has(codeOf(err))) throw err;
+        memory.clear();
         here.again = kind === 'quick' ? search : null;
-        throw coded(inRace ? 'race_gone' : 'lobby_gone');
+        throw shut ? coded(shut) : err;
       }
     });
   }
 
-  function moveIn({ transport, code }) {
+  function goBackIn(kind, place, inRace) {
+    goInto(kind, place, inRace ? 'race_gone' : 'lobby_gone');
+  }
+
+  function remember({ matchId, code }, inRace) {
+    memory.write({ matchId, code, kind: way.kind, inRace });
+  }
+
+  function moveIn({ transport, code, next = false, back = false }) {
     const { car, driver } = racer();
     const hello = { car, driver };
-    const live = createLiveMatch({ transport, hello, createWorld, now, onClose: (reason) => matchClosed(live, reason) });
-    room = { code: code ?? null, matchId: transport.matchId, hello, courseAsked: false, seen: -1, asked: 0, waited: 0, heard: 0, quiet: 0, asking: false };
+    const live = createLiveMatch({
+      transport, hello, createWorld, now,
+      onClose: (reason) => matchClosed(live, reason),
+      onRematch: () => rematchNews(live),
+    });
+    room = {
+      code: code ?? null, matchId: transport.matchId, hello, courseAsked: false, seen: -1, asked: 0, waited: 0, heard: 0, quiet: 0, asking: false,
+      next, back, wanted: false, unanswered: false,
+    };
     match = live;
+    remember(room, false);
     onMatch(live);
     arriving();
   }
@@ -387,13 +435,16 @@ export function createOnlineFlow(options) {
   function failInRoom(code) {
     const inRace = !!match.runner.world;
     const { kind } = way;
-    const place = { matchId: room.matchId, code: room.code };
+    const place = { matchId: room.matchId, code: room.code, next: room.next };
     if (ROOM_STAYS.has(code)) way.again = () => goBackIn(kind, place, inRace);
     fail(code);
+    // Many a player reloads the page here instead of pressing "Try again".
+    if (ROOM_STAYS.has(code)) remember(place, inRace);
   }
 
   function matchClosed(live, reason) {
-    // With the result in hand the room has nothing more to give; `frame` shows it.
+    // With the result in hand the room has nothing more to give but the next race; `frame` shows it.
+    if (live === match) rematchNews(live);
     if (live !== match || at('results') || live.runner.client.results) return;
     if (live.runner.error) failInRoom(live.runner.error);
     else if (reason === 'kicked') failInRoom('match_kicked');
@@ -401,7 +452,7 @@ export function createOnlineFlow(options) {
     else if (realtime?.state === 'closed') failInRoom('connection_lost');
     // The SDK says this for a refusal and for an answer that was too slow. The place may still be
     // kept, so ask once more: only the server can say that it is gone.
-    else goBackIn(way.kind, { matchId: room.matchId, code: room.code }, !!live.runner.world);
+    else goBackIn(way.kind, { matchId: room.matchId, code: room.code, next: room.next }, !!live.runner.world);
   }
 
   /** The SDK's connection. `disconnect()` from here never gets this far: `hangUp` stops listening first. */
@@ -474,7 +525,10 @@ export function createOnlineFlow(options) {
 
   function roomShown() {
     const { courseId, laps, seatCount } = match.runner.client.room ?? {};
-    return { code: room.code, courseId, courseName: courses.find((course) => course.id === courseId)?.name ?? '', laps, seats: seatCount };
+    return {
+      code: room.code, courseId, courseName: courses.find((course) => course.id === courseId)?.name ?? '', laps, seats: seatCount,
+      ...(room.next && { again: true }),
+    };
   }
 
   function tellNews() {
@@ -483,6 +537,7 @@ export function createOnlineFlow(options) {
       if (type === 'joined') note(`${who} joined.`);
       else if (type === 'left') note(`${who} left the room.`);
       else if (type === 'dropped') note(`${who} dropped out. The computer drives on.`);
+      else if (type === 'driving') note('You are back. The computer drove for you.');
       else note(`${who} is back.`);
     }
   }
@@ -524,11 +579,13 @@ export function createOnlineFlow(options) {
     if (!at('race')) {
       stopTimers();
       way = { ...way, from: null, again: way.kind === 'quick' ? search : null };
+      remember(room, true);
       room.seen = match.roster.version;
       match.roster.takeNews();
       const { connection } = view;
       show('race', { kind: way.kind, connection, room: roomShown(), players: players(), courseReady: true, saidReady: true });
-      patch({ note: standingNote() });
+      if (room.back) note('You are back.');
+      else patch({ note: standingNote() });
       return;
     }
     if (room.seen === match.roster.version) return;
@@ -548,6 +605,7 @@ export function createOnlineFlow(options) {
 
   function finish({ standings }) {
     stopTimers();
+    memory.clear();
     const seat = match.runner.localSeat;
     const time = (row) => (row?.finishUs != null ? timeText(row.finishUs / 1e6) : null);
     const mine = standings.find((row) => row.seat === seat);
@@ -556,6 +614,7 @@ export function createOnlineFlow(options) {
       kind: way.kind,
       room: shown,
       players: players(),
+      rematch: offer(),
       results: {
         place: mine?.place ?? null,
         racers: standings.length,
@@ -566,6 +625,55 @@ export function createOnlineFlow(options) {
         })),
       },
     });
+  }
+
+  // ---- Racing again ----
+
+  /** What the result screen says about racing this group again: { state, text, off? }, or null. */
+  function offer() {
+    const { rematch, closed } = match;
+    const no = (text) => ({ state: 'closed', text });
+    if (!rematch) return null;
+    // The next race is a room of its own: it is there whatever becomes of this one.
+    if (rematch.phase === 'started') {
+      return room.wanted ? { state: 'asked', text: '' } : { state: 'started', text: `${rematch.name || 'A player'} wants to race again.` };
+    }
+    // Not now, but the room still offers it.
+    if (!closed && RACE_AGAIN_LATER.has(rematch.reason)) return { state: room.wanted ? 'asked' : 'open', text: messageFor(rematch.reason).text };
+    // `off`: online racing itself is off, so another room is no way on either.
+    if (!closed && rematch.reason === 'online_off') return { ...no(messageFor('online_off').text), off: true };
+    if (closed || rematch.phase !== 'open') {
+      return no(!closed && rematch.reason && rematch.reason !== 'timeout' ? messageFor(rematch.reason).text : 'This room has closed.');
+    }
+    if (room.unanswered) return no('The race server did not answer.');
+    return { state: room.wanted ? 'asked' : 'open', text: '' };
+  }
+
+  /** The hub said something about the next race, or this room closed. */
+  function rematchNews(live) {
+    if (live !== match || !at('results')) return;
+    const { phase, matchId } = live.rematch ?? {};
+    if (phase === 'started' && room.wanted) {
+      goNext(matchId);
+      return;
+    }
+    // An open offer again means that the connection was away: what was asked before may be lost.
+    if (phase === 'open') {
+      room.unanswered = false;
+      if (room.wanted && !live.closed) live.askRematch();
+    }
+    if (phase !== 'open' || live.closed) stopAsking();
+    patch({ rematch: offer() });
+  }
+
+  function stopAsking() {
+    room.wanted = false;
+    if (rematchTimer !== null) clearTimer(rematchTimer);
+    rematchTimer = null;
+  }
+
+  function goNext(matchId) {
+    goInto(way.kind, { matchId, code: room.code, next: true }, null);
   }
 
   /** Once per animation frame while there is a match. After 'race' main.js moves the race on itself. */
@@ -607,11 +715,23 @@ export function createOnlineFlow(options) {
     check();
   }
 
+  /** After a reload in a room or a race: goes back in by itself. False when there is none. */
+  function resume() {
+    const place = memory.read();
+    if (view || !place) return false;
+    pickedCourse = null;
+    codeText = '';
+    playersOnline = null;
+    check(() => goBackIn(place.kind, place, place.inRace));
+    return true;
+  }
+
   function close() {
     const shown = view;
     view = null;
     turn();
     leaveMatch();
+    memory.clear();
     hangUp();
     if (shown) onView(null);
   }
@@ -639,6 +759,9 @@ export function createOnlineFlow(options) {
   return {
     get view() { return view; },
     open,
+    resume,
+    /** The player went somewhere else on purpose: a reload does not bring them back into the room. */
+    forget: () => memory.clear(),
     close,
     frame,
     find() {
@@ -671,10 +794,27 @@ export function createOnlineFlow(options) {
     leave,
     back,
     retry() {
-      if (at('blocked')) check();
+      if (at('blocked')) check(afterCheck);
       else if (view?.message?.action === 'retry') way.again?.();
     },
-    /** After a race: the server has no rematch, so it is another search or another room. */
+    /** After a race, with the group that raced it. The first who asks makes the hub open the next room. */
+    raceAgain() {
+      if (!at('results') || !['open', 'started'].includes(view.rematch?.state)) return;
+      if (match.rematch.phase === 'started') {
+        goNext(match.rematch.matchId);
+        return;
+      }
+      room.wanted = true;
+      rematchTimer = setTimer(() => {
+        rematchTimer = null;
+        room.wanted = false;
+        room.unanswered = true;
+        patch({ rematch: offer() });
+      }, REMATCH_WAIT_MS);
+      match.askRematch();
+      patch({ rematch: offer() });
+    },
+    /** After a race, without that group: another search or another room. */
     again() {
       if (!at('results', 'error')) return;
       if (way.kind === 'quick') search();

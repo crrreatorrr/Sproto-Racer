@@ -3,7 +3,8 @@
  * A stand-in for the hub server, for trying online races on one machine: sign-in, room codes,
  * the quick-race queue and the matches, over the same HTTP and WebSocket messages the vendored
  * hub SDK sends to Nakama. The matches run the real match host (src/net/match-host.js), under the
- * room rules of the hub's `racer_match.ts` (who may join, when a race starts, when a room closes).
+ * room rules of the hub's `racer_match.ts` (who may join, when a race starts, when a room closes,
+ * and how a group races again).
  *
  *   node scripts/stand-in-hub.mjs --port 7451 --laps 1
  *   VITE_NAKAMA_URL=http://127.0.0.1:7451 npm run dev:muted -- --port 5199
@@ -36,7 +37,7 @@ const MAX_HUMANS = 6;
 const MAX_ROOMS = 12;
 /** How long a line that went dead goes unnoticed (Nakama's pong_wait_ms). */
 const NOTICE_MS = 25_000;
-const EMPTY_LOBBY_S = 30, LOBBY_MAX_S = 900, PUBLIC_START_S = 45, ABANDON_S = 30, LINGER_S = 20, ROSTER_HOLD_S = 15, JOINING_S = 10, MAX_RACE_S = 900;
+const EMPTY_LOBBY_S = 30, LOBBY_MAX_S = 900, PUBLIC_START_S = 45, ABANDON_S = 30, LINGER_S = 20, REMATCH_S = 60, REMATCH_WAIT_S = 30, ROSTER_HOLD_S = 15, JOINING_S = 10, MAX_RACE_S = 900;
 
 const b64url = (value) => Buffer.from(typeof value === 'string' ? value : JSON.stringify(value)).toString('base64url');
 const knownCourse = (id) => CIRCUITS.some((course) => course.id === id);
@@ -126,17 +127,17 @@ export function createStandInHub({ enabled = true, laps = 3, latencyMs = 0, queu
 
   const presenceOf = (client) => ({ user_id: client.user.userId, session_id: client.sessionId, username: client.user.username });
 
-  function openRoom({ course, code = '', host = '', maxHumans = MAX_HUMANS, roster = [] }) {
+  function openRoom({ course, code = '', host = '', maxHumans = MAX_HUMANS, roster = [], group = [], expected = [], waitS = 0 }) {
     const matchId = `${randomUUID()}.stand-in`;
     const courseId = knownCourse(course) ? course : CIRCUITS[Math.floor(Math.random() * CIRCUITS.length)].id;
-    const room = { matchId, courseId, code, owner: host, maxHumans, present: new Map(), joining: new Map(), admitted: new Set(), loops: 0, empty: 0, lobbySince: 0, finishedAt: 0, ended: false };
+    const room = { matchId, courseId, code, owner: host, maxHumans, present: new Map(), joining: new Map(), admitted: new Set(group), waitS, rematch: '', next: '', askedBy: '', loops: 0, empty: 0, lobbySince: 0, finishedAt: 0, ended: false };
     const deliver = (client, op, data) => {
       const bytes = typeof data === 'string' ? Buffer.from(data) : Buffer.from(data.slice());
       client.send({ match_data: { match_id: matchId, op_code: String(op), data: bytes.toString('base64'), reliable: true } });
     };
     room.deliver = deliver;
     room.host = createMatchHost({
-      courseId, laps, seatCount: 6, maxHumans, minPlayers: Math.max(1, roster.length), allowLateJoin: false,
+      courseId, laps, seatCount: 6, maxHumans, minPlayers: Math.max(1, roster.length), expected, allowLateJoin: false,
       seed: randomBytes(4).readUInt32LE(),
       send: (userId, op, data) => { const client = room.present.get(userId); if (client) deliver(client, op, data); },
       broadcast: (op, data) => { for (const client of room.present.values()) deliver(client, op, data); },
@@ -154,6 +155,7 @@ export function createStandInHub({ enabled = true, laps = 3, latencyMs = 0, queu
   function refusal(room, userId, metadata) {
     if (!room || room.ended) return 'ended';
     if (room.present.has(userId) || ownsSeat(room, userId)) return '';
+    if (!on) return 'online_off';
     if (room.host.phase !== 'lobby') return 'race_started';
     if (metadata && Object.keys(metadata).length && versionError(metadata)) return versionError(metadata);
     if (room.code && userId !== room.owner && !room.admitted.has(userId)) return 'not_admitted';
@@ -191,7 +193,36 @@ export function createStandInHub({ enabled = true, laps = 3, latencyMs = 0, queu
       client.send({ match_ended: { match_id: room.matchId } });
     }
     rooms.delete(room.matchId);
-    if (room.code) codes.delete(room.code);
+    if (codes.get(room.code) === room.matchId) codes.delete(room.code);
+  }
+
+  // ---- Racing again: the hub's `rematchView`, `rematchClock` and `rematchAsked` ----
+
+  function rematchView(room) {
+    if (room.rematch === 'started') return { phase: 'started', waitS: 0, matchId: room.next, name: room.askedBy };
+    return { phase: 'open', waitS: Math.max(0, Math.ceil(REMATCH_S - (room.loops - room.finishedAt) / TICK_RATE)) };
+  }
+
+  function tellRematch(room, body, only = null) {
+    for (const client of only ? [only] : room.present.values()) room.deliver(client, NET_OP.REMATCH_STATE, JSON.stringify(body));
+  }
+
+  function rematchClock(room, over) {
+    if (!room.finishedAt) return;
+    if (!room.rematch) { room.rematch = 'open'; tellRematch(room, rematchView(room)); }
+    if (over && room.rematch === 'open') { room.rematch = 'closed'; tellRematch(room, { phase: 'closed', waitS: 0, reason: 'timeout' }); }
+  }
+
+  /** The first player who asks makes the next room; the others are told where it is. */
+  function rematchAsked(room, client) {
+    if (!room.rematch || !ownsSeat(room, client.user.userId)) return;
+    if (room.rematch !== 'open') { tellRematch(room, rematchView(room), client); return; }
+    if (!on) { tellRematch(room, { phase: 'closed', waitS: 0, reason: 'online_off' }, client); return; }
+    const group = room.host.seats.map((seat) => seat.owner).filter(Boolean);
+    const here = group.filter((id) => room.present.has(id));
+    const next = openRoom({ course: room.courseId, code: room.code, host: room.owner, maxHumans: room.maxHumans, roster: here, expected: here, group, waitS: REMATCH_WAIT_S });
+    Object.assign(room, { rematch: 'started', next: next.matchId, askedBy: client.user.username });
+    tellRematch(room, rematchView(room));
   }
 
   /** The hub's `clocks`: when a room starts by itself and when it closes. */
@@ -207,11 +238,13 @@ export function createStandInHub({ enabled = true, laps = 3, latencyMs = 0, queu
         else if (!room.lobbySince) room.lobbySince = room.loops;
         else if (room.loops - room.lobbySince >= PUBLIC_START_S * TICK_RATE) room.host.start();
       }
+      const here = room.host.lobby();
+      if (room.waitS && room.loops > room.waitS * TICK_RATE && here.length && here.every((p) => p.ready)) room.host.start();
       return '';
     }
     if (phase === 'finished') {
       if (!room.finishedAt) { room.finishedAt = room.loops; log(`room ${room.code || 'quick'} finished at tick ${room.host.raceTick}`); }
-      return room.loops - room.finishedAt > LINGER_S * TICK_RATE ? 'finished' : '';
+      return room.loops - room.finishedAt > (room.present.size ? REMATCH_S : LINGER_S) * TICK_RATE ? 'finished' : '';
     }
     if (room.empty > ABANDON_S * TICK_RATE) return 'abandoned';
     return room.host.raceTick > MAX_RACE_S * TICK_RATE ? 'race_timeout' : '';
@@ -242,7 +275,7 @@ export function createStandInHub({ enabled = true, laps = 3, latencyMs = 0, queu
       case 'racer.room_join': {
         const wrong = versionError(req);
         if (wrong) return failed(wrong, 'Version mismatch');
-        // Like the hub: joining by code does not look at the live switch. The page has to.
+        if (!on) return failed('online_off', 'Online races are off');
         const code = normalizeRoomCode(req.code);
         const room = code ? rooms.get(codes.get(code)) : null;
         if (!room || room.ended || (room.host.phase !== 'lobby' && !ownsSeat(room, user.userId))) return failed('room_not_found', 'Room not found');
@@ -283,12 +316,14 @@ export function createStandInHub({ enabled = true, laps = 3, latencyMs = 0, queu
       const { match_id: matchId, op_code: op, data } = env.match_data_send;
       const room = rooms.get(matchId ?? '');
       if (!room || room.present.get(client.user.userId) !== client) return undefined;
+      if (Number(op) === NET_OP.REMATCH) { rematchAsked(room, client); return undefined; }
       let bytes = new Uint8Array(Buffer.from(data ?? '', 'base64'));
       // The hub writes the account's name over whatever name the page sent.
       if (Number(op) === NET_OP.HELLO) {
         try { bytes = new Uint8Array(Buffer.from(JSON.stringify({ ...JSON.parse(Buffer.from(bytes).toString('utf8')), name: client.user.username }))); } catch { bytes = new Uint8Array(0); }
       }
       room.host.receive(client.user.userId, Number(op), bytes);
+      if (Number(op) === NET_OP.HELLO && room.rematch) tellRematch(room, rematchView(room), client);
       return undefined;
     }
     if (env.matchmaker_add) {
@@ -407,7 +442,7 @@ export function createStandInHub({ enabled = true, laps = 3, latencyMs = 0, queu
       for (const room of [...rooms.values()]) {
         room.loops += 1;
         let over = '';
-        try { room.host.tick(); over = clocks(room); } catch (error) { log('match failed', error); over = 'server_error'; }
+        try { room.host.tick(); over = clocks(room); rematchClock(room, over); } catch (error) { log('match failed', error); over = 'server_error'; }
         if (over) endRoom(room, over);
       }
     }

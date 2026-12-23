@@ -4,6 +4,7 @@ import { createStandInHub } from '../scripts/stand-in-hub.mjs';
 import { createHubLobby, statusProblem } from '../src/net/hub-lobby.js';
 import { createOnlineRaceRunner } from '../src/net/online-runner.js';
 import { realtimeForHub } from '../src/net/transport.js';
+import { decodeJson, encodeJson, NET_OP } from '../src/net/wire.js';
 
 // The game's own matchmaking and race client against scripts/stand-in-hub.mjs, over real sockets on
 // this machine and in real time: the stand-in is only worth having while it answers like the hub.
@@ -90,9 +91,52 @@ test('the queue puts two players in one room, and the switch stops new races', a
   await tell('/stand-in/switch?on=0');
   assert.equal(statusProblem(await ash.lobby.serverStatus()), 'online_off');
   await assert.rejects(ash.lobby.createRoom({}), code(/online_off/));
-  // The hub looks at the switch when it makes a room, not when a player enters an open one, so the
-  // search has to ask for a circuit that no open room has.
+  await assert.rejects(ash.lobby.joinRoom('ZZZZZZ'), code(/online_off/));
+  await assert.rejects(ash.lobby.rejoin(a.matchId), code(/online_off/), 'an open room is shut too');
+  // The search tries the open rooms first, so it has to ask for a circuit that none has.
   const { courseId } = stand.rooms.get(a.matchId);
   await assert.rejects(ash.lobby.quickMatch({ courseId: courseId === 'track01' ? 'track02' : 'track01' }), code(/online_off/));
   await tell('/stand-in/switch?on=1');
+});
+
+test('a group races again in a new room under the old code, and one race has one result', async () => {
+  const [iris, sage] = await Promise.all([signIn('iris'), signIn('sage')]);
+  const made = await iris.lobby.createRoom({ courseId: 'track01' });
+  const joined = await sage.lobby.joinRoom(made.code);
+  const words = { iris: [], sage: [] };
+  const results = { iris: 0, sage: 0 };
+  const hear = (name, transport) => transport.onMessage(({ opCode, data }) => {
+    if (opCode === NET_OP.REMATCH_STATE) words[name].push(decodeJson(data));
+    if (opCode === NET_OP.RESULT) results[name]++;
+  });
+  hear('iris', made.transport);
+  hear('sage', joined.transport);
+  const seats = [sit(iris, made.transport), sit(sage, joined.transport)];
+  const room = stand.rooms.get(made.matchId);
+  try {
+    for (const seat of seats) await until(seat.name + ' sees both players', () => seat.runner.lobby.length === 2);
+    made.transport.send(NET_OP.REMATCH, encodeJson({ yes: true }));
+    for (const seat of seats) seat.runner.setReady(true);
+    await until('the race is on', () => room.host.phase === 'race');
+    assert.equal(stand.rooms.has(made.matchId) && room.next, '', 'nobody races again before the finish');
+    // The rest of the race at once: only its end matters here.
+    for (let i = 0; i < 60 * 700 && room.host.phase === 'race'; i++) room.host.tick();
+    for (const name of ['iris', 'sage']) await until(name + ' may race again', () => words[name].at(-1)?.phase === 'open');
+    joined.transport.send(NET_OP.REMATCH, encodeJson({ yes: true }));
+    made.transport.send(NET_OP.REMATCH, encodeJson({ yes: true }));
+    for (const name of ['iris', 'sage']) await until(name + ' knows the next room', () => words[name].at(-1)?.phase === 'started');
+    // Two connections: either may be heard first, and both players are told the same.
+    assert.deepEqual(words.iris.at(-1), words.sage.at(-1));
+    const { name, ...told } = words.iris.at(-1);
+    assert.deepEqual(told, { phase: 'started', waitS: 0, matchId: room.next });
+    assert.ok(['iris', 'sage'].includes(name));
+    assert.notEqual(room.next, made.matchId);
+    const next = stand.rooms.get(room.next);
+    assert.deepEqual([next.code, next.courseId, next.host.phase], [made.code, 'track01', 'lobby']);
+    const again = await Promise.all([iris.lobby.rejoin(room.next), sage.lobby.rejoin(room.next)]);
+    assert.deepEqual(again.map((entry) => entry.matchId), [room.next, room.next]);
+    assert.deepEqual(results, { iris: 1, sage: 1 });
+  } finally {
+    for (const seat of seats) seat.stop();
+  }
 });

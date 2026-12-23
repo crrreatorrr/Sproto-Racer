@@ -136,6 +136,9 @@ export function createInput() {
   window.addEventListener('keydown', keydown);
   window.addEventListener('keyup', keyup);
   window.addEventListener('blur', clear);
+  // A phone that locks hides the page without a blur, and never says that a key or finger let go.
+  function hidden() { if (document.hidden) clear(); }
+  document.addEventListener('visibilitychange', hidden);
 
   const api = {
     settings,
@@ -254,7 +257,7 @@ export function createInput() {
     destroy() {
       window.removeEventListener('keydown', keydown);
       window.removeEventListener('keyup', keyup);
-      window.removeEventListener('blur', clear);
+      window.removeEventListener('blur', clear); document.removeEventListener('visibilitychange', hidden);
     }
   };
   return api;

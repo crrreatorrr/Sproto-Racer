@@ -49,7 +49,8 @@
 //                        drainEvents with the once-only, late and cancel treatment.
 //   results()            once phase is 'finished':
 //                        { tick, hash, standings: [{ place, seat, car, driver, finishUs,
-//                          human, name }] } (see race-results.js); null before that.
+//                          human, name, raceTicks, drivenTicks }] } (see race-results.js);
+//                        null before that.
 //                        Online it is the host's result, so it is null until that arrives.
 //   net                  null offline; online { rttMs, leadTicks, predictedTicks, stalled, synced }.
 //
@@ -222,8 +223,10 @@ export function createLocalRaceRunner(options = {}) {
     },
     results: () => (world.state.done
       ? buildRaceResults(world, (seat) => {
-        const human = world.state.actors[seat].kind !== 'ai';
-        return { human, name: human ? playerName : 'CPU' };
+        const { kind, finish } = world.state.actors[seat];
+        const human = kind !== 'ai';
+        const raceTicks = Math.ceil((finish ?? world.state.elapsed) * 60 - 1e-6);
+        return { human, name: human ? playerName : 'CPU', raceTicks, drivenTicks: human ? raceTicks : 0 };
       })
       : null),
     /** Starts the same race again (or another mode/seed through `startOptions`). */

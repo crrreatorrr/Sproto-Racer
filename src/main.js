@@ -27,6 +27,8 @@ import {createSession,DEFAULT_TEST,SPLIT_SHOWN,splitText,timeText} from './sessi
 import {createCuePlayer,cueEvent} from './race-cues.js';
 import {onlineSwitch} from './online-switch.js';
 import {createOnlineFlow} from './online/flow.js';
+import {offerOnline} from './online/offered.js';
+import {createRoomMemory} from './online/room-memory.js';
 import {bindOnlineScreen,onlineScreenHtml,patchOnlineScreen} from './online/screens.js';
 import {createPerfMonitor} from './perf.js';
 import {TIER_IDS,basePixelRatio,createResolutionScaler,loadTier,minScaleFor,saveTier,tierFor} from './quality.js';
@@ -430,6 +432,7 @@ function leaveForHubNow(){
   if(hubLeaving)return;
   hubLeaving=true;
   hubSessionLeft=hub.link.bankable;
+  onlineFlow.forget();
   hub.leaveForHub();
   hubLeaveTimer=setTimeout(stillHere,HUB_LEAVE_MS);
 }
@@ -682,7 +685,7 @@ let onlineShown=null;
 const onlineFlow=createOnlineFlow({
   hub,racer:()=>garage.selection(),
   courses:CIRCUITS.map(({id,name})=>({id,name})),courseId:()=>chosenCourse.id,
-  loadCourse:loadRoomCourse,
+  loadCourse:loadRoomCourse,memory:createRoomMemory(tabStorage()),
   // The race can be set up before the lobby has loaded its circuit.
   createWorld(config){loadRoomCourse(config.courseId);return createSimWorld({...config,track,play});},
   onMatch(match){
@@ -692,7 +695,7 @@ const onlineFlow=createOnlineFlow({
   onView:paintOnline,
 });
 const onlineActions={
-  ...Object.fromEntries(['find','showCreate','create','showCode','join','cancel','leave','back','retry','again']
+  ...Object.fromEntries(['find','showCreate','create','showCode','join','cancel','leave','back','retry','again','raceAgain']
     .map(name=>[name,(...args)=>onlineFlow[name](...args)])),
   // The race starts from a message, not a press, so sound is unlocked by the press before it.
   ready(on){audio.unlock();onlineFlow.ready(on);},
@@ -705,6 +708,12 @@ function loadRoomCourse(id){
   if(!course)throw new Error('unknown circuit '+id);
   loadCourse(course);
 }
+// The browser can refuse session storage altogether.
+function tabStorage(){try{return window.sessionStorage;}catch{return null;}}
+offerOnline(hub,{
+  atMenu:()=>screen==='lobby'&&!garage.active,resume:()=>onlineFlow.resume(),forget:()=>onlineFlow.forget(),
+  show:offered=>setHidden($('race-online'),!offered),
+}).catch(error=>console.warn('[online] not offered',error));
 const onlineHeading=title=>`<h2 id="panel-title">${title}<i aria-hidden="true">///</i></h2>`;
 // What the online menu wants to show while the player writes feedback. A panel would take the
 // focus out of the note, so it waits until the feedback window closes.
@@ -915,18 +924,30 @@ function moveFocus(list,direction,select=false){
   if(select && (button.dataset.track||button.dataset.mode))button.click();
 }
 function menuPad(){
-  const pad=input.rawPad();if(!pad){navPrev=[];return;}
+  const pad=input.rawPad();
+  // The online screens explain the controller only while there is one (src/online/online.css).
+  $('overlay').toggleAttribute('data-pad',!!pad);
+  if(!pad){navPrev=[];return;}
   const down=padEdges(pad);
   let edge=down.map((v,i)=>v&&!navPrev[i]);navPrev=down;
   if(modal==='finish')edge=edge.map((v,i)=>v&&!resultsGuard.blocks('pad'+i,performance.now()));
+  // The room code field spells with the pad (src/online/code-pad.js), also while a button is held.
+  if(modal&&!controllerOpen&&document.activeElement?.padPress?.(edge,down,performance.now()))return;
   if(!edge.some(Boolean)||controllerOpen)return;
   const [accept,back,up,next,left,right,start]=edge;
   if(modal){
     const list=availableControls($('overlay'));
     const index=Math.max(0,list.indexOf(document.activeElement)), current=list[index];
-    const action=modalPadAction({modal,edges:edge,index,count:list.length,tagName:current?.tagName});
+    const boxes=$('overlay').querySelector('.online-screen')?list.map(el=>el.getBoundingClientRect()):null;
+    const action=modalPadAction({modal,edges:edge,index,count:list.length,tagName:current?.tagName,boxes});
     if(['close','home','back-to-pause'].includes(action.type))backFromPanel();
-    else if(action.type==='focus')list[action.index]?.focus();
+    else if(action.type==='focus'){
+      // Drivers and times have no control to stop at, so the ends of the list bring the ends of the panel.
+      const panel=$('overlay').firstElementChild;
+      if(boxes&&action.index===0)panel.scrollTop=0;
+      else if(boxes&&action.index===list.length-1)panel.scrollTop=panel.scrollHeight;
+      list[action.index]?.focus();
+    }
     else if(action.type==='select'&&current.type!=='text'){
       if(current.tagName==='INPUT'){
         if(action.direction>0)current.stepUp();else current.stepDown();
@@ -1256,6 +1277,7 @@ let pendingEdges={},pendingSlot=null;
 let frameControls=null;
 // The runner asks for the controls once per new tick. Button presses made since the last
 // tick go to the first one, so none is lost between frames or doubled on a fast screen.
+function dropPresses(){for(let i=0;i<edgeFlags.length;i++)pendingEdges[edgeFlags[i]]=false;pendingSlot=null;}
 function sampleControls(){
  if(!frameControls)return null;
  Object.assign(tickInputScratch,frameControls);
@@ -1270,7 +1292,9 @@ const onlineCues=createCuePlayer({fx:cueTones,cue:itemFx.cue,cancelCue:cancelIte
 // not driving: an online race keeps running behind a menu.
 function raceFrame(now,dt,rawDt,c){
  frameControls=c;
- if(c){
+ // A press made while the server's race is still being fetched is not for later.
+ if(online&&runner.phase==='waiting')dropPresses();
+ else if(c){
    if(c.distancePressed)wideView=!wideView;
    if(c.mapPressed)$('minimap').hidden=!$('minimap').hidden;
    lookingBack=c.lookBack;

@@ -26,8 +26,10 @@ export const RELIC_UNLOCKS = [
 ];
 
 /**
- * Display names for Relics the hub already ships. This is not a reward list.
+ * Display names for the hub's Relics: exactly the SDK's `RELIC_IDS`, which
+ * `tests/relics.test.js` checks. The paddock lists these. This is not a reward list.
  * An id the hub adds later is shown as the id until this table is updated.
+ * Story clock parts (`PARTS` in `src/story-flags.js`) are not hub Relics.
  */
 export const RELIC_NAMES = {
   hpos10i_core: 'HPOS10I Core',
@@ -38,13 +40,6 @@ export const RELIC_NAMES = {
   breakwater_coin: 'Breakwater Coin',
   marina_anchor: 'Marina Anchor',
   dragon_scale: 'Dragon Scale',
-  launch_coil: 'Launch Coil',
-  ridge_chronometer: 'Ridge Chronometer',
-  yard_coupling: 'Yard Coupling',
-  faded_grid_ticket: 'Faded Grid Ticket',
-  survey_plate: 'Survey Plate',
-  freight_tag: 'Freight Tag',
-  loop_ghost_frame: 'Loop Ghost Frame',
 };
 
 /** Same shape the hub SDK keeps for a Relic id it does not know yet. */

@@ -233,3 +233,5 @@
   #sky-hud{top:52px;min-width:0;padding:2px 8px}
   #incoming-warning{padding:2px 6px;font-size:10px}
 }
+/* Two fingers on the race buttons must not turn into a pinch, which cancels both. */
+#item-hud,#drift-boost,#pause{touch-action:none}

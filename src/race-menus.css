@@ -134,7 +134,7 @@
   .start-actions p {margin-bottom:6px;font-size:13px}
   .start-actions nav {display:flex}
   .start-actions nav button {font-size:clamp(16px,3vw,30px)}
-  #lobby[data-view="main"]:not(.garage-open) .paddock-info {top:max(12px,env(safe-area-inset-top));max-width:34vw}
+  #lobby[data-view="main"]:not(.garage-open) .paddock-info {top:max(12px,env(safe-area-inset-top));max-width:50vw}
 }
 /* Upright, the garage is longer than the screen: its buttons stay at the bottom edge. */
 @media(max-width:680px) and (orientation:portrait){
@@ -143,7 +143,7 @@
 /* For fingers: nothing to tap under 44 pixels, nothing to read under 13. */
 @media(any-pointer:coarse){
   #lobby :is(.mode-counter,.hub-relic-caption,.hub-relics li,.garage-relics,.garage-class,.stat-row small,.garage-detail small,#device-info,#driving-keys,#driving-keys kbd) {font-size:13px!important}
-  #lobby :is(.mode-body small,.garage-choices small) {font-size:13px}
+  #lobby .mode-body small,#lobby .garage-choices small {font-size:13px}
   #turn-model,.garage-back,.garage-actions .launch,.launch-row button {min-height:44px}
   :where(.panel) :is(button,select) {min-height:44px}
   .panel label,.panel .hub-line,.panel .story-line b,.online-list li,.online-list em {font-size:13px}

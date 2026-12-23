@@ -21,7 +21,7 @@ export function mountUI(){
    </article></div>
    <footer><button id="circuits-back">Back</button><button id="choose-mode">Choose mode →</button></footer>
  </section>
- <section class="mode-section"><div class="section-heading"><h2>Choose mode</h2><span class="mode-counter">01 / 03</span></div><p class="mode-course"></p><p class="mode-course" id="needs-keys" role="status" hidden>Sproto Racer needs a keyboard or controller.</p><div class="modes">${MODES.map((m,i)=>`<button class="mode ${i===0?'selected':''}" data-mode="${m.id}" aria-pressed="${i===0}"><span class="mode-icon">${icon(m.type)}</span><span class="mode-body"><b>${m.title}</b><small>${m.desc}</small></span><span class="mode-dot"></span></button>`).join('')}</div>
+ <section class="mode-section"><div class="section-heading"><h2>Choose mode</h2><span class="mode-counter">01 / 03</span></div><p class="mode-course"></p><div class="modes">${MODES.map((m,i)=>`<button class="mode ${i===0?'selected':''}" data-mode="${m.id}" aria-pressed="${i===0}"><span class="mode-icon">${icon(m.type)}</span><span class="mode-body"><b>${m.title}</b><small>${m.desc}</small></span><span class="mode-dot"></span></button>`).join('')}</div>
  <div class="launch-row"><button id="modes-back">Back to circuits</button><button id="launch" class="launch" data-role="launch">Choose driver</button></div>
  <div class="inputs-summary"><div id="device-info">${icon('keyboard')}<span>KEYBOARD</span></div><div id="driving-keys"></div></div></section>
  <section id="hero" aria-label="Garage preview"><div id="hero-canvas"></div><button type="button" id="turn-model" hidden>Rear view</button><div class="driver-tag"><span id="tag-driver"></span><b id="tag-car"></b></div></section>

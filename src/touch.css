@@ -50,13 +50,16 @@ html:has(#game:not([hidden])) {overscroll-behavior:none}
 #game[data-touch="on"] .race-top {top:var(--top);left:var(--left);right:var(--right);margin:0}
 #game[data-touch="on"] .race-top .hudplate {height:56px;min-width:104px;padding:4px 10px;align-content:center}
 #game[data-touch="on"] .race-top .hudplate small {font-size:11px}
+/* Circuit and mode, cut off where the clock needs the room. */
+#game[data-touch="on"] #mode-tag {max-width:min(132px,100vw - var(--left) - var(--right) - 214px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #game[data-touch="on"] .race-top .hudplate b {font-size:27px}
 #game[data-touch="on"] .race-top .clockplate b {font-size:19px}
 #game[data-touch="on"] #hub-account-race {display:none}
 #game[data-touch="on"] .race-top #sector-read {max-width:44vw;padding:3px 8px;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #game[data-touch="on"] #pause {width:48px;height:48px;padding:0;place-items:center}
 #game[data-touch="on"] #drive-toolbar button {justify-content:center;min-width:44px;min-height:44px;padding:4px 8px;font-size:14px}
-#game[data-touch="on"] #position-pop {top:calc(var(--top) + 14px);left:calc(var(--left) + 114px)}
+/* In the plate, right of the position it announces. */
+#game[data-touch="on"] #position-pop {top:calc(var(--top) + 25px);left:calc(var(--left) + 74px)}
 #game[data-touch="on"] #radio {pointer-events:none}
 #game[data-touch="on"] #radio-skip {pointer-events:auto;min-width:48px;min-height:44px;margin:-8px -8px -8px auto;font-size:13px}
 

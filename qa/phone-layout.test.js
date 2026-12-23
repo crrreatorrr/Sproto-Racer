@@ -169,8 +169,14 @@ function boxes(screen) {
   out.boost = corner($('drift-boost'));
   out.item = corner(one('.item-slots'), { w: px($('item-hud'), 'width', screen) + 4 + px($('reserve-hud'), 'width', screen), h: 50 });
   out.map = corner($('minimap'));
+  // The faint track that shows where to steer, drawn around its own middle.
+  const thumb = one('.touch-thumb'), track = one('.touch-track');
+  const scale = Number(value(thumb, ['transform'], screen)?.raw.match(/scale\((.+)\)/)?.[1] ?? 1);
+  const wide = px(track, 'width', screen) * scale, high = px(track, 'height', screen) * scale;
+  out.thumb = { x: px(thumb, 'left', screen) - wide / 2, y: screen.height - px(thumb, 'bottom', screen) - high / 2, w: wide, h: high };
   const top = pixels('var(--top)', screen), left = pixels('var(--left)', screen), right = pixels('var(--right)', screen);
-  out.place = { x: left, y: top, w: 104, h: 56 };
+  // The longest line in it, circuit and mode, is cut at its own limit. Then the padding and the frame.
+  out.place = { x: left, y: top, w: Math.max(104, px($('mode-tag'), 'max-width', screen) + 22), h: 56 };
   // 9 characters of the 19px clock and its frame, the gap, and Pause.
   out.clock = { x: W - right - 184, y: top, w: 184, h: 56 };
   const meter = { w: px($('meterbox'), 'width', screen), h: 60 }, speed = { w: 64, h: 48 }, bottom = pixels('var(--bottom)', screen);
@@ -217,12 +223,14 @@ describe('the race screen under two thumbs', () => {
   });
 
   it('keeps the usual HUD while the touch controls are away', () => {
-    delete $('game').dataset.touch;
-    try {
-      expect(value(one('.touch-drive'), ['display'], SIDEWAYS[0]).raw).toBe('none');
-      expect(value($('meterbox'), ['position'], SIDEWAYS[0]).raw).toBe('absolute');
-      expect(value($('boost-key'), ['display'], SIDEWAYS[0])).toBe(null);
-    } finally { $('game').dataset.touch = 'on'; }
+    // A copy: happy-dom remembers which rules matched an element, also after the attribute has gone.
+    const away = $('game').cloneNode(true), [screen] = TABLET;
+    away.removeAttribute('data-touch');
+    const raw = (selector, name) => value(away.querySelector(selector), [name], screen)?.raw;
+    expect(raw('.touch-drive', 'display')).toBe('none');
+    expect(raw('#meterbox', 'position')).toBe('absolute');
+    expect(raw('#minimap', 'position')).toBe(undefined);
+    expect(raw('#boost-key', 'display')).toBe(undefined);
   });
 
   it('does not let two thumbs zoom, scroll or select', () => {

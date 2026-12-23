@@ -29,7 +29,7 @@ import {onlineSwitch} from './online-switch.js';
 import {createOnlineFlow} from './online/flow.js';
 import {bindOnlineScreen,onlineScreenHtml,patchOnlineScreen} from './online/screens.js';
 import {createPerfMonitor} from './perf.js';
-import {TIERS,TIER_IDS,basePixelRatio,createResolutionScaler,loadTier,minScaleFor,saveTier,tierFor} from './quality.js';
+import {TIER_IDS,basePixelRatio,createResolutionScaler,loadTier,minScaleFor,saveTier,tierFor} from './quality.js';
 import {saveMuted,startMuted} from './sound-pref.js';
 import {lerpAngle} from './sim/math.js';
 import {laneCeiling,lapOf,nextCell} from './sim/sky.js';
@@ -48,11 +48,9 @@ import {volumeRowsHtml,bindVolumeRows} from './audio/volume-ui.js';
 import {restartKeyAction} from './restart-key.js';
 import {createResultsGuard} from './results-guard.js';
 import {createWrongWay} from './wrong-way.js';
-import {createTouchNotice} from './touch-notice.js';
 
 mountUI();
 const $=id=>document.getElementById(id);
-const touchNotice=createTouchNotice($('needs-keys'));
 const input=createInput();
 const perf=createPerfMonitor();
 // Graphics tier: the ?quality= override, then the saved choice, then Auto.
@@ -236,7 +234,7 @@ function paintTitle(){
   document.title=$('lobby').dataset.view==='main'?'Sproto Racing':'Sproto Racing — '+chosenCourse.name;
 }
 function setLobbyView(view, focus){
-  $('lobby').dataset.view=view;paintTitle();touchNotice.check();
+  $('lobby').dataset.view=view;paintTitle();
   const button=focus || (view==='main'?$('setup-race'):view==='circuits'?document.querySelector('[data-track][aria-pressed=true]'):document.querySelector('[data-mode][aria-pressed=true]'));
   button?.focus({preventScroll:true});
 }
@@ -479,11 +477,11 @@ function settingsPanel(){
   const inRace=screen==='game';
   const back=inRace?()=>pause('pause-settings'):closePanel;
   showPanel('settings',boardHeading('Settings')+`<div class="timing-rows">
-    <label class="setting-row" for="graphics-choice">Graphics quality<select id="graphics-choice">${options(TIER_IDS.map(id=>[id,TIERS[id].label]),gfx.id)}</select></label>
+    <label class="setting-row" for="graphics-choice">Graphics quality<select id="graphics-choice">${options(TIER_IDS.map(id=>[id,tierFor(id).label]),gfx.id)}</select></label>
     <p id="graphics-help" class="setting-note" hidden></p>
     ${inRace?'':'<button id="graphics-reload" hidden>Reload to apply</button>'}
     <button id="audio">Sound<strong></strong></button>${volumeRowsHtml(audio.volumes())}<button id="motion-setting">Reduce speed lines<strong></strong></button>
-    ${touchDrive.available?'<button id="touch-auto">Automatic acceleration (touch)<strong></strong></button>':''}
+    ${touchDrive.available?'<button id="touch-auto">Automatic acceleration<strong></strong></button>':''}
     <button id="edit-pad">Controller setup<strong aria-hidden="true">›</strong></button>
     <button class="section-break" id="graphics-done">${inRace?(online?'Back to race menu':'Back to pause'):'Back to main menu'}</button>
   </div>`,back);

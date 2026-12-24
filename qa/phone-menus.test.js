@@ -1,7 +1,7 @@
 // @vitest-environment-options { "url": "http://127.0.0.1:5320/?mute=1&quality=low&shadows=off" }
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { $, dismissStory, overlay, preparePage, startRace, step } from './page-stand-ins.js';
-import { SIDEWAYS, SMALLEST, UPRIGHT, fontSize, loadStyles, pixels, px, split, value } from './phone-styles.js';
+import { SIDEWAYS, SMALLEST, TABLET, UPRIGHT, fontSize, loadStyles, pixels, px, split, value } from './phone-styles.js';
 
 // The menus of the real page (src/main.js) at phone sizes: the way back is in reach without a swipe,
 // and no value is cut off. Nothing is laid out here, so this adds up what the stylesheets say. The
@@ -198,6 +198,15 @@ describe('the values in the menus of a phone', () => {
       // At least 16 pixels for fingers, or iOS zooms into the list.
       expect(type * Math.max(16, fontSize($(id), screen)), id).toBeLessThanOrEqual(room - 44);
     }
+    close();
+  });
+
+  it.each([...TABLET, { name: '1280x800', width: 1280, height: 800 }])('$name: Test Drive keeps its looks on a larger screen', (screen) => {
+    close();
+    OPEN.tools();
+    const row = one('#overlay .panel-actions');
+    expect([['position'], ['padding'], ['margin-top', 'margin']].map((names) => raw(row, names, screen))).toEqual([undefined, undefined, '20px']);
+    expect(raw($('sector-choice'), ['font', 'font-family'], screen)).not.toMatch(/--display/);
     close();
   });
 

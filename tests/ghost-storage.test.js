@@ -188,8 +188,8 @@ describe('ghost storage (RACE-003)', () => {
       return storage;
     };
     const book = createRecordBook({ storage: nearlyFull() });
-    assert.equal(book.keeps(), true, 'the progress so far is in there');
-    assert.equal(book.full(), false);
+    assert.deepEqual([book.keeps(), book.full()], [false, true], 'said before anything is lost');
+    assert.equal(book.takeStorageNotice(), null, 'nothing is lost yet');
     noteTrial(book, trialRecordId('track02'), null, run(310));
     assert.deepEqual([book.keeps(), book.full()], [false, true]);
     assert.deepEqual(book.takeStorageNotice(), { kind: 'full', text: STORAGE_NOTICES.full });
@@ -199,6 +199,7 @@ describe('ghost storage (RACE-003)', () => {
     const others = cappedStorage(20);
     others.map.set('another-game', 'x'.repeat(8));
     const first = createRecordBook({ storage: others });
+    assert.deepEqual([first.keeps(), first.full()], [false, true]);
     noteTrial(first, trialRecordId('track01'), null, run(300));
     assert.equal(first.takeStorageNotice().kind, 'full');
 
@@ -216,6 +217,14 @@ describe('ghost storage (RACE-003)', () => {
     // Otherwise the store tries again until the process is stopped.
     refuse = false;
     await account.flush();
+
+    // One with room again after all.
+    const roomy = nearlyFull(), write = roomy.setItem;
+    roomy.setItem = () => { throw new Error('quota'); };
+    const again = createRecordBook({ storage: roomy });
+    roomy.setItem = write;
+    noteTrial(again, trialRecordId('track01'), again.get(trialRecordId('track01')), run(299));
+    assert.deepEqual([again.keeps(), again.full()], [true, false]);
 
     // One that stores nothing is not full.
     const none = createRecordBook({ storage: cappedStorage(0) });

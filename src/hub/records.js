@@ -394,18 +394,15 @@ export const STORAGE_NOTICES = Object.freeze({
   hubFull: 'Progress not saved: the hub did not get it, and this browser\u2019s storage is full.',
 });
 
-/**
- * Why a write to `source` would fail: `full`, or `blocked` when it stores nothing. Some browsers have a storage and
- * refuse every write. One that already holds something has stored before, so when it refuses it is full.
- */
-function whyRefused(source) {
+/** Whether `source` stores anything. Some browsers have a storage and refuse every write. */
+function canStore(source) {
   const key = `${RECORD_KEY}:probe`;
   try {
     source.setItem(key, '1');
     source.removeItem(key);
-    return 'full';
+    return true;
   } catch {
-    return storageKeys(source).length ? 'full' : 'blocked';
+    return false;
   }
 }
 
@@ -451,9 +448,10 @@ export function createRecordBook(opts = {}) {
   let unread = null;
   // A ghost was in a progress copy that could not be written. No account keeps ghosts.
   let ghostLost = false;
-  const refusal = whyRefused(source);
   // Whether the progress as it is now will be here after a reload.
-  let keeps = refusal === 'full';
+  let keeps = canStore(source);
+  // Why a write is refused. A storage that holds something has stored before, so when it refuses it is full.
+  const refusal = keeps || storageKeys(source).length ? 'full' : 'blocked';
   function notice(kind) {
     if (quiet || told.has(kind)) return;
     told.add(kind);

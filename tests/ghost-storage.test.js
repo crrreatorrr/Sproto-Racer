@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { RECORD_KEY, TRIAL_LAYOUT, trialRecordId } from '../src/hub/config.js';
 import { packGhost, unpackGhost } from '../src/hub/ghost-pack.js';
-import { cloudBytes, createRecordBook, noteTrial, SAVE_MAX_BYTES } from '../src/hub/records.js';
+import { cloudBytes, createRecordBook, noteTrial, SAVE_MAX_BYTES, STORAGE_NOTICES } from '../src/hub/records.js';
 import { createSession } from '../src/session.js';
 import { CIRCUITS, createTrackCore } from '../src/sim/track-core.js';
 import { createGameplayCore } from '../src/sim/gameplay-core.js';
@@ -155,6 +155,7 @@ describe('ghost storage (RACE-003)', () => {
       text: 'Ghost not saved: this browser’s storage is full. Your time is kept.',
     });
     assert.equal(book.takeStorageNotice(), null);
+    assert.equal(book.keeps(), true, 'only the ghost is missing');
     // Later saves on this page leave that ghost out, so they still fit, and say nothing new.
     book.grantStory('visited_paddock');
     noteTrial(book, id, book.get(id), run(299, ghostFrames(3052, 4)));
@@ -169,8 +170,94 @@ describe('ghost storage (RACE-003)', () => {
     const id = trialRecordId('track02');
     assert.equal(noteTrial(book, id, null, run(300, ghostFrames(500, 5))).time, 300);
     assert.equal(createRecordBook({ storage }).get(id), null);
-    assert.equal(book.takeStorageNotice().kind, 'full');
+    assert.equal(book.keeps(), false);
+    assert.deepEqual(book.takeStorageNotice(), {
+      kind: 'full',
+      text: 'Progress not saved: this browser’s storage is full. When you are signed in, your account keeps what you do.',
+    });
     assert.equal(book.takeStorageNotice(), null);
+  });
+
+  it('knows from the start when a browser stores nothing, and again when it stores after all', () => {
+    const storage = cappedStorage(0);
+    const book = createRecordBook({ storage });
+    assert.equal(book.keeps(), false);
+    assert.equal(book.takeStorageNotice(), null, 'nothing is lost yet');
+    book.grantStory('visited_paddock');
+    assert.equal(book.takeStorageNotice().text, STORAGE_NOTICES.blocked);
+    assert.match(STORAGE_NOTICES.blocked, /this browser does not keep progress/);
+
+    const roomy = cappedStorage();
+    const later = createRecordBook({ storage: roomy });
+    assert.equal(later.keeps(), true);
+    assert.deepEqual(roomy.keys(), [], 'the try leaves nothing behind');
+    const write = roomy.setItem;
+    roomy.setItem = () => { throw new Error('quota'); };
+    later.grantStory('visited_paddock');
+    assert.equal(later.keeps(), false);
+    roomy.setItem = write;
+    later.grantStory('c1_done');
+    assert.equal(later.keeps(), true);
+    assert.deepEqual(createRecordBook({ storage: roomy }).story().flags, ['c1_done', 'visited_paddock']);
+    assert.equal(later.takeStorageNotice(), null, 'nothing was lost in the end');
+    // Told again when it happens again.
+    roomy.setItem = () => { throw new Error('quota'); };
+    later.grantStory('c2_done');
+    assert.equal(later.takeStorageNotice().kind, 'full');
+  });
+
+  it('says that the ghost is missing, not the progress, when only a later write gets through', () => {
+    const storage = cappedStorage();
+    const book = createRecordBook({ storage });
+    const write = storage.setItem;
+    storage.setItem = () => { throw new Error('quota'); };
+    noteTrial(book, trialRecordId('track01'), null, run(300, ghostFrames(50, 5)));
+    storage.setItem = write;
+    book.grantStory('visited_paddock');
+    const kept = createRecordBook({ storage }).get(trialRecordId('track01'));
+    assert.deepEqual([kept.time, kept.frames], [300, undefined]);
+    assert.deepEqual(book.takeStorageNotice(), { kind: 'ghost', text: STORAGE_NOTICES.ghost });
+    assert.equal(book.takeStorageNotice(), null);
+  });
+
+  it('says the same without any storage as with one that refuses, and promises nothing for what is lost', () => {
+    for (const storage of [null, cappedStorage(0)]) {
+      const book = createRecordBook({ storage });
+      assert.equal(book.keeps(), false);
+      noteTrial(book, trialRecordId('track01'), null, run(300, ghostFrames(50, 5)));
+      assert.equal(book.get(trialRecordId('track01')).time, 300, 'as long as the page is open');
+      assert.deepEqual(book.takeStorageNotice(), { kind: 'blocked', text: STORAGE_NOTICES.blocked });
+      assert.equal(book.takeStorageNotice(), null);
+    }
+    // Going to sign in leaves the page, so "your account keeps it" would not come true.
+    for (const kind of ['full', 'blocked']) assert.doesNotMatch(STORAGE_NOTICES[kind], /keeps it|save (it|your progress)/);
+  });
+
+  it('signed in, a browser that stores nothing is a problem only when the hub did not get it either', async () => {
+    let refuse = false;
+    const api = {
+      loadSave: async () => ({ data: null, updatedAt: 0 }),
+      writeSave: async (data) => { if (refuse) throw Object.assign(new Error('offline'), { code: 'offline' }); return { data, updatedAt: 2 }; },
+    };
+    const book = createRecordBook({ storage: cappedStorage(0), pushDelayMs: 1 });
+    await book.follow({ bankable: true, playerId: 'player-a', api });
+    noteTrial(book, trialRecordId('track01'), null, run(300, ghostFrames(50, 5)));
+    await book.flush();
+    assert.equal(book.sync(), 'synced');
+    // No account keeps a ghost.
+    assert.deepEqual(book.takeStorageNotice(), { kind: 'ghostOnly', text: 'Ghost not saved: this browser does not keep it. Your time is kept.' });
+    noteTrial(book, trialRecordId('track03'), null, run(300, ghostFrames(50, 6)));
+    assert.equal(book.takeStorageNotice(), null, 'once a visit');
+    refuse = true;
+    noteTrial(book, trialRecordId('track02'), null, run(300, ghostFrames(50, 5)));
+    await book.flush();
+    assert.equal(book.unsaved(), true);
+    assert.deepEqual(book.takeStorageNotice(), { kind: 'hub', text: STORAGE_NOTICES.hub });
+    assert.equal(book.takeStorageNotice(), null);
+    // Otherwise the store tries again until the process is stopped.
+    refuse = false;
+    await book.flush();
+    assert.equal(book.unsaved(), false);
   });
 
   it('no longer writes the per-circuit ghost key, and moves an old one into the progress copy', () => {

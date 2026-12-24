@@ -17,6 +17,7 @@
 /* An empty line keeps its place for screen readers and takes no room. */
 #overlay .online-screen p:empty {position:absolute}
 #overlay .online-screen p b {color:var(--paper)}
+#overlay .online-screen .online-earned:not(:empty) {margin-top:8px;padding:8px 12px;border-left:4px solid var(--lime);background:#1d2b26;color:var(--paper)}
 #overlay .online-screen .online-message {padding:8px 12px;border-left:4px solid var(--orange);background:#2a2422;color:var(--paper)}
 #overlay .online-screen .online-message:empty {padding:0;border:0}
 .online-message b {display:block}

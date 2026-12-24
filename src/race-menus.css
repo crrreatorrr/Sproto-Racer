@@ -13,6 +13,9 @@
 #lobby:not(.garage-open) .paddock-info :is(.hub-relic-caption,.hub-relics){display:none}
 #lobby:not(.garage-open) .paddock-info .hub-account {font:700 13px/1.4 var(--mono)}
 #lobby:not(.garage-open) .paddock-info p {margin:6px 0 0}
+#hub-signin {display:block;min-height:36px;margin:4px 0 2px;padding:4px 14px;border:1px solid var(--lime);border-radius:0;background:transparent;color:var(--lime);font:700 13px/1.2 var(--mono)}
+#hub-signin:focus {background:var(--lime);color:#10191c;outline:none}
+#hub-signin[hidden],#lobby.garage-open #hub-signin {display:none}
 .start-line {position:relative;min-height:100svh;background:#17282c url('/circuits/track07.webp') center center/cover no-repeat}
 .race-logo {position:absolute;top:max(2.4%,env(safe-area-inset-top));right:0;display:grid;grid-template-columns:1fr auto;align-items:center;color:var(--paper);margin:0;padding:12px max(3vw,env(safe-area-inset-right)) 18px 7vw;clip-path:polygon(17% 0,100% 0,100% 100%,0 100%);background:#10191cf0;font:italic 900 clamp(54px,8.5vw,155px)/.77 var(--display);letter-spacing:-.035em;text-align:right}
 .race-logo strong {grid-column:1;color:var(--lime);font:inherit;margin-top:3px}
@@ -144,7 +147,7 @@
 @media(any-pointer:coarse){
   #lobby :is(.mode-counter,.hub-relic-caption,.hub-relics li,.garage-relics,.garage-class,.stat-row small,.garage-detail small,#device-info,#driving-keys,#driving-keys kbd) {font-size:13px!important}
   #lobby .mode-body small,#lobby .garage-choices small {font-size:13px}
-  #turn-model,.garage-back,.garage-actions .launch,.launch-row button {min-height:44px}
+  #hub-signin,#turn-model,.garage-back,.garage-actions .launch,.launch-row button {min-height:44px}
   :where(.panel) :is(button,select) {min-height:44px}
   .panel label,.panel .hub-line,.panel .story-line b,.online-list li,.online-list em {font-size:13px}
   .timing-rows .volume-row input[type="range"] {min-height:44px}

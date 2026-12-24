@@ -3,6 +3,7 @@
 // while the screen stays the same.
 
 import './online.css';
+import { SDK_NEXT } from '../hub/sdk-next.js';
 import { wireCodePad } from './code-pad.js';
 
 const SLOW_SEARCH = 30; // s without another player before a private room is offered
@@ -28,8 +29,9 @@ const rows = (...buttons) => `<div class="timing-rows">${buttons.join('')}</div>
 const inlineMessage = (message, id = '') =>
   `<p class="online-message" role="alert"${id && ` id="${id}"`}>${message ? `${message.title ? `<b>${esc(message.title)}</b> ` : ''}${esc(message.text)}` : ''}</p>`;
 
-const ACTION_LABELS = { hub: 'Open the hub', reload: 'Reload the page', retry: 'Try again' };
-const ACTION_CALLS = { hub: 'openHub', reload: 'reload', retry: 'retry' };
+// An older SDK cannot sign in from here: `signIn` only opens the hub then.
+const ACTION_LABELS = { signin: SDK_NEXT ? 'Sign in' : 'Open the hub', reload: 'Reload the page', retry: 'Try again' };
+const ACTION_CALLS = { signin: 'signIn', reload: 'reload', retry: 'retry' };
 const actionButton = (message) =>
   Object.hasOwn(ACTION_CALLS, message?.action ?? '') ? button(ACTION_CALLS[message.action], ACTION_LABELS[message.action], first()) : '';
 
@@ -38,12 +40,13 @@ function playersList(players, seats) {
   const people = players.map((p, i) => {
     const away = p.connected === false;
     const state = away ? 'Reconnecting' : p.ready ? 'Ready' : 'Not ready';
-    return `<li data-key="p-${esc(p.key ?? i)}"${p.me ? ' class="mine"' : ''}>${nameCell(p.name, p.me, p.car)}<em${p.ready && !away ? ' class="is-ready"' : ''}>${state}</em></li>`;
+    return `<li data-key="p-${esc(p.key ?? i)}"${p.me ? ' class="mine"' : ''}>${nameCell(p.name, p.me, withTitle(p.title, p.car))}<em${p.ready && !away ? ' class="is-ready"' : ''}>${state}</em></li>`;
   });
   if (empty) people.push(`<li data-key="cpu" class="online-cpu">${empty === 1 ? '1 computer driver fills the empty seat' : empty + ' computer drivers fill the empty seats'}</li>`);
   return `<ul class="online-list" role="list" aria-label="Players">${people.join('')}</ul>`;
 }
 // Names come from other people: escaped, and kept from turning the text around them.
+const withTitle = (title, car) => (title ? `${title} · ${car}` : car);
 const nameCell = (name, me, detail) =>
   `<span class="online-who"><span class="online-name"><bdi>${esc(name || 'Player')}</bdi>${me ? '<i>You</i>' : ''}</span><small>${esc(detail)}</small></span>`;
 
@@ -132,16 +135,16 @@ const SCREENS = {
   },
   results: {
     title: () => 'Race complete',
-    body({ kind, results, rematch }) {
+    body({ kind, results, rematch, earned }) {
       const { place, racers, time, laps, rows: standings = [] } = results || {};
       const closed = kind === 'private';
       // While the hub offers it, racing the same group again comes first and the other ways on follow.
       const asked = rematch?.state === 'asked', offered = asked || ['open', 'started'].includes(rematch?.state);
       const main = (options) => first({ ...options, cls: 'primary' });
       const list = standings.map((row, i) => `<li data-key="r-${i}"${row.me ? ' class="mine"' : ''}><b class="online-place">${esc(row.place)}</b>${
-        nameCell(row.name, row.me, row.cpu ? row.car + ' · Computer' : row.car)}<em>${esc(row.time || 'Did not finish')}</em></li>`).join('');
+        nameCell(row.name, row.me, row.cpu ? row.car + ' · Computer' : withTitle(row.title, row.car))}<em>${esc(row.time || 'Did not finish')}</em></li>`).join('');
       return `<div class="online-split"><div class="online-own" data-key="own"><p class="result-time">${esc(time || 'Did not finish')}</p>${
-        results ? `<p>${time ? 'Finished' : 'Placed'} ${esc(place ?? '-')} / ${esc(racers)} · ${lapsText(laps)}</p>` : ''}</div>
+        results ? `<p>${time ? 'Finished' : 'Placed'} ${esc(place ?? '-')} / ${esc(racers)} · ${lapsText(laps)}</p>` : ''}<p class="online-earned" data-key="earned" role="status">${esc(earned)}</p></div>
         <div class="online-people" data-key="people"><ol class="online-list" role="list" aria-label="Results">${list}</ol></div>
         ${closed && !offered && !rematch?.off ? '<p data-key="hint">To race this group again, one player makes a new room and shares its code.</p>' : ''}
         <div class="online-actions is-results" data-key="actions"><p class="online-status" role="status">${

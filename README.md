@@ -24,7 +24,15 @@ Testing is done muted:
 
 ## Hub account
 
-The paddock uses the same login as the [metaverse hub](https://github.com/crrreatorrr/metaverse-hub). A visit from the plaza arrives with `#t=<ticket>`. The game redeems it for that hub account and shows the username (a hub guest shows as Guest). Time-trial records for that account sync through the hub cloud save. Play opened on its own keeps this browser's records and does not copy them into an account.
+The paddock uses the same login as the [metaverse hub](https://github.com/crrreatorrr/metaverse-hub). A visit from the plaza arrives with `#t=<ticket>`. The game redeems it for that hub account and shows the username (a hub guest shows as Guest). Time-trial records for that account sync through the hub cloud save. Play opened on its own keeps this browser's records. The main menu has a Sign in button, which goes to the hub and back to the same address. After that the game asks once whether the times and story of this browser belong to the account, and adds them only after a yes. Ghosts stay in this browser.
+
+An account can take over the progress of a browser once, so the game asks only when there is something to lose: a time on a current layout, or a story flag from `ACHIEVED_FLAGS` in [`src/story-flags.js`](src/story-flags.js). The flags in `SEEN_FLAGS` (a line heard, a hint shown) go along with the rest, but are no reason to ask and are not counted in the question. A new flag must go in one of the two lists, or a test fails.
+
+A browser can refuse to store anything (private mode, storage full, blocked by a setting). The account line, the message about an ended session and the finish panel then say that this browser does not keep progress. A signed-in account still saves to the hub, without the ghosts. Signing in leaves the page, so no text promises that it saves what was just lost.
+
+The hub session can end during a visit, for example after 6 hours. Saves usually go on; the game says so at the main menu, never during a race.
+
+The button, the question, that message and the items below need hub-sdk 0.17.0. With an older vendored SDK they stay hidden and their tests skip themselves ([`src/hub/sdk-next.js`](src/hub/sdk-next.js)).
 
 `npm test` covers the visit, the name, and the records. The vendored SDK is `@metaverse/hub-sdk` 0.16.1 in `vendor/hub-sdk`. It lists `sproto-racer`, so a plaza ticket redeems and the paddock shows the hub username. A failed sign-in says why in one plain sentence; the code is in the browser console. Opened with no ticket, it stays "Not signed in".
 
@@ -47,6 +55,12 @@ A signed-in visit reads that account's Relics from `init` (`relics`, plus `other
 The last confirmed list is kept in this browser. A later launch with no ticket still shows that visit. A new sign-in replaces the list, including when the account owns none. If the hub cannot read the list, the saved one is kept, and only that account sees it while signed in. With no visit and no saved list, the paddock says to sign in and the free cars and characters still race.
 
 This game does not grant a Relic. `npm test` covers the table, the account read, the saved list, and the locked garage buttons.
+
+## Items from other games
+
+The **Items** button of the main menu shows what the account has won in other games and can wear here: a trail, a passenger and a decal. Names, texts and how to earn each one come from the hub ([`src/hub/items.js`](src/hub/items.js)). It also names the title the player chose in the plaza, and the item that Racer itself gives. The four models are placeholders in code ([`src/kart-items.js`](src/kart-items.js)). They are looks: they change no stat and no race, stay on in Time Trial and online, and only the player sees them. Rivals and the ghost never wear anything. On a hub without items the button is gone.
+
+The winner of an online race can earn the Racing Stripes for other games. The hub's own server decides that from the race it ran, and this page reports nothing. The page only asks the hub 2 and 6 seconds after a win whether the item is there, and says so once. A player who leaves before that has the item, but does not see the line.
 
 ## Circuits
 
@@ -121,7 +135,7 @@ Item boxes start about 42 m from the line on every circuit. Each row has two or 
 ## Modes
 
 - **Quick Race** runs three laps against five AI karts with item pickups.
-- **Time Trial** records the fastest completed three-lap run. On this browser the ghost is saved with it, packed to about a quarter of its old size (`src/hub/ghost-pack.js`), so ghosts for all nine circuits take well under a megabyte. If the browser's storage is full, the time is still saved without its ghost, and the finish panel says "Ghost not saved: this browser's storage is full" once. Ghost keys from older builds (`sproto.<circuit>.ghost.v1`) are moved into the record store and deleted. Signed in to the hub, the time follows that account to other devices; the ghost stays on the browser that set it. A subsequent run shows the saved ghost when this browser still has it. Times are compared in whole milliseconds, and a copy with its ghost wins a tie. Records carry the circuit layout they were set on. Sky Lanes started layout 2 and car classes layout 3, so earlier runs do not appear as current records. Recognized layout-2 times (and local ghost frames) are preserved in separate archive slots. The first run on the current layout sets the active record.
+- **Time Trial** records the fastest completed three-lap run. On this browser the ghost is saved with it, packed to about a quarter of its old size (`src/hub/ghost-pack.js`), so ghosts for all nine circuits take well under a megabyte. If the browser's storage is full, the time is still saved without its ghost, and the finish panel says "Ghost not saved: this browser's storage is full" once. If not even the time can be stored and no account keeps it, the panel says that the progress was not saved. Ghost keys from older builds (`sproto.<circuit>.ghost.v1`) are moved into the record store and deleted. Signed in to the hub, the time follows that account to other devices; the ghost stays on the browser that set it. A subsequent run shows the saved ghost when this browser still has it. Times are compared in whole milliseconds, and a copy with its ghost wins a tie. Records carry the circuit layout they were set on. Sky Lanes started layout 2 and car classes layout 3, so earlier runs do not appear as current records. Recognized layout-2 times (and local ghost frames) are preserved in separate archive slots. The first run on the current layout sets the active record.
 - **Test Drive** offers all twenty items with unlimited supply. Select a section, entry speed, rivals, and lap state before driving. Test tools can reload those conditions during play. Choose a full pack to try area attacks or one rival ahead to practice aimed shots.
 
 ## Garage

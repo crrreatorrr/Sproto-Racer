@@ -126,6 +126,7 @@ export function createOnlineFlow(options) {
       note: '',
       results: null,
       rematch: null,
+      earned: '',
       ...changes,
     };
     onView(view);
@@ -193,8 +194,10 @@ export function createOnlineFlow(options) {
 
   // ---- Whether this account can race online now ----
 
-  function signInTrouble() {
+  /** `goingBack`: to the room or race this page was in. The hub lets a player do that for as long as it knows them. */
+  function signInTrouble(goingBack = false) {
     const link = hub?.link;
+    if (link?.ended && !(goingBack && link.ended.savesContinue)) return 'session_closed';
     if (link?.status === 'error') return 'signin_' + (Object.hasOwn(FAILURE_TEXT, link.failure ?? '') ? link.failure : 'other');
     return link?.status === 'connected' || link?.status === 'guest' ? '' : 'not_signed_in';
   }
@@ -231,7 +234,7 @@ export function createOnlineFlow(options) {
     }
     if (mine !== run) return;
     try {
-      const trouble = signInTrouble();
+      const trouble = signInTrouble(!!then);
       if (trouble) throw coded(trouble);
       const line = await connect(hub, { reconnect: { ...RECONNECT } });
       if (mine !== run) {
@@ -410,7 +413,7 @@ export function createOnlineFlow(options) {
     const { kind, from, again } = way;
     const message = messageFor(err);
     const { code } = message;
-    if (message.action === 'hub' || message.action === 'reload' || NO_RACING.has(code)) {
+    if (message.action === 'signin' || message.action === 'reload' || NO_RACING.has(code)) {
       block(err);
       return;
     }
@@ -517,9 +520,15 @@ export function createOnlineFlow(options) {
 
   // ---- In a room ----
 
+  /** Other players' titles do not reach this page. */
+  function ownTitle() {
+    const title = options.title?.();
+    return title ? { title } : null;
+  }
+
   function players() {
     return match.roster.people().map(({ key, name, car, driver, ready, me, connected }) => ({
-      key, name, car: carById(car).name, driver: driverById(driver).name, ready, me, connected,
+      key, name, car: carById(car).name, driver: driverById(driver).name, ready, me, connected, ...(me && ownTitle()),
     }));
   }
 
@@ -622,9 +631,12 @@ export function createOnlineFlow(options) {
         laps: shown.laps,
         rows: standings.map((row) => ({
           place: row.place, name: row.name, car: carById(row.car).name, time: time(row), me: row.seat === seat, cpu: !row.human,
+          ...(row.seat === seat && ownTitle()),
         })),
       },
     });
+    // The hub's server decides alone what a win earns. This only says when to look for it.
+    if (mine?.place === 1 && mine.finishUs != null) options.onWin?.();
   }
 
   // ---- Racing again ----
@@ -787,6 +799,12 @@ export function createOnlineFlow(options) {
       else typeCode(messageFor('INVALID_ROOM_CODE'));
     },
     cancel,
+    /** Says on the result screen what the race has earned. False when that screen is gone, or says something already. */
+    earned(text) {
+      if (!at('results') || view.earned) return false;
+      patch({ earned: text });
+      return true;
+    },
     ready(on = true) {
       if (!at('lobby') || view.connection !== 'ok' || (on && !view.courseReady)) return;
       match.runner.setReady(!!on);

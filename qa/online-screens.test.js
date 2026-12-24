@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SDK_NEXT } from '../src/hub/sdk-next.js';
 import { bindOnlineScreen, onlineScreenHtml, patchOnlineScreen } from '../src/online/screens.js';
 
 const ACTIONS = ['find', 'showCreate', 'create', 'showCode', 'join', 'cancel', 'ready', 'leave', 'back', 'retry', 'again', 'raceAgain',
-  'changeRacer', 'openHub', 'reload', 'close'];
+  'changeRacer', 'signIn', 'reload', 'close'];
 const heading = (title) => `<h2 id="panel-title">${title}<i aria-hidden="true">///</i></h2>`;
 const view = (screen, more = {}) => ({
   screen, kind: null, message: null, racer: { car: 'Apex', driver: 'Pip' }, playersOnline: null,
@@ -117,7 +118,7 @@ describe('blocked and error', () => {
   const message = (action, text = 'The hub is not answering.') => ({ code: 'x', title: 'No connection', text, action });
 
   it('offers the way on that the message names', () => {
-    for (const [action, label, call] of [['hub', 'Open the hub', 'openHub'], ['reload', 'Reload the page', 'reload'], ['retry', 'Try again', 'retry']]) {
+    for (const [action, label, call] of [['signin', SDK_NEXT ? 'Sign in' : 'Open the hub', 'signIn'], ['reload', 'Reload the page', 'reload'], ['retry', 'Try again', 'retry']]) {
       expectPress(view('blocked', { message: message(action) }), label, call);
       expect(document.activeElement.textContent).toBe(label);
       expectPress(view('error', { message: message(action) }), label, call);
@@ -299,6 +300,8 @@ describe('lobby', () => {
 
   it('warns a player alone in their room that Ready starts without the friends', () => {
     const alone = lobby();
+    show({ ...alone, players: [{ ...alone.players[0], title: 'Duelist' }] });
+    expect(rowsText()[0]).toContain('Duelist · ');
     show({ ...alone, players: alone.players.slice(0, 1) });
     expect(text()).toContain('the race starts without them');
     expect(patchOnlineScreen(root, alone)).toBe(true);
@@ -439,12 +442,28 @@ describe('copying the room code', () => {
 describe('results', () => {
   const rowsText = () => [...root.querySelectorAll('.online-list li')].map((li) => text(li));
 
+  it('says what the race has earned as soon as it is known, without moving the focus', () => {
+    show(view('results', { kind: 'quick', results: RESULTS }));
+    const line = $('.online-earned');
+    expect([line.textContent, line.getAttribute('role')]).toEqual(['', 'status']);
+    const focused = document.activeElement;
+    expect(patchOnlineScreen(root, view('results', { kind: 'quick', results: RESULTS, earned: 'You earned <b>Racing Stripes</b>.' }))).toBe(true);
+    // The same element: a screen reader only reads out a change to a line it knows.
+    expect($('.online-earned')).toBe(line);
+    expect(line.textContent).toBe('You earned <b>Racing Stripes</b>.');
+    expect(document.activeElement).toBe(focused);
+  });
+
   it('shows the place, the time and every racer', () => {
     show(view('results', { kind: 'quick', results: RESULTS }));
     expect($('.result-time').textContent).toBe('1:23.456');
     expect(text()).toContain('Finished 2 / 3 · 3 laps');
     expect(rowsText()).toEqual(['1NovaBarrage1:20.000', '2PipYouApex1:23.456', '3GremlinGeep · ComputerDid not finish']);
     expect([...root.querySelectorAll('.mine')].map((li) => text(li))).toEqual(['2PipYouApex1:23.456']);
+    const titled = { ...RESULTS, rows: RESULTS.rows.map((row) => (row.me ? { ...row, title: '<i>Duelist' } : row)) };
+    show(view('results', { kind: 'quick', results: titled }));
+    expect(rowsText()[1]).toBe('2PipYou<i>Duelist · Apex1:23.456');
+    show(view('results', { kind: 'quick', results: RESULTS }));
     expect(text()).not.toContain('race this group again');
     // The keyboard guard in main.js knows these two, and Enter goes to the first.
     expect(buttons()).toEqual(['Find another race', 'Leave']);

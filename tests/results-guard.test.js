@@ -37,6 +37,13 @@ describe('results panel guard (PLAY-1)', () => {
     assert.equal(guard.blocks('Space', t + 400), false);
   });
 
+  it('knows the first moments, for the taps on a panel that ignores those too', () => {
+    const guard = createResultsGuard();
+    assert.equal(guard.early(5), false);
+    guard.open(1000);
+    assert.deepEqual([1000, 1500, 1799, 1800].map((now) => guard.early(now)), [true, true, true, false]);
+  });
+
   it('a lost key-up does not lock the key', () => {
     const guard = createResultsGuard();
     guard.down('Enter');

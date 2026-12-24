@@ -1,14 +1,14 @@
 // What the online screens say. Every code the hub, the SDK, the match host or this game can give
 // for "no" has a plain sentence here; the code itself only travels in `message.code`.
 //
-// `action` is what helps: 'hub' (sign in there), 'reload' (get the new version), 'retry', or null.
+// `action` is what helps: 'signin' (at the hub, and back), 'reload' (get the new version), 'retry', or null.
 
 import { FAILURE_TEXT } from '../hub/account.js';
 
 const say = (title, text, action = null) => ({ title, text, action });
 
-const SESSION = say('Your hub session has ended', `${FAILURE_TEXT.session}.`, 'hub');
-const signIn = (text) => say('Sign-in did not work', `${text}.`, 'hub');
+const SESSION = say('Your hub session has ended', 'Sign in again to race online.', 'signin');
+const signIn = (text) => say('Sign-in did not work', `${text}.`, 'signin');
 const OUTDATED = say('Your game is out of date', 'Reload the page to get the newest version, then race online.', 'reload');
 const SIM_DIFFERS = say(
   'Your game is out of date',
@@ -26,12 +26,12 @@ const RACER_UNKNOWN = say('This racer cannot race online', 'The race server does
 
 const MESSAGES = new Map(Object.entries({
   // Who is playing.
-  not_signed_in: say('Sign in to race online', 'Online races need a visit from the hub. Open the game from the hub, signed in or as a guest.', 'hub'),
+  not_signed_in: say('Sign in to race online', 'Online races need a hub account. To play as a guest, start the game from the hub.', 'signin'),
   signin_link: signIn(FAILURE_TEXT.link),
   signin_session: SESSION,
   signin_offline: signIn(FAILURE_TEXT.offline),
   signin_hub: signIn(FAILURE_TEXT.hub),
-  signin_other: signIn('The hub could not sign you in. Open the game from the hub again'),
+  signin_other: signIn('The hub could not sign you in'),
   no_session: SESSION,
   session_closed: SESSION,
   session_expired: SESSION,

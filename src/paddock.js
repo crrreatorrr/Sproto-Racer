@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { makeKart,animateKart,disposeKart } from './kart-art.js';
+import { animateKartItems,attachKartItems } from './kart-items.js';
 import { animateHubPortal, createHubPortal } from './hub/portal-mesh.js';
 
 function lightScene(scene, intensity=2.5) {
@@ -11,9 +12,10 @@ function lightScene(scene, intensity=2.5) {
 export {lightScene};
 function previewEnvelope(kart){
   const result=new THREE.Box3();
-  const {body,flames}=kart.userData;
+  const {body,flames,hubItems}=kart.userData;
   for(const child of body.children){
-    if(!flames.some(({nozzle})=>nozzle===child))result.expandByObject(child);
+    // Items worn from other games must not move the camera.
+    if(child!==hubItems?.group&&!flames.some(({nozzle})=>nozzle===child))result.expandByObject(child);
   }
   return result;
 }
@@ -101,9 +103,14 @@ export function createPaddock() {
   laneHolder.add(lane);
   scene.add(laneHolder);
   let garage=false,rear=false;
-  function preview(car,driver) {
-    if(kart.userData.car===car.id&&kart.userData.character===driver.id)return;
-    disposeKart(kart);kart=makeKart(0,car,driver);scene.add(kart);
+  // The kart on show never moves, so a trail would never show either: in the garage it looks
+  // as it does at a good speed. Everything else about the items stays still.
+  const displaySpeed={speed:0};
+  // `worn` is { trail, passenger, decal }: items from other games. The kart alone wears them,
+  // not its echo, and new items do not need a new kart.
+  function preview(car,driver,worn={}) {
+    if(kart.userData.car===car.id&&kart.userData.character===driver.id){attachKartItems(kart,worn);return;}
+    disposeKart(kart);kart=makeKart(0,car,driver);scene.add(kart);attachKartItems(kart,worn);
     clearEcho();
     if(car.id==='spacetime'){
       echo=makeKart(1,car,driver,true);
@@ -186,6 +193,8 @@ export function createPaddock() {
     kart.rotation.y=(kart.userData.concept||cart||skipper||saucer||manta||crestline||geep||hexshift||barrage||ironhide)&&garage?0:(geep?.10:-.28)+Math.sin(time*.3)*.055;
     if(echo){echo.rotation.y=kart.rotation.y;animateKart(echo,{speed:0,s:0},{tier:0},time);}
     animateKart(kart,{speed:0,s:0}, {tier:0},time);
+    displaySpeed.speed=garage?34:0;
+    animateKartItems(kart,displaySpeed,time,0,true);
     renderer.render(scene,camera);
   }};
 }

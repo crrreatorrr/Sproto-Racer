@@ -1,3 +1,4 @@
+import './hub/visit.js';
 import * as THREE from 'three';
 import './style.css';
 import './race-menus.css';
@@ -13,6 +14,7 @@ import {createCircuitLighting} from './circuit-lighting.js';
 import {updateRivalVisibility} from './kart-visibility.js';
 import {warmRaceShaders} from './shader-warmup.js';
 import {makeKart,animateKart,disposeKart,resetKartWingPose,updateKartDetail,forceKartDetail} from './kart-art.js';
+import {animateKartItems,attachKartItems,kartItemsKey} from './kart-items.js';
 import {createGarage} from './garage.js';
 import {carById,driverById} from './roster.js';
 import {createChaseCamera} from './chase-camera.js';
@@ -38,7 +40,12 @@ import {laneCeiling,lapOf,nextCell} from './sim/sky.js';
 import {CIRCUITS,createTrackSample} from './sim/track-core.js';
 import {createSimWorld} from './sim/world.js';
 import {bootHub} from './hub/boot.js';
-import {chipFrom,paintAccount} from './hub/account.js';
+import {chipFrom,paintAccount,paintSignIn} from './hub/account.js';
+import {SDK_NEXT} from './hub/sdk-next.js';
+import {endedText,paintEarnedNotice,paintEndedNotice,paintImportQuestion,paintImportResult} from './hub/notices.js';
+import {tellEarned} from './hub/earned.js';
+import {createItemBook} from './hub/items.js';
+import {bindItemsPanel,itemsPanelHtml,patchItemsPanel} from './hub/items-panel.js';
 import {paintRelics} from './hub/relics.js';
 import {holdButton,secondFingerTap} from './hud-touch.js';
 import {TOUCH_TIP,createTouchDrive,touchHelp} from './touch-drive.js';
@@ -146,31 +153,79 @@ const loadOnlineDev=import.meta.env.DEV?()=>import('./online-dev.js'):null;
 // Test hook for the measuring harness: the development server with ?perf=1 only. A production
 // build drops it, so the live race is not reachable from the console where records are saved.
 if(import.meta.env.DEV&&perf.enabled)window.__sprotoRace={get runner(){return runner;},get online(){return online;},get play(){return play;}};
+// What the player's own kart wears from other games. Only this page shows it.
+// This game's own reward is for an online race, so it is only "still to earn" where the menu offers those.
+const hubItems=createItemBook({ownToEarn:()=>!$('race-online').hidden});
 function showAccount(){
-  const chip=chipFrom(hub.link,hub.records);
+  const chip=chipFrom(hub.link,hub.records,hubItems.title());
   document.querySelectorAll('[data-hub-account]').forEach(el=>paintAccount(el,chip));
+  paintSignIn($('hub-signin'),hub.link);
   paintRelics($('hub-relic-caption'),$('hub-relics'),hub.relics.view());
 }
 hub.link.subscribe(showAccount);
-hub.records.subscribe(()=>{session.reloadBest();showAccount();});
+hub.records.subscribe(()=>{
+  session.reloadBest();showAccount();
+  // A save that fails, or gets through after all, changes what the open notice may say.
+  const said=modal==='hub-ended'&&hub.link.ended?endedText(hub.link.ended,hub.records):'';
+  if(said&&$('notice-text').textContent!==said)$('notice-text').textContent=said;
+});
 hub.relics.subscribe(showAccount);
 showAccount();
 attachFeedbackSdk(hub.link.api);
+// What the hub has to say or ask, kept until the player is at the main menu with nothing open:
+// never during a race, and never on top of another panel.
+const notices=[];
+// Until the hub has answered, this page may still go back into an online room by itself (offerOnline).
+let noticesWait=true;
+hub.ready.then(()=>{noticesWait=false;});
+// Whether saves went on in the ending that the player was told about. Null: none was told.
+let endingTold=null;
+hub.link.subscribe(()=>{
+  const {ended}=hub.link;
+  if(!ended){endingTold=null;return;}
+  if(!SDK_NEXT)return;
+  // An ending is told once, and once more when saves have stopped since.
+  if(endingTold===false||endingTold===ended.savesContinue||notices.includes(tellEnding))return;
+  if(modal==='hub-ended')tellEnding();else notices.push(tellEnding);
+});
+function tellEnding(){
+  const {ended}=hub.link;
+  if(!ended)return;
+  endingTold=ended.savesContinue;
+  showNotice('hub-ended',root=>paintEndedNotice(root,ended,hub.records,{signIn:signInAtHub,close:closePanel}));
+}
+hub.ready.then(()=>hub.records.importOffer?.()).then(offer=>{
+  if(offer)notices.push(()=>showNotice('hub-import',root=>paintImportQuestion(root,offer,{
+    close:closePanel,changed:()=>resultsGuard.open(performance.now()),tell:result=>notices.push(()=>showNotice('hub-import',root=>paintImportResult(root,result,closePanel))),
+  })));
+}).catch(error=>console.warn('[hub] no import question',error));
+function showNotice(name,paint){
+  resultsGuard.open(performance.now());
+  showPanel(name,'');
+  const dialog=$('overlay').firstElementChild,first=paint(dialog);
+  // Read out with the title, before the button that gets the focus.
+  dialog.setAttribute('aria-describedby','notice-text');
+  first.focus({preventScroll:true});
+}
+function nextNotice(){
+  if(!notices.length||noticesWait||modal||garage.active||hubLeaving||$('lobby').dataset.view!=='main')return;
+  notices.shift()();
+}
 function stampAccount(){
   const el=document.createElement('p');
   el.className='hub-line';
   el.setAttribute('data-hub-account','');
-  paintAccount(el,chipFrom(hub.link,hub.records));
+  paintAccount(el,chipFrom(hub.link,hub.records,hubItems.title()));
   $('overlay').querySelector('h2')?.after(el);
 }
 const models=[];
 let ghostModel;
 const ghostPaint=new THREE.MeshBasicMaterial({color:'#9ef2e4',transparent:true,opacity:.28,depthWrite:false});
-function syncModel(old,id,setup,{ghost=false,local=false}={}){
+function syncModel(old,id,setup,{ghost=false,local=false,worn=null}={}){
   const car=carById(setup.car),driver=driverById(setup.driver);
   // Only rivals carry the cheaper distant build, and only the player's kart its own extras.
-  const mine=ghost||local,lowDetail=!mine;
-  if(old?.userData.car===car.id&&old.userData.character===driver.id&&old.userData.player===mine&&!!old.userData.low===lowDetail)return old;
+  const mine=ghost||local,lowDetail=!mine,items=local&&worn?kartItemsKey(worn):'';
+  if(old?.userData.car===car.id&&old.userData.character===driver.id&&old.userData.player===mine&&!!old.userData.low===lowDetail&&(old.userData.itemsKey??'')===items)return old;
   if(old){
     if(ghost)old.traverse(mesh=>{if(mesh.isMesh)mesh.material=mesh.userData.originalPaint;});
     disposeKart(old);
@@ -178,6 +233,9 @@ function syncModel(old,id,setup,{ghost=false,local=false}={}){
   // Rivals carry a cheaper build for when they are far from the camera (kart-lod.js).
   const m=makeKart(id,car,driver,ghost,{flightWings:true,lowDetail,player:mine});
   if(ghost)m.traverse(mesh=>{if(mesh.isMesh){mesh.userData.originalPaint=mesh.material;mesh.material=ghostPaint;}});
+  // Before the lighting, so what the kart wears is lit and shaded like the kart.
+  if(items)attachKartItems(m,worn);
+  m.userData.itemsKey=items;
   sceneLight.prepareKart(m,ghost);
   world.add(m);
   // Compile both builds' shaders now, while the race loads, not at the first switch.
@@ -261,11 +319,12 @@ window.addEventListener('blur',releaseHudTouches);
 function showPanel(name,html,back=null){
   releaseHudTouches();
   const overlay=$('overlay');
+  overlay.firstElementChild.removeAttribute('aria-describedby');
   if(!modal)modalOrigin=document.activeElement;
   panelBack=back;
   $('lobby').inert=true;$('game').inert=true;
   overlay.dataset.panel=name;
-  overlay.classList.toggle('timing', ['pause','settings','driving','race-exit','restart','hub-exit','online'].includes(name));
+  overlay.classList.toggle('timing', ['pause','settings','driving','race-exit','restart','hub-exit','online','items','hub-ended','hub-import','hub-earned'].includes(name));
   const id=screen==='game'?track.id:'track07';
   overlay.style.setProperty('--course-photo','url('+courseImage(id==='track07'?'breakwater-bend':id)+')');
   const pad=input.rawPad();
@@ -370,8 +429,10 @@ function showRaceScreen(){
 function raceReady(title){
   state=runner.world.state;player=runner.localActor;view=runner.hud();
   const mode=state.mode,seat=runner.localSeat;
+  // Worn as the race starts, and kept to its end. Looks stay on in timed and online races, perks do not.
+  const worn=hubItems.worn({competitive:mode==='trial'||!!online});
   for(const actor of state.actors){
-    const model=models[actor.id]=syncModel(models[actor.id],actor.id,actor,{local:actor.id===seat});
+    const model=models[actor.id]=syncModel(models[actor.id],actor.id,actor,{local:actor.id===seat,worn});
     // A checkpoint may already be in midair; don't carry the previous race's hinge pose.
     resetKartWingPose(model,actor.kart.flying);
   }
@@ -408,7 +469,24 @@ const garage=createGarage(paddock,()=>{
   if(selected==='test')testTools(true);
   else if(onlineDev&&selected==='race')openOnline();
   else begin();
-},hub.relics);
+},hub.relics,undefined,()=>hubItems.worn());
+hubItems.subscribe(()=>{
+  setHidden($('open-items'),hubItems.view().state==='unsupported');
+  if(modal==='items')patchItemsPanel($('overlay').firstElementChild,hubItems.view());
+  // A race keeps the kart it started with, and the garage draws its own when it is shown again.
+  if(screen==='lobby')garage.refresh();
+  showAccount();
+});
+hub.link.subscribe(()=>hubItems.follow(hub.link));
+hubItems.follow(hub.link);
+function openItems(){
+  // Asks the hub for the list. The panel is up meanwhile and fills in when the answer is there.
+  void hubItems.open();
+  showPanel('items',itemsPanelHtml(hubItems.view(),{heading:boardHeading}));
+  bindItemsPanel($('overlay').firstElementChild,hubItems.view(),{
+    wear:(slot,id)=>hubItems.wear(slot,id),signIn:signInAtHub,retry:()=>hubItems.open(),close:closePanel,
+  });
+}
 mountTrackSelector(chosenCourse,course=>{chosenCourse=course;paintTitle();});
 selectMode(selected);
 $('launch').onclick=()=>garage.open();
@@ -416,6 +494,7 @@ $('setup-race').onclick=()=>{setLobbyView('circuits');presentPaddock();};
 $('choose-mode').onclick=()=>setLobbyView('modes');
 $('circuits-back').onclick=$('modes-back').onclick=backInLobby;
 $('open-garage').onclick=()=>garage.open({inspect:true});
+$('open-items').onclick=openItems;
 $('race-online').onclick=()=>onlineFlow.open();
 setLobbyView('main');
 let hubLeaving=false,hubLeaveTimer=0,hubSessionLeft=false;
@@ -449,6 +528,19 @@ function stillHere(){
 window.addEventListener('pageshow',stillHere);
 window.addEventListener('pagehide',()=>clearTimeout(hubLeaveTimer));
 $('return-hub').onclick=()=>returnToHub();
+// The hub sends the player back to this page, signed in or not. The room of an online race is not
+// part of the way back.
+let signInLeft=false;
+function signInAtHub(){
+  if(hubLeaving)return;
+  signInLeft=true;
+  onlineFlow.forget();
+  hub.link.signIn();
+}
+// Back from the hub can bring out this very page as it was left. Who is signed in may have changed since.
+// Not in a race, which can only have begun after a trip that was stopped, and not without a network.
+window.addEventListener('pageshow',e=>{if(e.persisted&&signInLeft&&screen==='lobby'&&navigator.onLine)location.reload();});
+$('hub-signin').onclick=signInAtHub;
 $('radio-skip').onclick=()=>{pageStory.skip();};
 $('paddock-note').onclick=()=>{$('paddock-note').hidden=true;};
 const options=(arr,value)=>arr.map(([v,t])=>`<option value="${v}" ${String(v)===String(value)?'selected':''}>${t}</option>`).join('');
@@ -683,7 +775,7 @@ function onlineOver(){
 // ---- Online races through the hub: src/online/flow.js decides, src/online/screens.js draws ----
 let onlineShown=null;
 const onlineFlow=createOnlineFlow({
-  hub,racer:()=>garage.selection(),
+  hub,racer:()=>garage.selection(),title:()=>hubItems.title(),
   courses:CIRCUITS.map(({id,name})=>({id,name})),courseId:()=>chosenCourse.id,
   loadCourse:loadRoomCourse,memory:createRoomMemory(tabStorage()),
   // The race can be set up before the lobby has loaded its circuit.
@@ -692,15 +784,19 @@ const onlineFlow=createOnlineFlow({
     if(match){online=match;runner=match.runner;}
     else if(online?.live)onlineOver();
   },
-  onView:paintOnline,
+  onView:paintOnline,onWin:()=>tellEarned(hub.link,showEarned),
 });
+// What an online win has earned: on the result while it is up, else as a panel at the main menu.
+const showEarned=({text})=>{
+  if(!onlineFlow.earned(text))notices.push(()=>showNotice('hub-earned',root=>paintEarnedNotice(root,text,closePanel)));
+};
 const onlineActions={
   ...Object.fromEntries(['find','showCreate','create','showCode','join','cancel','leave','back','retry','again','raceAgain']
     .map(name=>[name,(...args)=>onlineFlow[name](...args)])),
   // The race starts from a message, not a press, so sound is unlocked by the press before it.
   ready(on){audio.unlock();onlineFlow.ready(on);},
   changeRacer(){closePanel();garage.open({inspect:true,onClose:()=>onlineFlow.open()});},
-  openHub:()=>returnToHub(),reload:()=>location.reload(),
+  signIn:signInAtHub,reload:()=>location.reload(),
   close(){if(screen==='game')home();else onlineFlow.close();},
 };
 function loadRoomCourse(id){
@@ -930,7 +1026,7 @@ function menuPad(){
   if(!pad){navPrev=[];return;}
   const down=padEdges(pad);
   let edge=down.map((v,i)=>v&&!navPrev[i]);navPrev=down;
-  if(modal==='finish')edge=edge.map((v,i)=>v&&!resultsGuard.blocks('pad'+i,performance.now()));
+  if(guardedPanels.has(modal))edge=edge.map((v,i)=>v&&!resultsGuard.blocks('pad'+i,performance.now()));
   // The room code field spells with the pad (src/online/code-pad.js), also while a button is held.
   if(modal&&!controllerOpen&&document.activeElement?.padPress?.(edge,down,performance.now()))return;
   if(!edge.some(Boolean)||controllerOpen)return;
@@ -938,11 +1034,11 @@ function menuPad(){
   if(modal){
     const list=availableControls($('overlay'));
     const index=Math.max(0,list.indexOf(document.activeElement)), current=list[index];
-    const boxes=$('overlay').querySelector('.online-screen')?list.map(el=>el.getBoundingClientRect()):null;
+    const boxes=$('overlay').querySelector('.online-screen,.items-screen')?list.map(el=>el.getBoundingClientRect()):null;
     const action=modalPadAction({modal,edges:edge,index,count:list.length,tagName:current?.tagName,boxes});
     if(['close','home','back-to-pause'].includes(action.type))backFromPanel();
     else if(action.type==='focus'){
-      // Drivers and times have no control to stop at, so the ends of the list bring the ends of the panel.
+      // Drivers, times and items to earn have no control to stop at, so the ends of the list bring the ends of the panel.
       const panel=$('overlay').firstElementChild;
       if(boxes&&action.index===0)panel.scrollTop=0;
       else if(boxes&&action.index===list.length-1)panel.scrollTop=panel.scrollHeight;
@@ -973,16 +1069,21 @@ function menuPad(){
     else if(current&&action.type!=='none')current.click();
   }
 }
-// Keys that would press, leave or move about the results panel (src/results-guard.js).
+// Keys that would press, leave or move about a panel that opens by itself: the results, and what the
+// hub has to say (src/results-guard.js).
 const resultsGuard=createResultsGuard();
+const noticePanels=new Set(['hub-ended','hub-import','hub-earned']);
+const guardedPanels=new Set(['finish',...noticePanels]);
+// The tap that was meant for the menu under it: an import cannot be undone.
+$('overlay').addEventListener('click',e=>{if(noticePanels.has(modal)&&resultsGuard.early(performance.now())){e.preventDefault();e.stopPropagation();}},true);
 const resultsKeys=new Set(['Space','Enter','NumpadEnter','KeyP','Escape','ArrowLeft','ArrowUp','ArrowRight','ArrowDown']);
 let ignoredKey=null;
 window.addEventListener('keydown',e=>{
-  if(modal==='finish'&&resultsKeys.has(e.code)&&resultsGuard.blocks(e.code,performance.now(),e.repeat)){ignoredKey=e;e.preventDefault();}
+  if(guardedPanels.has(modal)&&resultsKeys.has(e.code)&&resultsGuard.blocks(e.code,performance.now(),e.repeat)){ignoredKey=e;e.preventDefault();}
   resultsGuard.down(e.code);
 },true);
 // Some browsers press a button on the key-up of Space.
-window.addEventListener('keyup',e=>{if(resultsGuard.up(e.code)&&modal==='finish'&&resultsKeys.has(e.code))e.preventDefault();},true);
+window.addEventListener('keyup',e=>{if(resultsGuard.up(e.code)&&guardedPanels.has(modal)&&resultsKeys.has(e.code))e.preventDefault();},true);
 window.addEventListener('blur',()=>resultsGuard.clear());
 window.addEventListener('keydown',e=>{
   if(e===ignoredKey)return;
@@ -1019,8 +1120,9 @@ function placeModel(model,k,b,dt){
   model.rotation.y=Math.atan2(-f.forward.x,-f.forward.z)-(k.yaw||0);
   model.rotation.x=k.pitch??Math.atan(f.grade);
   model.rotation.z=k.roll??f.bank;
-  k.roadCurvature=f.curvature;
+  k.roadCurvature=f.curvature;k.roadBank=f.bank;
   animateKart(model,k,b,animation,dt,motion.matches);
+  animateKartItems(model,k,animation,dt,motion.matches);
 }
 function syncWorld(dt){
   // Each kart is drawn between its place one tick ago and now, by how far this frame
@@ -1363,6 +1465,7 @@ function frameStep(now){
  const c=input.poll();
  if(controllerOpen){menuPad();if(racingOn())raceFrame(now,dt,rawDt,null);return;}
  if(screen==='lobby'){
+   nextNotice();
    menuPad();if(garage.active&&w&&h)paddock.render(renderer,animation,w,h);
    perf.recordFrame(rawDt*1000,renderer,now);
    const byTouch=input.deviceName==='Touch';

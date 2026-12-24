@@ -9,8 +9,12 @@ import { pageServerKey } from './serverKey.js';
  * as `#t=<ticket>`, `init` redeems it for a game session of that account (and strips it from the
  * address), or picks up the session cached for this tab. With neither, the game runs on its own.
  *
- * The username is the Nakama JWT `usn` claim. A name the hub could not have given an account is a
- * hub guest. Both are the same account the plaza signed in; a guest is not a separate Racer profile.
+ * The hub says who is playing (`account` from `init`): the name, and whether it is a guest. A hub from
+ * before 0.17.0 does not, so there the username in the Nakama JWT (`usn`) decides, and a name the hub
+ * could not have given an account is a guest. A guest is not a separate Racer profile.
+ *
+ * A session can end while the player is here: after 6 hours, or when they open a game somewhere else.
+ * The hub decides that, never this device's clock. Saves usually go on, so the visit does too (`ended`).
  */
 
 /**
@@ -148,6 +152,14 @@ export class HubLink {
   code = null;
   /** Why the visit failed (`failureKind`), or null. */
   failure = null;
+  /** What `init` answered (`items`, `worn`, `account`, …), or null without a session. */
+  profile = null;
+  /**
+   * Null, or `{ reason, savesContinue }` once the hub session has ended. While saves continue the visit
+   * stays as it is (`status`, `bankable`): only racing online and earning need a new sign-in. `atLoad`:
+   * this page never had the session, so it plays on the device's own progress.
+   */
+  ended = null;
   listeners = new Set();
 
   constructor(api = null, navigate = (url) => window.location.assign(url)) {
@@ -166,13 +178,19 @@ export class HubLink {
     }
   }
 
-  markOffline() {
-    this.status = 'offline';
+  /** Nobody is signed in any more, whatever the reason. */
+  clear(status) {
+    this.status = status;
     this.bankable = false;
     this.playerId = null;
     this.accountLabel = '';
+    this.profile = null;
     this.relics = [];
     this.relicsFromAccount = false;
+  }
+
+  markOffline() {
+    this.clear('offline');
     this.error = null;
     this.code = null;
     this.failure = null;
@@ -180,12 +198,7 @@ export class HubLink {
   }
 
   fail(err) {
-    this.status = 'error';
-    this.bankable = false;
-    this.playerId = null;
-    this.accountLabel = '';
-    this.relics = [];
-    this.relicsFromAccount = false;
+    this.clear('error');
     this.code = errorCode(err);
     this.failure = failureKind(err);
     console.warn('[hub] no hub session:', this.code, err);
@@ -195,7 +208,9 @@ export class HubLink {
 
   /** `relicsRead`: `profile` holds the account's whole Relic list. */
   adopt(session, usn, profile, relicsRead = true) {
-    const username = ACCOUNT_NAME.test(usn) ? usn : '';
+    const account = profile?.account;
+    const guest = account ? account.guest : !ACCOUNT_NAME.test(usn);
+    this.profile = profile ?? null;
     this.playerId = session.playerId;
     this.bankable = true;
     this.relics = relicsFromProfile(profile);
@@ -203,16 +218,50 @@ export class HubLink {
     this.error = null;
     this.code = null;
     this.failure = null;
-    this.status = username ? 'connected' : 'guest';
-    this.accountLabel = username || 'Guest';
+    this.status = guest ? 'guest' : 'connected';
+    this.accountLabel = guest ? 'Guest' : account?.name || usn || 'Signed in';
     this.emit();
   }
 
-  /** A cloud save failed. True when the session is gone. */
+  /** The hub's word on the session, from the SDK (`onSessionState`). */
+  noteSessionState(state) {
+    if (state?.status === 'live') {
+      if (!this.ended) return;
+      this.ended = null;
+      this.emit();
+    } else if (state?.status === 'ended') {
+      this.end(state);
+    }
+  }
+
+  end({ reason, savesContinue, atLoad }) {
+    this.ended = { reason, savesContinue, ...(atLoad ? { atLoad } : {}) };
+    if (savesContinue) this.emit();
+    else this.fail(new Error('session_closed'));
+  }
+
+  /** A cloud save failed. True when the session is gone, and cloud saves with it. */
   noteSessionError(err) {
     if (!DEAD_SESSION.has(errorCode(err))) return false;
+    this.ended = { reason: this.ended?.reason ?? 'closed', savesContinue: false };
     this.fail(err instanceof Error ? err : new Error(errorCode(err)));
     return true;
+  }
+
+  /**
+   * To the hub's sign-in page, for a guest too: there the guest gets an account. The hub sends the
+   * player back to the address they left. The session of this tab stays, so Back goes on with it.
+   */
+  signIn() {
+    try {
+      if (this.api?.signIn) {
+        this.api.signIn(HUB_GAME_ID);
+        return;
+      }
+    } catch (err) {
+      console.warn('[hub] could not start the sign-in', err);
+    }
+    this.navigate(hubExitUrl());
   }
 
   /**
@@ -242,20 +291,20 @@ function profileRead(profile) {
   return profile?.serverTime > 0 || Array.isArray(profile?.items) || Array.isArray(profile?.gates);
 }
 
-async function settle(link, api, now) {
+async function settle(link, api) {
   try {
     // One read is enough: from hub-sdk 0.16.1 `init` fills `otherRelics` on a ticket visit too (HUB-4).
     const profile = await api.init(HUB_GAME_ID);
     const session = api.getSession?.() ?? null;
+    const state = api.sessionState?.();
+    const ended = state?.status === 'ended' ? state : null;
     if (!session || !session.playerId || session.game !== HUB_GAME_ID) {
-      link.markOffline();
-      return;
-    }
-    if (session.expiresAt && session.expiresAt <= now()) {
-      link.fail(new Error('session_expired'));
+      if (ended) link.end({ ...ended, savesContinue: false });
+      else link.markOffline();
       return;
     }
     link.adopt(session, usernameFromToken(session.token), profile, profileRead(profile));
+    if (ended) link.end(ended);
   } catch (err) {
     link.fail(err);
   }
@@ -299,7 +348,11 @@ export function startHub(opts = {}) {
     link.status = 'connecting';
     link.settled = false;
   }
-  const ready = settle(link, api, opts.now ?? (() => Date.now())).then(() => {
+  // While `init` runs, `settle` reads the state itself, once it knows who is playing.
+  let settling = true;
+  api.onSessionState?.((state) => { if (!settling) link.noteSessionState(state); });
+  const ready = settle(link, api).then(() => {
+    settling = false;
     link.settled = true;
     link.emit();
     return link;

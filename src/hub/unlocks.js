@@ -35,7 +35,7 @@ export const RELIC_NAMES = {
   hpos10i_core: 'HPOS10I Core',
   genesis_shard: 'Genesis Block Shard',
   cones_tip: "Cone's Tip",
-  tinubu_crown: "Tinubu's Crown",
+  tinubu_crown: "Archmage's Crown",
   tidebreaker_belt: 'Tidebreaker Belt',
   breakwater_coin: 'Breakwater Coin',
   marina_anchor: 'Marina Anchor',

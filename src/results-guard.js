@@ -5,7 +5,8 @@
 //   - held since before the panel opened, until it is let go;
 //   - made in the panel's first moments;
 //   - the next in a run of quick taps that began then.
-// Any other press works, and so does a mouse click at any time.
+// Any other press works. A mouse click works at any time on the results. What the hub has to say opens
+// just as unasked over the menu, where the player may be about to tap: `early` is for those taps.
 
 const SETTLE_MS = 800;
 const TAP_GAP_MS = 350;
@@ -26,6 +27,8 @@ export function createResultsGuard() {
       spent = new Set(down);
       lastTap = new Map();
     },
+    /** True in the panel's first moments. */
+    early: (now) => now - openedAt < SETTLE_MS,
     /** True when the panel should ignore this press. `repeat` marks the repeats of a held key. */
     blocks(code, now, repeat = false) {
       if (repeat) return spent.has(code);

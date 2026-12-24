@@ -121,6 +121,8 @@ describe('unlock table', () => {
 
   it('names exactly the Relics the vendored hub SDK defines', () => {
     assert.deepEqual(Object.keys(RELIC_NAMES).sort(), [...RELIC_IDS].sort());
+    // The hub renamed this one. Its id stays, because accounts own it under that id.
+    assert.equal(relicName('tinubu_crown'), "Archmage's Crown");
   });
 
   it('does not list a story clock part as a hub Relic', () => {
@@ -169,13 +171,10 @@ describe('relics from the hub account', () => {
     assert.equal(other.relicsFromAccount, false);
     assert.deepEqual(other.relics, []);
 
-    const expired = await startHub({
-      api: api(sessionFor({ expiresAt: 5 }), { relics: ['cones_tip'] }),
-      starting: true,
-      now: () => 10,
-    }).ready;
-    assert.equal(expired.status, 'error');
-    assert.deepEqual(expired.relics, []);
+    const over = { sessionState: () => ({ status: 'ended', reason: 'signed_out', savesContinue: false }) };
+    const signedOut = await startHub({ api: { ...api(null, { relics: ['cones_tip'] }), ...over }, starting: true }).ready;
+    assert.equal(signedOut.status, 'error');
+    assert.deepEqual(signedOut.relics, []);
 
     const solo = await startHub({ api: null, starting: false }).ready;
     assert.equal(solo.relicsFromAccount, false);

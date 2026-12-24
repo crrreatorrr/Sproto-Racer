@@ -41,9 +41,8 @@ import {CIRCUITS,createTrackSample} from './sim/track-core.js';
 import {createSimWorld} from './sim/world.js';
 import {bootHub} from './hub/boot.js';
 import {chipFrom,paintAccount,paintSignIn} from './hub/account.js';
-import {SDK_NEXT} from './hub/sdk-next.js';
 import {endedText,paintEarnedNotice,paintEndedNotice,paintImportQuestion,paintImportResult} from './hub/notices.js';
-import {tellEarned} from './hub/earned.js';
+import {tellEarned,tellWaited} from './hub/earned.js';
 import {createItemBook} from './hub/items.js';
 import {bindItemsPanel,itemsPanelHtml,patchItemsPanel} from './hub/items-panel.js';
 import {paintRelics} from './hub/relics.js';
@@ -183,7 +182,6 @@ let endingTold=null;
 hub.link.subscribe(()=>{
   const {ended}=hub.link;
   if(!ended){endingTold=null;return;}
-  if(!SDK_NEXT)return;
   // An ending is told once, and once more when saves have stopped since.
   if(endingTold===false||endingTold===ended.savesContinue||notices.includes(tellEnding))return;
   if(modal==='hub-ended')tellEnding();else notices.push(tellEnding);
@@ -794,10 +792,11 @@ const onlineFlow=createOnlineFlow({
   },
   onView:paintOnline,onWin:()=>tellEarned(hub.link,showEarned),
 });
-// What an online win has earned: on the result while it is up, else as a panel at the main menu.
+// What an online win has earned, or a reward that waited: on the result while it is up, else as a panel at the main menu.
 const showEarned=({text})=>{
   if(!onlineFlow.earned(text))notices.push(()=>showNotice('hub-earned',root=>paintEarnedNotice(root,text,closePanel)));
 };
+hub.ready.then(()=>tellWaited(hub.link,showEarned));
 const onlineActions={
   ...Object.fromEntries(['find','showCreate','create','showCode','join','cancel','leave','back','retry','again','raceAgain']
     .map(name=>[name,(...args)=>onlineFlow[name](...args)])),

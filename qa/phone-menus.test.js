@@ -1,6 +1,6 @@
 // @vitest-environment-options { "url": "http://127.0.0.1:5320/?mute=1&quality=low&shadows=off" }
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { $, dismissStory, overlay, preparePage, startRace, step } from './page-stand-ins.js';
+import { $, dismissStory, leavePage, overlay, preparePage, startRace, step } from './page-stand-ins.js';
 import { DESKTOP, SIDEWAYS, SMALLEST, TABLET, UPRIGHT, fontSize, loadStyles, pixels, px, split, value } from './phone-styles.js';
 
 // The menus of the real page (src/main.js) at phone sizes: the way back is in reach without a swipe,
@@ -31,7 +31,7 @@ beforeAll(async () => {
   $('apply-test').click();
   step(2);
 });
-afterAll(() => { vi.unstubAllGlobals(); });
+afterAll(leavePage);
 
 /** Opens a panel of the page and leaves it open. */
 const pause = (then) => { $('pause').click(); $(then).click(); };
@@ -258,7 +258,7 @@ describe('the end of a race', () => {
       expect(size).toBeGreaterThanOrEqual(13);
       // In times the font size: "Not signed in · this browser does not keep progress", whole ...
       expect(18.2 * size).toBeLessThanOrEqual(room);
-      // ... and of the longest line the part that says what to do: "Hub sign-in link expired or already used. Open the game from the hub again".
+      // ... and of the longest line the part that says what went wrong, "Hub sign-in link expired or already used", with room to spare.
       expect(27.1 * size).toBeLessThanOrEqual(room);
     });
   });

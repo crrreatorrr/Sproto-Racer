@@ -1,4 +1,3 @@
-// needs hub-sdk 0.17.0
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it, mock } from 'node:test';
 import { createHubSdk } from '@metaverse/hub-sdk/core';
@@ -231,7 +230,7 @@ describe('hubs and sessions without items', () => {
     assert.equal(hub.calls('loadout.equip').length, 0);
   });
 
-  it('works on a hub from before the items, and with an SDK from before them', async () => {
+  it('works on a hub from before the items, and with a stand-in that knows none', async () => {
     const hub = createMockHub({ features: [] }), { link } = await visit(hub), book = createItemBook();
     const { getInventory, equipItem, supports, ...older } = link.api;
     for (const api of [link.api, older]) {

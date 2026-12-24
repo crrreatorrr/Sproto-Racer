@@ -1,10 +1,9 @@
 // @vitest-environment-options { "url": "http://127.0.0.1:5320/?mute=1&quality=high&shadows=on" }
-// needs hub-sdk 0.17.0
 import { createHubSdk } from '@metaverse/hub-sdk/core';
 import { createMockHub } from '@metaverse/hub-sdk/mock';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { wearInPlaza } from '../tests/mock-visit.js';
-import { answers, dismissStory, drawn, leaveRace, preparePage, startRace, step } from './page-stand-ins.js';
+import { answers, dismissStory, drawn, leavePage, leaveRace, preparePage, startRace, step } from './page-stand-ins.js';
 
 // What the player sees of an item during a drive: that it moves with the kart and has a shadow.
 // qa/kart-items.test.js looks at the models alone.
@@ -50,7 +49,7 @@ beforeAll(async () => {
   await answers();
   step(2);
 });
-afterAll(() => vi.unstubAllGlobals());
+afterAll(leavePage);
 
 it('shows the trail at speed and moves the pet, which has a shadow', () => {
   startRace();

@@ -1,11 +1,10 @@
 // @vitest-environment-options { "url": "http://127.0.0.1:5320/?mute=1&quality=low&shadows=off" }
-// needs hub-sdk 0.17.0
 import { SESSION_ENDED_TEXT, createHubSdk } from '@metaverse/hub-sdk/core';
 import { createMockHub } from '@metaverse/hub-sdk/mock';
 import { IMPORT_TEXT } from '@metaverse/hub-sdk/progress';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { RECORD_KEY, TRIAL_LAYOUT } from '../src/hub/config.js';
-import { $, answers, dismissStory, key, later, leaveRace, overlay, preparePage, startRace, step } from './page-stand-ins.js';
+import { $, answers, dismissStory, key, later, leavePage, leaveRace, overlay, preparePage, startRace, step } from './page-stand-ins.js';
 
 // The hub's side of the real page: the sign-in button, the import question, and a session that ends.
 // The SDK is the real one, on its mock hub.
@@ -38,7 +37,7 @@ beforeAll(async () => {
   visit.api = createHubSdk(page.env);
   await import('../src/main.js');
 }, 60_000);
-afterAll(() => vi.unstubAllGlobals());
+afterAll(leavePage);
 
 describe('the hub on the page', () => {
   it('asks once at the main menu whether the progress of this device belongs to the account', async () => {

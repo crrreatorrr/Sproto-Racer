@@ -1,4 +1,5 @@
-import { IMPORT_TEXT, SESSION_ENDED_TEXT } from './sdk-next.js';
+import { SESSION_ENDED_TEXT } from '@metaverse/hub-sdk/core';
+import { IMPORT_TEXT } from '@metaverse/hub-sdk/progress';
 
 /**
  * What the hub makes the game ask or say, as panels of the main menu: the hub session has ended,
@@ -25,8 +26,7 @@ export function endedText({ savesContinue, atLoad }, records) {
   const unsaved = records.unsaved();
   if (!records.keeps() && (unsaved || !savesContinue)) return records.full?.() ? ENDED_FULL : ENDED_UNKEPT;
   if (savesContinue && unsaved) return SESSION_ENDED_TEXT.device;
-  // The preview of the next SDK has no `loaded` yet.
-  return SESSION_ENDED_TEXT[savesContinue ? 'saved' : atLoad ? 'loaded' : 'device'] ?? SESSION_ENDED_TEXT.device;
+  return SESSION_ENDED_TEXT[savesContinue ? 'saved' : atLoad ? 'loaded' : 'device'];
 }
 
 const heading = (title) => `<h2 id="panel-title">${title}<i aria-hidden="true">///</i></h2>`;

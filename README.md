@@ -32,9 +32,7 @@ A browser can refuse to store anything (private mode, storage full, blocked by a
 
 The hub session can end during a visit, for example after 6 hours. Saves usually go on; the game says so at the main menu, never during a race.
 
-The button, the question, that message and the items below need hub-sdk 0.17.0. With an older vendored SDK they stay hidden and their tests skip themselves ([`src/hub/sdk-next.js`](src/hub/sdk-next.js)).
-
-`npm test` covers the visit, the name, and the records. The vendored SDK is `@metaverse/hub-sdk` 0.16.1 in `vendor/hub-sdk`. It lists `sproto-racer`, so a plaza ticket redeems and the paddock shows the hub username. A failed sign-in says why in one plain sentence; the code is in the browser console. Opened with no ticket, it stays "Not signed in".
+`npm test` covers the visit, the name, and the records. The vendored SDK is `@metaverse/hub-sdk` 0.17.0 in `vendor/hub-sdk`. It lists `sproto-racer`, so a plaza ticket redeems and the paddock shows the hub username. A failed sign-in says why in one plain sentence; the code is in the browser console. Opened with no ticket, it stays "Not signed in".
 
 For a local hub, run the plaza and Nakama from metaverse-hub, then in this repo:
 

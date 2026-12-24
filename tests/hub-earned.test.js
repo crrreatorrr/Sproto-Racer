@@ -1,8 +1,9 @@
-// needs hub-sdk 0.17.0
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, it, mock } from 'node:test';
+import { createHubSdk } from '@metaverse/hub-sdk/core';
+import { reportGoal } from '@metaverse/hub-sdk/inventory';
 import { createMockHub } from '@metaverse/hub-sdk/mock';
-import { tellEarned } from '../src/hub/earned.js';
+import { tellEarned, tellWaited } from '../src/hub/earned.js';
 import { answers, signedOut, visit } from './mock-visit.js';
 
 // The notice about this game's own item, on the SDK's mock hub. Only `give` hands the item over, as the
@@ -95,6 +96,36 @@ it('says nothing about an old item when `init` could not read what the account h
   raceWon(link);
   await wait(10_000);
   assert.deepEqual(shown, []);
+});
+
+it('tells once what a waiting reward of another game has brought: only this visit hears of it', async () => {
+  // Not one of `hubs`: here NOBU reports a goal, and gets no answer.
+  const hub = createMockHub();
+  const nobu = createHubSdk(hub.page('nobu', { hash: await hub.enter('nobu') }).env);
+  const start = await nobu.init('nobu');
+  hub.fail('session.event', 'lost_answer', 1);
+  assert.deepEqual(await reportGoal(nobu, start, 'nobu.kennel_complete'), []);
+
+  const { link, page } = await visit(hub);
+  assert.deepEqual(link.profile.newItems, ['pet_kennel_pup']);
+  const told = ['You earned Kennel Pup. Use it in the plaza, HPOS10I, Sproto Coop Battle, Sproto Open World and Sproto Racer.'];
+  const waited = (at) => tellWaited(at, (item) => shown.push(item.text));
+  waited(link);
+  await wait(10_000);
+  assert.deepEqual(shown, told);
+  raceWon(link);
+  await wait(10_000);
+  assert.deepEqual(shown, told, 'a win did not bring it');
+  waited((await visit(hub, { page: page.reload() })).link);
+  await wait(10_000);
+  assert.deepEqual(shown, told, 'it is an old item on the next visit');
+});
+
+it('asks the hub nothing when nothing had waited', async () => {
+  const hub = newHub(), { link } = await visit(hub), asked = hub.calls('inventory.get').length;
+  for (const at of [link, signedOut()]) await tellWaited(at, () => assert.fail('nothing was earned'));
+  await wait(10_000);
+  assert.equal(hub.calls('inventory.get').length, asked);
 });
 
 it('breaks nothing when the notice cannot be drawn', async () => {

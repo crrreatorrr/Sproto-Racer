@@ -3,8 +3,6 @@
  * who is signed in, and whether the time-trial records are this browser's or the account's.
  */
 
-import { SDK_NEXT } from './sdk-next.js';
-
 const SYNC_TEXT = {
   local: '',
   syncing: 'syncing your times…',
@@ -14,13 +12,11 @@ const SYNC_TEXT = {
 };
 const NOT_KEPT = 'this browser does not keep progress';
 const FULL = 'this browser\u2019s storage is full';
-/** What helps with an older SDK, where the page has no sign-in button. */
-const AGAIN = SDK_NEXT ? '' : '. Open the game from the hub again';
 
 /** What a failed visit says, by `failureKind` in `./link.js`. The code is in the console (HUB-8). */
 export const FAILURE_TEXT = {
-  link: `Hub sign-in link expired or already used${AGAIN}`,
-  session: `Hub session ended${AGAIN}`,
+  link: 'Hub sign-in link expired or already used',
+  session: 'Hub session ended',
   offline: 'Could not reach the hub',
   hub: 'The hub had a problem. Try again later',
   other: 'Hub sign-in failed',
@@ -57,8 +53,7 @@ export function paintAccount(el, hub) {
 
 /** The button beside the account line, or '' when there is nothing to sign in for. */
 export function signInLabel({ status, ended }) {
-  // With an older SDK the button would lead nowhere.
-  if (!SDK_NEXT || status === 'connecting') return '';
+  if (status === 'connecting') return '';
   if (ended || status === 'offline' || status === 'error') return 'Sign in';
   return status === 'guest' ? 'Create account' : '';
 }

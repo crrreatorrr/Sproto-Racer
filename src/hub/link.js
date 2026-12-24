@@ -293,7 +293,7 @@ function profileRead(profile) {
 
 async function settle(link, api) {
   try {
-    // One read is enough: from hub-sdk 0.16.1 `init` fills `otherRelics` on a ticket visit too (HUB-4).
+    // One read is enough: `init` fills `otherRelics` on a ticket visit too (HUB-4).
     const profile = await api.init(HUB_GAME_ID);
     const session = api.getSession?.() ?? null;
     const state = api.sessionState?.();

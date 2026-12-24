@@ -70,7 +70,7 @@
 .timing-rows button:focus {justify-content:flex-start}
 .timing-rows .section-break {margin-top:9px;border-top:1px solid #a0aaa4}
 .timing-rows button strong,.timing-rows select {margin-left:auto;color:inherit;font:inherit}
-.timing-rows .setting-row select {width:auto;max-width:45%;border:0;background:transparent;color:inherit;padding:2px;cursor:pointer}
+.timing-rows .setting-row select {width:auto;max-width:55%;border:0;background:transparent;color:inherit;padding:2px;cursor:pointer}
 .timing-rows select option {background:var(--bg);color:var(--paper)}
 #overlay.timing .setting-note {margin:0 8px;font:13px/1.2 Arial;color:var(--soft)}
 .driving-list {margin:14px 0}.driving-list div {display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--line)}
@@ -90,7 +90,18 @@
   .route-head span {display:block;text-align:left;margin-top:6px}
   #overlay.timing .panel {width:min(94%,500px)}
 }
-@media(max-height:520px) and (min-width:620px){
+/* The narrowest phones upright: a volume row has its name, slider and number side by side, also with the focus mark. */
+@media(max-width:374px){
+  #overlay.timing .panel {padding-inline:16px}
+  #overlay .timing-rows .volume-row input[type="range"] {min-width:90px}
+  #overlay .timing-rows .volume-row .volume-value {min-width:2.4em}
+}
+/* Beside "Rear view" there is no room for the longest names. */
+@media(max-width:420px),(max-height:520px) and (min-width:560px) and (max-width:999px){
+  #hero .driver-tag {top:8px;bottom:auto}
+}
+/* Every phone held sideways. The first iPhone SE is the narrowest, with 568 pixels. */
+@media(max-height:520px) and (min-width:560px){
   .race-setup {min-height:0;height:100svh;padding-block:5px max(5px,env(safe-area-inset-bottom));gap:4px}
   .race-setup header h2 {font-size:28px}
   .race-setup footer {padding:3px 0 0}
@@ -131,6 +142,41 @@
   #garage .garage-stats {gap:2px 12px}
   #garage .garage-actions {position:sticky;bottom:0;z-index:1;margin-top:auto;padding-top:6px;background:var(--bg)}
 }
+@media(max-height:520px) and (min-width:560px) and (max-width:619px){
+  #circuits button {font-size:16px}
+  /* The map shrinks with its frame instead of running over the buttons. */
+  .route-chart {grid-template-rows:minmax(0,1fr)}
+  .timing-rows button,.timing-rows .setting-row {font-size:19px}
+  .mode-section .mode {padding-block:6px}
+}
+/* The pause menu stands in two columns where one is too long for the screen: six rows in a test drive, five in a race. */
+@media(max-height:400px) and (min-width:560px){
+  #overlay.timing[data-panel="pause"] .timing-rows:has(#panel-tools) {grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 18px}
+  #overlay.timing[data-panel="pause"] .timing-rows:has(#panel-tools) .section-break {margin-top:0;border-top-color:transparent}
+}
+@media(max-height:355px) and (min-width:560px){
+  #overlay.timing[data-panel="pause"] .timing-rows {grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 18px}
+  #overlay.timing[data-panel="pause"] .timing-rows .section-break {margin-top:0;border-top-color:transparent}
+}
+/* On a phone a list longer than the screen scrolls behind the way back, which stays at the lower edge. One shadow
+   covers the edge of the panel below it. In the other the list fades out, which shows that it goes on. */
+@media(max-height:520px) and (max-width:999px),(max-width:679px){
+  #overlay.timing[data-panel="settings"] .panel {scroll-padding-bottom:100px}
+  #overlay.timing[data-panel="driving"] .panel {scroll-padding-bottom:140px}
+  /* Not a grid here: the button could not leave its own cell, and a plain column grows with its longest row. */
+  #overlay.timing[data-panel="settings"] .timing-rows {display:flex;flex-wrap:wrap}
+  #overlay.timing[data-panel="settings"] .timing-rows>* {flex:0 1 100%;min-width:0}
+  #overlay.timing[data-panel="settings"] .timing-rows .section-break {margin-top:12px}
+  :where(#overlay.timing[data-panel="settings"]) .timing-rows .section-break,#overlay.timing[data-panel="driving"] .timing-rows {position:sticky;bottom:0;z-index:1;background:#121d21;box-shadow:0 44px #121d21,0 -12px 12px -2px #121d21}
+  #overlay[data-panel="settings"] .panel[data-more] .section-break::after,#overlay[data-panel="driving"] .panel[data-more] .timing-rows::after,
+  #overlay[data-panel] .panel[data-more] .items-screen .timing-rows::after,#overlay[data-panel="tools"] .panel[data-more] .panel-actions::after {
+    content:'';position:absolute;top:-15px;left:calc(50% - 5px);width:9px;height:9px;border:solid var(--lime);border-width:0 2px 2px 0;rotate:45deg;pointer-events:none}
+}
+@media(max-height:520px) and (min-width:560px) and (max-width:999px){
+  #overlay.timing[data-panel="settings"] .timing-rows>:not(.setting-note,.section-break) {flex-basis:calc(50% - 9px)}
+  /* Without the space a label has in other panels, three rows are in sight. */
+  #overlay.timing[data-panel="settings"] .timing-rows>.setting-row {margin:0}
+}
 /* The title on any phone held sideways: a logo that leaves room, and one row of buttons. */
 @media(max-height:520px) and (orientation:landscape){
   .race-logo {font-size:clamp(40px,15svh,72px)}
@@ -157,6 +203,12 @@
   dialog.ctrl-panel .ctrl-check input {width:22px;height:22px;margin:0}
   dialog.ctrl-panel :is(.ctrl-tools label,.ctrl-row label,.ctrl-help,.ctrl-sky,.ctrl-kicker,.ctrl-rowhead,.ctrl-device) {font-size:13px}
   dialog.ctrl-panel :is(.ctrl-row,.ctrl-rowhead) {grid-template-columns:minmax(80px,1fr) minmax(96px,1.1fr) 72px}
+}
+/* Upright, the list of inputs gets the room its longest one needs. */
+@media(any-pointer:coarse) and (max-width:420px){
+  dialog.ctrl-panel {width:calc(100vw - 16px);max-width:100vw}
+  dialog.ctrl-panel :is(.ctrl-row,.ctrl-rowhead) {grid-template-columns:minmax(0,1fr) 140px 54px}
+  dialog.ctrl-panel .ctrl-row button {padding-inline:1px;font-size:15px}
 }
 /* Controller setup sideways: a thinner head and foot leave the list more than half the height. */
 @media(max-height:520px){

@@ -9,6 +9,8 @@ const SHEETS = ['src/style.css', 'src/race-menus.css', 'src/touch.css', 'src/onl
 const SIDEWAYS = [{ name: '844x390', width: 844, height: 390 }, { name: '667x375', width: 667, height: 375 }];
 const UPRIGHT = [{ name: '375x667', width: 375, height: 667 }, { name: '390x844', width: 390, height: 844 }];
 const SIZES = [...SIDEWAYS, ...UPRIGHT];
+// The first iPhone SE held sideways: room for the menu in two columns, but not for a list beside the lobby's buttons.
+const SMALLEST = { name: '568x320', width: 568, height: 320 };
 
 /** Splits at a separator that is not inside brackets. */
 function split(text, separator) {
@@ -108,7 +110,19 @@ describe('the online screens on a phone', () => {
     expect(value(one('.timing-rows'), 'grid-template-columns', screen)).toBe('minmax(0,1fr)');
   });
 
-  it.each(SIDEWAYS)('$name: the menu and the code stand in two columns, so the way back is in view', (screen) => {
+  it('shows the longest circuit name in the list on the narrowest phone', () => {
+    const screen = { width: 320, height: 568 }, pixels = (raw) => parseFloat(raw);
+    show('create');
+    const side = pixels(value(one('.panel'), 'padding-inline', screen) ?? value(one('.panel'), 'padding', screen));
+    // A plain column would grow with the name instead.
+    expect(value(one('.timing-rows'), 'grid-template-columns', screen)).toBe('minmax(0,1fr)');
+    // Inside the margin of the screen, the frame of the panel and the padding of the row.
+    const row = screen.width - 16 - 12 - 2 * side - 22;
+    // The mark of the focus, "Circuit" and the gaps take 76 pixels. "Seven Wonders Rally" is 141 wide, its frame and arrow 23.
+    expect(141 + 23).toBeLessThanOrEqual(Math.min(row - 76, row * pixels(value(one('#online-course'), 'max-width', screen)) / 100));
+  });
+
+  it.each([SMALLEST, ...SIDEWAYS])('$name: the menu and the code stand in two columns, so the way back is in view', (screen) => {
     for (const name of ['menu', 'code']) {
       show(name);
       expect(value(one('.timing-rows'), 'grid-template-columns', screen), name).toBe('repeat(2,minmax(0,1fr))');
@@ -120,7 +134,7 @@ describe('the online screens on a phone', () => {
   it('keeps the buttons of the lobby and the results in view: beside the list, or stuck under it', () => {
     for (const name of ['lobby', 'results']) {
       show(name);
-      for (const screen of UPRIGHT) expect([value(one('.online-actions'), 'position', screen), value(one('.online-actions'), 'bottom', screen)], name).toEqual(['sticky', '0']);
+      for (const screen of [SMALLEST, ...UPRIGHT]) expect([value(one('.online-actions'), 'position', screen), value(one('.online-actions'), 'bottom', screen)], name).toEqual(['sticky', '0']);
       for (const screen of SIDEWAYS) {
         expect(value(one('.online-split'), 'display', screen), name).toBe('grid');
         expect(value(one('.online-people'), 'grid-column', screen), name).toBe('1');

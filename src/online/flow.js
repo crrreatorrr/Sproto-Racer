@@ -12,7 +12,7 @@ import { realtimeForHub } from '../net/transport.js';
 import { carById, driverById } from '../roster.js';
 import { timeText } from '../session.js';
 import { createLiveMatch } from './live-match.js';
-import { codeOf, messageFor } from './messages.js';
+import { codeOf, messageFor, partyMessageFor } from './messages.js';
 
 // The AI drives for a player who is away, and an abandoned race closes after 30 s: trying for
 // longer than this would come back to nothing.
@@ -43,6 +43,17 @@ const ON_CODE = new Set([...ROOM_SHUT, 'rate_limited']);
 const ON_CREATE = new Set(['busy', 'room_code_busy', 'room_failed', 'ROOM_CREATE_FAILED', 'rate_limited', 'invalid_course']);
 // The room is still there: trying again goes back into it.
 const ROOM_STAYS = new Set(['connection_lost', 'match_silent', 'world_failed', 'course_failed']);
+// Why a page did not get into its party's room, in the words of the hub's parties. The SDK joins again
+// after a lost connection, and after `match_ended` it asks the hub for the room once more.
+const PARTY_CODES = new Map(Object.entries({
+  connection_lost: 'rt_disconnected',
+  ended: 'match_ended', empty: 'match_ended', lobby_timeout: 'match_ended', abandoned: 'match_ended',
+  race_over: 'match_ended', race_timeout: 'match_ended', server_error: 'match_ended', server_shutdown: 'match_ended',
+  online_off: 'not_open', not_admitted: 'removed',
+  version: 'version_mismatch', sim_version_mismatch: 'version_mismatch', server_older: 'version_mismatch',
+}));
+/** What the SDK hears when the player would rather play alone: not one of the codes it tries again after. */
+const PLAY_ALONE = 'play_alone';
 
 const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
 const coded = (code) => Object.assign(new Error(code), { code });
@@ -85,6 +96,9 @@ export function createOnlineFlow(options) {
   let countTimer = null;
   let rematchTimer = null;
   let ticker = null;
+  // The way into the party's room while it is under way: { done, refused }. Until the lobby is on the
+  // screen, whatever goes wrong is told to whoever asked (src/hub/party.js), not to the player.
+  let party = null;
 
   const at = (...screens) => !!view && screens.includes(view.screen);
   const connected = () => realtime?.state === 'open';
@@ -220,6 +234,20 @@ export function createOnlineFlow(options) {
     if (problem) throw coded(problem);
   }
 
+  /** Connects this page. False when something else has begun meanwhile. */
+  async function dial(mine) {
+    const line = await connect(hub, { reconnect: { ...RECONNECT } });
+    if (mine !== run) {
+      line?.disconnect();
+      return false;
+    }
+    if (!line) throw coded('not_signed_in');
+    realtime = line;
+    offState = line.onState?.(connectionChanged) ?? null;
+    lobby = makeLobby(line);
+    return true;
+  }
+
   /** `then`: where to when all is well. The menu, unless there is a race to go back to. */
   async function check(then = null) {
     const mine = turn();
@@ -236,15 +264,7 @@ export function createOnlineFlow(options) {
     try {
       const trouble = signInTrouble(!!then);
       if (trouble) throw coded(trouble);
-      const line = await connect(hub, { reconnect: { ...RECONNECT } });
-      if (mine !== run) {
-        line?.disconnect();
-        return;
-      }
-      if (!line) throw coded('not_signed_in');
-      realtime = line;
-      offState = line.onState?.(connectionChanged) ?? null;
-      lobby = makeLobby(line);
+      if (!(await dial(mine))) return;
       if (!then) await ask();
     } catch (err) {
       if (mine === run) block(err);
@@ -348,7 +368,7 @@ export function createOnlineFlow(options) {
 
   function arriving() {
     stopTimers();
-    if (!at('connecting')) show('connecting', { kind: way.kind, connection: view.connection });
+    if (!at('connecting', 'party')) show('connecting', { kind: way.kind, connection: view.connection });
   }
 
   function openRoom(courseId) {
@@ -396,20 +416,94 @@ export function createOnlineFlow(options) {
       transport, hello, createWorld, now,
       onClose: (reason) => matchClosed(live, reason),
       onRematch: () => rematchNews(live),
+      // A hidden page draws no frames, and its party must not wait for it: the welcome is enough.
+      onHeard: () => { if (party && match) frame(0); },
     });
     room = {
       code: code ?? null, matchId: transport.matchId, hello, courseAsked: false, seen: -1, asked: 0, waited: 0, heard: 0, quiet: 0, asking: false,
       next, back, wanted: false, unanswered: false,
     };
     match = live;
-    remember(room, false);
+    // The way into a party's room is the hub's to know until this page is in it.
+    if (!party) remember(room, false);
     onMatch(live);
     arriving();
+  }
+
+  // ---- With the party ----
+
+  /** The line the player reads while the hub gets the party's room ready and this page goes in. */
+  function waitForParty() {
+    if (at('party')) return;
+    if (view) close();
+    pickedCourse = null;
+    codeText = '';
+    playersOnline = null;
+    way = { kind: 'party', from: null, again: null };
+    show('party', { kind: 'party' });
+  }
+
+  /**
+   * One try to get into the room the hub has for the party, on a connection of its own. Resolves once
+   * the lobby is on the screen, or the race for a player who was in it. Rejects with the hub's reason.
+   */
+  function joinParty(matchId) {
+    if (!at('party')) return Promise.reject(coded(PLAY_ALONE));
+    const mine = turn();
+    leaveMatch();
+    hangUp();
+    return new Promise((done, refused) => {
+      party = { done, refused };
+      goWithParty(mine, matchId).catch((err) => { if (mine === run) fail(err); });
+    });
+  }
+
+  async function goWithParty(mine, matchId) {
+    const trouble = signInTrouble(true);
+    if (trouble) throw coded(trouble);
+    if (!(await dial(mine))) return;
+    const entered = await lobby.rejoin(matchId);
+    if (mine === run) moveIn(entered);
+    else entered.transport.leave()?.catch?.(() => {});
+  }
+
+  function inWithParty() {
+    const { done } = party;
+    party = null;
+    done();
+  }
+
+  /** Gives up what is under way. The waiting line stays: whoever asked decides what comes now. */
+  function dropParty(code) {
+    const { refused } = party;
+    party = null;
+    turn();
+    leaveMatch();
+    hangUp();
+    refused(coded(code));
+  }
+
+  /** The party's trip is over for this page, without a room. `code`: what to tell the player, or null. */
+  function partyOver(code = null) {
+    if (view && !at('party')) return;
+    if (party) dropParty(PLAY_ALONE);
+    if (code) {
+      afterCheck = null;
+      show('blocked', { kind: 'party', message: partyMessageFor(code) });
+    } else if (view) {
+      view = null;
+      onView(null);
+    }
   }
 
   // ---- Going wrong ----
 
   function fail(err) {
+    if (party) {
+      const code = codeOf(err);
+      dropParty(PARTY_CODES.get(code) ?? code);
+      return;
+    }
     const { kind, from, again } = way;
     const message = messageFor(err);
     const { code } = message;
@@ -436,6 +530,10 @@ export function createOnlineFlow(options) {
 
   /** Something ended a match this page was in. */
   function failInRoom(code) {
+    if (party) {
+      fail(code);
+      return;
+    }
     const inRace = !!match.runner.world;
     const { kind } = way;
     const place = { matchId: room.matchId, code: room.code, next: room.next };
@@ -452,7 +550,7 @@ export function createOnlineFlow(options) {
     if (live.runner.error) failInRoom(live.runner.error);
     else if (reason === 'kicked') failInRoom('match_kicked');
     else if (reason !== 'rejoin_failed') failInRoom('match_ended');
-    else if (realtime?.state === 'closed') failInRoom('connection_lost');
+    else if (party || realtime?.state === 'closed') failInRoom('connection_lost');
     // The SDK says this for a refusal and for an answer that was too slow. The place may still be
     // kept, so ask once more: only the server can say that it is gone.
     else goBackIn(way.kind, { matchId: room.matchId, code: room.code, next: room.next }, !!live.runner.world);
@@ -466,7 +564,7 @@ export function createOnlineFlow(options) {
       if (match && !at('results') && !match.runner.client.results) failInRoom('connection_lost');
       return;
     }
-    if (!at('searching', 'connecting', 'lobby', 'race')) return;
+    if (!at('searching', 'connecting', 'party', 'lobby', 'race')) return;
     if (state === 'reconnecting') {
       if (room) room.quiet = 0;
       view = { ...view, connection: 'reconnecting' };
@@ -573,6 +671,10 @@ export function createOnlineFlow(options) {
       const people = players();
       const { connection } = view;
       show('lobby', { kind: way.kind, connection, room: roomShown(), players: people, saidReady: people.some((p) => p.me && p.ready) });
+      if (party) {
+        remember(room, false);
+        inWithParty();
+      }
       return;
     }
     // A frame later than the lobby itself, so the player sees the room before a slow load.
@@ -593,6 +695,10 @@ export function createOnlineFlow(options) {
       match.roster.takeNews();
       const { connection } = view;
       show('race', { kind: way.kind, connection, room: roomShown(), players: players(), courseReady: true, saidReady: true });
+      if (party) {
+        room.back = true;
+        inWithParty();
+      }
       if (room.back) note('You are back.');
       else patch({ note: standingNote() });
       return;
@@ -740,6 +846,10 @@ export function createOnlineFlow(options) {
 
   function close() {
     const shown = view;
+    // The player would rather play alone, now or while the room was already answering.
+    const alone = at('party');
+    if (alone) options.onAlone?.();
+    if (party) dropParty(PLAY_ALONE);
     view = null;
     turn();
     leaveMatch();
@@ -753,7 +863,7 @@ export function createOnlineFlow(options) {
   }
 
   function cancel() {
-    if (at('checking')) close();
+    if (at('checking', 'party')) close();
     else if (at('searching')) menu();
     else if (at('connecting')) {
       if (way.from === 'create') pickCourse();
@@ -763,7 +873,7 @@ export function createOnlineFlow(options) {
   }
 
   function back() {
-    if (at('menu', 'checking', 'blocked')) close();
+    if (at('menu', 'checking', 'blocked', 'party')) close();
     else if (at('connecting')) cancel();
     else if (view) menu();
   }
@@ -772,6 +882,9 @@ export function createOnlineFlow(options) {
     get view() { return view; },
     open,
     resume,
+    waitForParty,
+    joinParty,
+    partyOver,
     /** The player went somewhere else on purpose: a reload does not bring them back into the room. */
     forget: () => memory.clear(),
     close,

@@ -111,7 +111,7 @@ describe('signing in from the game', () => {
 
   it('reads how the visit began before anything else on the page reads the address', () => {
     const main = fs.readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
-    assert.equal(/^import .*$/m.exec(main)[0], "import './hub/visit.js';");
+    assert.equal(/^import .*$/m.exec(main)[0], "import {hubVisit} from './hub/visit.js';");
   });
 
   it('a page of an older hub signs in and plays as before', async () => {

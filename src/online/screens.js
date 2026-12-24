@@ -58,14 +58,21 @@ function readyButton({ courseReady, saidReady, connection }) {
 }
 
 // ---- Screens ----
+const ROOM_TITLES = { private: 'Private room', party: 'Your party' };
 const SCREENS = {
   checking: {
     title: () => 'Race online',
     body: () => '<p>Connecting to the hub.</p>' + rows(button('close', 'Cancel', first(BACK))),
   },
+  // Opens by itself when the player came here with their party.
+  party: {
+    title: () => 'Your party races here',
+    body: ({ connection }) => `<p role="status">${connection === 'reconnecting' ? 'The connection dropped. Reconnecting.' : 'Getting the race room ready.'}</p>`
+      + rows(button('cancel', 'Play alone', first(BACK))),
+  },
   connecting: {
-    title: ({ kind }) => (kind === 'private' ? 'Private room' : 'Race found'),
-    body: ({ kind }) => `<p>${kind === 'private' ? 'Joining the room.' : 'Joining the other players.'}</p>`
+    title: ({ kind }) => ROOM_TITLES[kind] ?? 'Race found',
+    body: ({ kind }) => `<p>${kind === 'quick' ? 'Joining the other players.' : 'Joining the room.'}</p>`
       + rows(button('cancel', 'Cancel', first(BACK))),
   },
   blocked: {
@@ -116,7 +123,7 @@ const SCREENS = {
     },
   },
   lobby: {
-    title: ({ kind }) => (kind === 'private' ? 'Private room' : 'Race lobby'),
+    title: ({ kind }) => ROOM_TITLES[kind] ?? 'Race lobby',
     body(view) {
       const { kind, room, players = [], connection, note } = view, code = room?.code;
       const share = kind === 'private' && code ? `<div class="online-share" data-key="share">
@@ -124,8 +131,9 @@ const SCREENS = {
         <p>Share this code with up to five friends.</p><span class="online-sr" id="copy-said" role="status" data-keep></span></div>` : '';
       return `<div class="online-split">${share}
         <div class="online-people" data-key="people"><p class="online-course">${room ? `${esc(room.courseName)} · ${lapsText(room.laps)}` : ''}</p>${playersList(players, room?.seats)}</div>
-        <p data-key="hint">${kind !== 'private' ? 'The race starts when everyone is ready, or after a short wait.'
+        <p data-key="hint">${kind === 'quick' ? 'The race starts when everyone is ready, or after a short wait.'
           : room?.again ? 'The race waits a short time for everyone from the last race. Then it starts when everyone here is ready.'
+          : kind === 'party' ? 'The race waits up to a minute for everyone in your party. Then it starts when everyone here is ready.'
           : players.length < 2 ? 'Wait for your friends before you press Ready. If you are the only one here, the race starts without them.'
           : 'The race starts when everyone here is ready.'}</p>
         <div class="online-actions" data-key="actions"><p class="online-status" role="status">${connection === 'reconnecting' ? 'The connection dropped. Reconnecting.' : ''}</p><p class="online-note" aria-live="polite">${esc(note)}</p>${readyButton(view)}${button('leave', 'Leave room', LEAVE)}</div></div>`;
@@ -135,7 +143,7 @@ const SCREENS = {
     title: () => 'Race complete',
     body({ kind, results, rematch, earned }) {
       const { place, racers, time, laps, rows: standings = [] } = results || {};
-      const closed = kind === 'private';
+      const closed = kind !== 'quick';
       // While the hub offers it, racing the same group again comes first and the other ways on follow.
       const asked = rematch?.state === 'asked', offered = asked || ['open', 'started'].includes(rematch?.state);
       const main = (options) => first({ ...options, cls: 'primary' });

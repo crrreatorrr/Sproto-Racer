@@ -4,6 +4,7 @@
 const KEY = 'sproto.online.room';
 // The hub ends a race after 15 minutes at the latest.
 const LONGEST_MS = 15 * 60 * 1000;
+const KINDS = new Set(['private', 'party']);
 
 export function createRoomMemory(storage, now = () => Date.now()) {
   // Storage can be missing or full. Then a reload simply starts at the main menu.
@@ -14,7 +15,7 @@ export function createRoomMemory(storage, now = () => Date.now()) {
       const kept = quietly(() => JSON.parse(storage.getItem(KEY)));
       if (typeof kept?.matchId !== 'string' || !(now() - kept.at < LONGEST_MS)) return null;
       const { matchId, code, kind, inRace } = kept;
-      return { matchId, code: typeof code === 'string' ? code : null, kind: kind === 'private' ? 'private' : 'quick', inRace: inRace === true };
+      return { matchId, code: typeof code === 'string' ? code : null, kind: KINDS.has(kind) ? kind : 'quick', inRace: inRace === true };
     },
     write(place) { quietly(() => storage.setItem(KEY, JSON.stringify({ ...place, at: now() }))); },
     clear() { quietly(() => storage.removeItem(KEY)); },

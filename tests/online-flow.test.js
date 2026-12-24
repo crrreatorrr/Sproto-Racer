@@ -15,7 +15,8 @@ import { VERSION_RPC } from '../src/net/hub-lobby.js';
 import { encodeJson, NET_OP } from '../src/net/wire.js';
 import { createOnlineFlow } from '../src/online/flow.js';
 import { createRoster } from '../src/online/live-match.js';
-import { codeOf, messageFor } from '../src/online/messages.js';
+import { createRoomMemory } from '../src/online/room-memory.js';
+import { codeOf, messageFor, partyMessageFor } from '../src/online/messages.js';
 import { createRng } from '../src/sim/rng.js';
 
 const FRAME = 1 / 60;
@@ -303,7 +304,7 @@ function fakeHub() {
 
 /** The flow on a page: what it showed, what it was given to drive, and the page's frames. */
 function page(options = {}) {
-  const hub = fakeHub();
+  const hub = options.hub ?? fakeHub();
   const clock = fakeClock();
   const link = { status: 'connected', failure: '', ...options.link };
   const racer = { car: 'apex', driver: 'pip' };
@@ -349,6 +350,7 @@ function page(options = {}) {
     createWorld: options.createWorld,
     memory: options.memory,
     onWin: options.onWin,
+    onAlone: options.onAlone,
     onView(view) { t.views.push(view); t.order.push(view ? view.screen : 'closed'); },
     onMatch(match) { t.match = match; t.order.push(match ? 'match' : 'no match'); },
     connect: options.connect ?? (() => hub.call('sign in', undefined, () => hub.connect())),
@@ -1978,6 +1980,202 @@ describe('closing', () => {
   });
 });
 
+describe('with the party into its room', () => {
+  const fakeStorage = (map = new Map()) => ({ getItem: (key) => map.get(key) ?? null, setItem: (key, value) => { map.set(key, value); }, removeItem: (key) => { map.delete(key); } });
+  /** The page as src/hub/party.js drives it. `alone` counts "Play alone", `came` is how the way in ended. */
+  function partyPage(options = {}) {
+    const t = page({ onAlone: () => { t.alone += 1; }, ...options });
+    Object.assign(t, { alone: 0, came: 'waiting' });
+    t.goWith = (matchId) => {
+      t.came = 'waiting';
+      return t.flow.joinParty(matchId).then(() => { t.came = 'in'; }, (err) => { t.came = err.code; });
+    };
+    return t;
+  }
+  const partyRoom = (t, room) => t.hub.room({ minPlayers: 1, ...room });
+
+  it('shows one waiting line until the lobby is there, then the lobby of the party', async () => {
+    const memory = createRoomMemory(fakeStorage());
+    const t = partyPage({ memory });
+    const room = partyRoom(t);
+    room.guest('Rook');
+    t.flow.waitForParty();
+    assert.deepEqual([t.view.screen, t.view.kind], ['party', 'party']);
+    const way = t.goWith(room.matchId);
+    await settle();
+    assert.equal(memory.read(), null, 'not in the room yet, so a reload asks the hub');
+    await t.until('in the lobby', () => t.came === 'in');
+    await way;
+    assert.deepEqual(t.screens, ['party', 'lobby'], 'nothing flashes past in between');
+    assert.deepEqual([t.view.kind, names(t.view)], ['party', ['Rook', 'Nova']]);
+    const { matchId, kind, inRace } = memory.read();
+    assert.deepEqual([matchId, kind, inRace], [room.matchId, 'party', false], 'a later reload goes back by itself');
+    assert.equal(t.hub.names().includes(VERSION_RPC), false, 'the hub has compared the versions before it named the room');
+    t.flow.close();
+    await settle();
+    assertNothingLeft(t, 'left the lobby');
+  });
+
+  it('goes straight into the race for a player who was in it', async () => {
+    const t = partyPage();
+    const room = partyRoom(t, { raceTimeLimitSeconds: 60 });
+    const rook = room.guest('Rook');
+    room.host.join('me', { name: 'Nova' });
+    room.host.receive('me', NET_OP.HELLO, hello());
+    rook.ready();
+    room.host.receive('me', NET_OP.READY, encodeJson({ ready: true }));
+    for (let i = 0; i < 30; i += 1) t.hub.tick();
+    room.host.leave('me');
+    t.flow.waitForParty();
+    void t.goWith(room.matchId);
+    await t.until('in the race', () => t.came === 'in');
+    assert.deepEqual(t.screens, ['party', 'race']);
+  });
+
+  it('gets there without a single frame, for a page that is hidden', async () => {
+    const t = partyPage();
+    const room = partyRoom(t);
+    t.flow.waitForParty();
+    void t.goWith(room.matchId);
+    for (let i = 0; i < 40 && t.came === 'waiting'; i += 1) { t.hub.tick(); await settle(); }
+    assert.equal(t.came, 'in');
+    assert.equal(t.view.screen, 'lobby');
+  });
+
+  it('tells who asked why it did not work, in the words of the hub, and the player nothing', async () => {
+    const REASONS = {
+      match_not_found: 'match_not_found', 'match_rejected:ended': 'match_ended', 'match_rejected:race_started': 'race_started',
+      'match_rejected:online_off': 'not_open', 'match_rejected:not_admitted': 'removed', 'match_rejected:version': 'version_mismatch',
+      'match_rejected:match_full': 'match_full', already_in_match: 'already_in_match', rt_connect_failed: 'rt_connect_failed',
+    };
+    for (const [refused, told] of Object.entries(REASONS)) {
+      const t = partyPage();
+      const room = partyRoom(t);
+      t.hub.refuse.set('join', refused);
+      t.flow.waitForParty();
+      await t.goWith(room.matchId);
+      assert.equal(t.came, told, refused);
+      assert.deepEqual(t.screens, ['party'], refused);
+      assert.equal(t.line.state, 'closed', refused);
+    }
+  });
+
+  it('hears the end of the room and a lost connection on the way in', async () => {
+    for (const [what, told] of [
+      [(t) => t.room.end('match_ended'), 'match_ended'],
+      [(t) => t.room.end('not_admitted'), 'removed'],
+      [(t) => { t.line.drop(); t.line.giveUp(); }, 'rt_disconnected'],
+    ]) {
+      const t = partyPage();
+      const room = partyRoom(t, { silent: true });
+      t.flow.waitForParty();
+      void t.goWith(room.matchId);
+      await settle();
+      assert.ok(t.match, 'inside, and the server has not said welcome yet');
+      what(t);
+      await t.until('an answer', () => t.came !== 'waiting', 40);
+      assert.equal(t.came, told, String(what));
+      assert.equal(t.view.screen, 'party', 'the line stays: the SDK tries again');
+      assert.equal(room.inside, false);
+      // On a connection of its own.
+      const again = partyRoom(t);
+      void t.goWith(again.matchId);
+      await t.until('in the second room', () => t.came === 'in');
+      assert.equal(t.hub.lines.length, 2);
+    }
+  });
+
+  it('stays on its way while the connection comes back by itself', async () => {
+    const t = partyPage();
+    const room = partyRoom(t);
+    t.flow.waitForParty();
+    void t.goWith(room.matchId);
+    await settle();
+    t.line.drop();
+    assert.deepEqual([t.view.screen, t.view.connection, t.came], ['party', 'reconnecting', 'waiting']);
+    t.line.back();
+    await t.until('in the lobby', () => t.came === 'in');
+    assert.deepEqual([t.screens, t.hub.lines.length], [['party', 'lobby'], 1]);
+  });
+
+  it('Play alone ends it at once, wherever the way in is', async () => {
+    for (const held of ['sign in', 'connect', 'join', null]) {
+      const t = partyPage();
+      const room = partyRoom(t, { silent: true });
+      t.flow.waitForParty();
+      const release = held && t.hub.hold(held);
+      void t.goWith(room.matchId);
+      await settle();
+      t.flow.cancel();
+      assert.deepEqual([t.view, t.alone], [null, 1], String(held));
+      await settle();
+      assert.equal(t.came, 'play_alone', String(held));
+      await release?.();
+      await settle();
+      // A room that answers now is left again.
+      assertNothingLeft(t, `Play alone during ${held}`);
+      await t.goWith(room.matchId);
+      assert.equal(t.came, 'play_alone', 'and a later try is not made');
+      assert.equal(t.hub.details('join').length <= 1, true);
+    }
+  });
+
+  it('says why there is no race with the party, and Back leads to the title', async () => {
+    const t = partyPage();
+    t.flow.waitForParty();
+    t.flow.partyOver('not_open');
+    assert.deepEqual([t.view.screen, t.view.message.code, t.view.message.action], ['blocked', 'not_open', null]);
+    t.flow.back();
+    assert.deepEqual([t.view, t.alone], [null, 0]);
+    // Without a word when there was nothing to wait for.
+    t.flow.waitForParty();
+    t.flow.partyOver();
+    assert.deepEqual([t.view, t.alone], [null, 0]);
+    // The SDK gives up after a minute, this page's own try is still under way then.
+    const room = partyRoom(t, { silent: true });
+    t.flow.waitForParty();
+    void t.goWith(room.matchId);
+    await settle();
+    t.flow.partyOver('timeout');
+    await settle();
+    assert.equal(room.inside, false);
+    assert.equal(t.view.screen, 'blocked');
+    t.flow.back();
+    await settle();
+    assertNothingLeft(t, 'after the reason');
+  });
+
+  it('leaves another online screen for the party, and nothing of it stays behind', async () => {
+    const t = partyPage();
+    t.flow.open();
+    await settle();
+    t.flow.find();
+    await settle();
+    t.flow.waitForParty();
+    assert.equal(t.view.screen, 'party');
+    assert.deepEqual([t.hub.tickets.size, t.line.state], [0, 'closed']);
+    // What the player opened themselves is not closed because no party waits.
+    t.flow.partyOver();
+    t.flow.open();
+    await settle();
+    t.flow.partyOver('room_ended');
+    assert.equal(t.view.screen, 'menu');
+  });
+
+  it('comes back into the room by itself after the lobby, as from any other room', async () => {
+    const memory = createRoomMemory(fakeStorage());
+    const t = partyPage({ memory });
+    const room = partyRoom(t);
+    t.flow.waitForParty();
+    void t.goWith(room.matchId);
+    await t.until('in the lobby', () => t.came === 'in');
+    const later = page({ memory, hub: t.hub });
+    assert.equal(later.flow.resume(), true);
+    await later.on('lobby');
+    assert.equal(later.view.kind, 'party');
+  });
+});
+
 describe('two players over the SDK’s own mock server', () => {
   it('meet by code, race and get the same result', async () => {
     const server = createMockRealtimeServer();
@@ -2258,6 +2456,26 @@ describe('what it says', () => {
       assert.match(text, /^[A-Z].*\.$/, code);
       assert.doesNotMatch(text, /\.\./, code);
     }
+    assert.equal(warn.mock.callCount(), 0);
+  });
+
+  it('has words of its own for a player who came with their party', (test) => {
+    const warn = test.mock.method(console, 'warn', () => {});
+    // What party.arrival can answer (docs/social.md in the hub's repository), then what a room can refuse with.
+    const ofParties = ['not_open', 'game_unavailable', 'party_too_small', 'room_ended', 'room_failed', 'race_started', 'removed', 'already_in_match',
+      'version_mismatch', 'timeout', 'failed', 'match_ended', 'match_full', 'rt_disconnected', 'rt_timeout', 'rt_closed', 'rejected', 'match_kicked'];
+    for (const code of [...new Set([...ofParties, ...CODES])]) {
+      const { title, text, action, ...rest } = partyMessageFor(code);
+      assert.deepEqual(rest, { code });
+      // The place is given up by then, so there is nothing to try again from this page.
+      assert.ok([null, 'signin', 'reload'].includes(action), code);
+      for (const words of [title, text]) assert.doesNotMatch(words, /!|_|n't|['’](re|ll|ve|d|m)\b|undefined|null|RPC|socket|token/i, `${code}: ${words}`);
+      assert.match(title, /[^.]$/, code);
+      assert.match(text, /^[A-Z].*\.$/, code);
+      if (ofParties.includes(code)) assert.match(title + ' ' + text, /party|joined them|race/i, code);
+    }
+    assert.match(partyMessageFor('not_open').title, /not open for you/);
+    assert.equal(partyMessageFor('version_mismatch').action, 'reload', 'the hub keeps the place for the next load');
     assert.equal(warn.mock.callCount(), 0);
   });
 

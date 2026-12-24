@@ -525,7 +525,8 @@ function holdTitle(on){
 // also not behind the menu of an online race. It opens by itself, so it does not take the focus.
 const TRIP_SETTLE_MS=500;
 let tripShown='',tripShownAt=-Infinity,tripMoved=false,tripPlace='';
-const tripFree=()=>!hubLeaving&&!controllerOpen&&!garage.active&&!titleHeldUntil&&!isGuarded()&&modal!=='story'
+const tripFree=()=>!hubLeaving&&!controllerOpen&&!garage.active&&!titleHeldUntil&&modal!=='story'
+  &&!noticePanels.has(modal)&&!(modal==='online'&&onlineShown?.screen==='party')
   &&(screen==='lobby'||modal==='finish'||(modal==='pause'&&!online&&!graphicsLost));
 function paintTrip(){
   const going=party.card,place=screen+modal+$('lobby').dataset.view;

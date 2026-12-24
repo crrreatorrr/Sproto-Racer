@@ -1,4 +1,4 @@
-// @vitest-environment-options { "url": "http://127.0.0.1:5320/?mute=1&quality=low&shadows=off" }
+// @vitest-environment-options { "url": "http://127.0.0.1:5320/?perf=1&mute=1&quality=low&shadows=off" }
 import { beginHubVisit, createHubSdk } from '@metaverse/hub-sdk/core';
 import { createMockHub, mockArrival } from '@metaverse/hub-sdk/mock';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -24,7 +24,7 @@ vi.mock('../src/net/transport.js', async (importOriginal) => ({
   async realtimeForHub(hub) { return visit.line = visit.hub.realtime.connect({ userId: hub.link.playerId, username: hub.link.profile.name }); },
 }));
 
-let page = null, beats = [], gate = null, pads = [];
+let page = null, beats = [], gate = null, pads = [], titleFocus = null;
 navigator.getGamepads = () => pads;
 const screenShown = () => (overlay() === 'online' ? document.querySelector('.online-screen').dataset.screen : overlay());
 const card = () => ($('trip-text').hidden ? null : $('trip-text').textContent);
@@ -61,6 +61,8 @@ async function load(hub, at, { held = false } = {}) {
   };
   await import('../src/main.js');
   dismissStory();
+  $('setup-race').focus();
+  titleFocus = document.activeElement;
   await visit.handle.ready;
   await run(5);
   return async () => { open(); await run(); };
@@ -87,6 +89,10 @@ function withRoom(hub) {
   });
   return hub;
 }
+/** A best time from before the sign-in: the hub's import question is about it. */
+const played = () => localStorage.setItem(RECORD_KEY, JSON.stringify({
+  trials: { track04: { time: 61.5, length: 1200.5, car: 'apex', driver: 'sproto', layout: TRIAL_LAYOUT } }, story: { flags: ['visited_paddock', 'c1_done'] },
+}));
 async function onTrip(state = 'ready', options) {
   const trip = await mockArrival({ game: GAME, size: 2, state });
   withRoom(trip.hub);
@@ -114,11 +120,13 @@ describe('the title while the hub is asked for the party', () => {
   it('takes no key, tap or button of the controller, and gets its focus back', async () => {
     const release = await onTripless({ held: true });
     expect($('lobby').inert).toBe(true);
-    const seen = document.activeElement;
+    const seen = titleFocus;
+    // A browser takes the focus out of what is inert.
+    seen.blur();
     for (const code of ['Enter', 'ArrowDown', 'Escape']) key(code, window);
     pads = [{ connected: true, buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: i === 0, value: i === 0 ? 1 : 0 })), axes: [0, 0, 0, 0], mapping: 'standard' }];
     step(2);
-    expect([overlay(), $('lobby').dataset.view, document.activeElement === seen]).toEqual(['', 'main', true]);
+    expect([overlay(), $('lobby').dataset.view, document.activeElement === document.body]).toEqual(['', 'main', true]);
     pads = [];
     await release();
     expect([$('lobby').inert, overlay()]).toEqual([false, '']);
@@ -193,9 +201,7 @@ describe('the way into the party’s race', () => {
   });
 
   it('comes before what the hub has to ask, and that comes after it', async () => {
-    localStorage.setItem(RECORD_KEY, JSON.stringify({
-      trials: { track04: { time: 61.5, length: 1200.5, car: 'apex', driver: 'sproto', layout: TRIAL_LAYOUT } }, story: { flags: ['visited_paddock', 'c1_done'] },
-    }));
+    played();
     const { release } = await onTrip('wait', { held: true });
     await run();
     expect(overlay()).toBe('');
@@ -305,6 +311,26 @@ describe('the card when the party goes somewhere else', () => {
     }
   });
 
+  it('shows on the results, and in the lobby of the party’s own race', async () => {
+    const { travel } = await withFriend();
+    startRace('trial');
+    await travel();
+    const { state } = window.__sprotoRace.runner.world;
+    state.elapsed = 61.5;
+    state.done = true;
+    step(3);
+    expect([overlay(), card()]).toEqual(['finish', 'Your party is going to NOBU: Saviour Dog.']);
+    expect($('overlay').contains(document.activeElement)).toBe(true);
+    press('back-home');
+    dismissStory();
+
+    const { hub } = await onTrip('ready');
+    expect([screenShown(), card()]).toEqual(['lobby', null]);
+    await hub.plaza('player-1').rpc('party.travel', { game: 'nobu' });
+    await heartbeat();
+    expect([screenShown(), card()]).toEqual(['lobby', 'Your party is going to NOBU: Saviour Dog.']);
+  });
+
   it('takes no tap that was meant for what it has just pushed aside', async () => {
     const { travel, seat } = await withFriend();
     await travel();
@@ -325,5 +351,14 @@ describe('the card when the party goes somewhere else', () => {
     document.querySelector('.garage-back').click();
     step(2);
     expect(card()).not.toBe(null);
+
+    played();
+    const later = await withFriend();
+    expect(overlay()).toBe('hub-import');
+    await later.travel();
+    expect(card()).toBe(null);
+    press('import-later');
+    step(2);
+    expect([overlay(), card()]).toEqual(['', 'Your party is going to NOBU: Saviour Dog.']);
   });
 });

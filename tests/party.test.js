@@ -258,7 +258,14 @@ describe('Play alone', () => {
   it('pressed just as the room answers, leaves that room again', async () => {
     const { hub, p, rooms } = await arrive();
     await until('on the way in', () => p.lines.length === 1, p);
+    // The answer to "Stay here" takes a while: only then does the hub hear that the page is not in the room.
+    const { rpc } = p.game.api;
+    let answer;
+    p.game.api.rpc = (id, body) => (id === 'party.stay' ? new Promise((done) => { answer = () => done(rpc(id, body)); }) : rpc(id, body));
     p.flow.cancel();
+    await settle(40);
+    assert.equal(hub.calls('party.arrived').length, 0);
+    answer();
     await until('ended', () => p.done, p);
     await pass(3, p);
     assert.deepEqual([p.view(), p.screens.at(-1), p.lines.map((line) => line.state)], [null, null, ['closed']]);
@@ -280,6 +287,10 @@ describe('Play alone', () => {
     const later = open(hub, page.reload(await hub.enter(GAME, { player: 'player-1', confirm: true })), { tab: p.tab });
     await settle(40);
     assert.deepEqual([later.game.start.kind, later.held], ['portal', [true, false]]);
+    // From then on a reload asks again, too.
+    const reloaded = open(hub, later.page.reload(), { tab: p.tab });
+    await settle(40);
+    assert.deepEqual([reloaded.game.start.kind, reloaded.held], ['resume', [true, false]]);
   });
 });
 
@@ -292,6 +303,19 @@ describe('a page that is loaded again', () => {
     await settle(40);
     assert.deepEqual([again.party.goesFirst(), again.done, again.screens], [false, true, []], 'src/online/offered.js resumes it');
     assert.equal(hub.calls('party.arrival').length, asked);
+  });
+
+  it('goes back into another race that the player has begun since', async () => {
+    const { hub, page, p, rooms } = await arrive();
+    rooms.refuse = 'version';
+    await until('the reason', () => p.done, p);
+    // The hub keeps the place on the trip.
+    const asked = hub.calls('party.arrival').length;
+    p.flow.close();
+    p.memory.write({ matchId: 'a-quick-race', code: null, kind: 'quick', inRace: true });
+    const again = open(hub, page.reload(), { tab: p.tab });
+    await settle(40);
+    assert.deepEqual([again.done, again.held, hub.calls('party.arrival').length], [true, [], asked]);
   });
 
   it('stays out of a room that the player has left', async () => {
@@ -364,13 +388,16 @@ describe('the card when the party goes somewhere else', () => {
     const { hub, friend } = await apart();
     await travel(hub);
     await beat(friend);
-    hub.fail('party.stay', 'offline', 1);
+    hub.fail('party.stay', 'offline', 2);
     friend.party.stay();
     await settle(20);
-    assert.equal((await seatOf(hub, 'player-2')).state, 'held');
     // Any news of the party.
-    await hub.plaza('player-1').rpc('party.set', { open: 'friends' });
-    await beat(friend);
+    for (const open of ['friends', 'invite', 'friends']) {
+      assert.deepEqual([(await seatOf(hub, 'player-2')).state, friend.party.card], ['held', null]);
+      await hub.plaza('player-1').rpc('party.set', { open });
+      await beat(friend);
+      if ((await seatOf(hub, 'player-2')).state !== 'held') break;
+    }
     assert.equal((await seatOf(hub, 'player-2')).state, 'declined');
     assert.equal(friend.party.card, null);
   });

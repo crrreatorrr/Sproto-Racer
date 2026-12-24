@@ -198,6 +198,9 @@ describe('the way back in the long panels of a phone', () => {
     OPEN[name]();
     await later();
     for (const screen of PHONES) expect(arrow(screen), screen.name).toBe(true);
+    // A tap on it reaches the row it stands on.
+    const held = name === 'settings' ? $(BACK[name]) : $(BACK[name]).parentElement;
+    expect(value(held, ['pointer-events'], SMALLEST, '::after')?.raw).toBe('none');
     for (const screen of [...TABLET, ...DESKTOP]) expect(arrow(screen), screen.name).toBe(false);
     panel.scrollTop = 200;
     panel.dispatchEvent(new Event('scroll'));
@@ -207,6 +210,11 @@ describe('the way back in the long panels of a phone', () => {
     panel.append(document.createElement('p'));
     await later();
     expect(arrow(SMALLEST), 'more rows').toBe(true);
+    // So it does when a hidden row shows, such as the note under Graphics quality.
+    sizes.scrollHeight = 500;
+    panel.lastElementChild.hidden = true;
+    await later();
+    expect(arrow(SMALLEST), 'a row less').toBe(false);
     // A phone that is turned has room for all of it.
     sizes.clientHeight = 700;
     panel.scrollTop = 0;

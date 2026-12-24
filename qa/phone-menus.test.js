@@ -190,6 +190,8 @@ describe('the way back in the long panels of a phone', () => {
       let bar = $(BACK[name]);
       while (bar !== panel && raw(bar, 'position', screen) !== 'sticky') bar = bar.parentElement;
       if (bar === panel) return false;
+      // happy-dom remembers which rules matched an element until one of its own attributes changes.
+      bar.toggleAttribute('data-read');
       const found = value(bar, ['top'], screen, '::after');
       return value(bar, ['content'], screen, '::after')?.raw === "''" && pixels(found.raw, screen) < 0;
     };

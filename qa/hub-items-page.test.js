@@ -6,7 +6,7 @@ import { trialRecordId } from '../src/hub/config.js';
 import { pageRecords } from '../src/hub/records.js';
 import { stateHash } from '../src/sim/hash.js';
 import { wearInPlaza } from '../tests/mock-visit.js';
-import { $, answers, dismissStory, drawn, key, leaveRace, overlay, preparePage, startRace, step } from './page-stand-ins.js';
+import { $, answers, dismissStory, drawn, key, leavePage, leaveRace, overlay, preparePage, startRace, step } from './page-stand-ins.js';
 
 // Items from other games on the real page: chosen in the panel, seen on the player's own kart and
 // nowhere else, and of no weight in the race.
@@ -75,7 +75,7 @@ beforeAll(async () => {
   await import('../src/main.js');
   await menu();
 }, 60_000);
-afterAll(() => vi.unstubAllGlobals());
+afterAll(leavePage);
 
 describe('items on the page', () => {
   it('says the title next to the name of the player', async () => {

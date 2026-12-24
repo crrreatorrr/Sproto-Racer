@@ -60,8 +60,24 @@ let ahead = 0;
 /** Moves the page's clock on, past the moments in which a panel that opens by itself ignores presses. */
 export const later = (ms = 1000) => { ahead += ms; };
 
+const setPageTimer = setTimeout, timers = [];
+/**
+ * A page that is left takes its timers with it. Here its modules live on, and a save that waited would
+ * look for elements that are gone. Run after the last case, too.
+ */
+export function leavePage() {
+  for (const timer of timers.splice(0)) clearTimeout(timer);
+  vi.unstubAllGlobals();
+}
+
 /** Run before `import('../src/main.js')`. Nothing on the page can reach a network. */
 export function preparePage() {
+  leavePage();
+  vi.stubGlobal('setTimeout', (...args) => {
+    const timer = setPageTimer(...args);
+    timers.push(timer);
+    return timer;
+  });
   mockCanvas2d();
   if (!vi.isMockFunction(performance.now)) {
     const real = performance.now.bind(performance);

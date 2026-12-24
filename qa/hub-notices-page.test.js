@@ -4,7 +4,7 @@ import { createMockHub } from '@metaverse/hub-sdk/mock';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RECORD_KEY, TRIAL_LAYOUT } from '../src/hub/config.js';
 import { ENDED_UNKEPT, paintImportResult } from '../src/hub/notices.js';
-import { $, answers, dismissStory, drawn, frames, later, leaveRace, overlay, preparePage, startRace, step } from './page-stand-ins.js';
+import { $, answers, dismissStory, drawn, frames, later, leavePage, leaveRace, overlay, preparePage, startRace, step } from './page-stand-ins.js';
 
 // When the page says or asks something for the hub: only at the main menu with nothing open, once, and
 // never lost to a panel that opens by itself. Each case loads the page anew.
@@ -80,7 +80,7 @@ beforeEach(() => {
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   hub = createMockHub({ player: { name: 'kenji' } });
 });
-afterAll(() => vi.unstubAllGlobals());
+afterAll(leavePage);
 
 describe('a hub session that ended', () => {
   it('is told once, however often the hub says so', async () => {

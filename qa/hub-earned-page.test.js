@@ -3,7 +3,7 @@ import { createHubSdk } from '@metaverse/hub-sdk/core';
 import { reportGoal } from '@metaverse/hub-sdk/inventory';
 import { createMockHub } from '@metaverse/hub-sdk/mock';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { $, answers, dismissStory, drawn, frames, later, overlay, preparePage, step } from './page-stand-ins.js';
+import { $, answers, dismissStory, drawn, frames, later, leavePage, overlay, preparePage, step } from './page-stand-ins.js';
 
 // "You earned Racing Stripes" on the real page. The flow of an online race is a stand-in that says when
 // the race is won, and whether the result screen is still there to say it.
@@ -49,7 +49,7 @@ beforeEach(async () => {
   hub = createMockHub();
   await open(hub.page('sproto-racer', { hash: await hub.enter('sproto-racer') }));
 }, 60_000);
-afterAll(() => vi.unstubAllGlobals());
+afterAll(leavePage);
 
 describe('an item earned by an online win', () => {
   it('is told on the result screen while that is up, and not again at the menu', async () => {

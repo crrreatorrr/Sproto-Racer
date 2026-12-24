@@ -236,6 +236,40 @@ describe('the way back in the long panels of a phone', () => {
   });
 });
 
+describe('the end of a race', () => {
+  /** The account line of the finish panel, when something went wrong. */
+  function line(screen, read) {
+    close();
+    const panel = one('#overlay .panel'), text = document.createElement('p');
+    const was = $('overlay').dataset.panel;
+    $('overlay').dataset.panel = 'finish';
+    $('overlay').classList.remove('timing');
+    text.className = 'hub-line';
+    text.dataset.trouble = 'true';
+    panel.replaceChildren(text);
+    try { return read(text); } finally { text.remove(); $('overlay').dataset.panel = was; }
+  }
+  it.each(LYING)('$name: the account line takes one row, so that the race time stands above the buttons', (screen) => {
+    line(screen, (text) => {
+      expect(raw(text, 'white-space', screen)).toBe('nowrap');
+      expect(raw(text, ['font', 'font-family'], screen)).toMatch(/var\(--display\)/);
+      expect(raw(text, 'letter-spacing', screen)).toBe('0');
+      const size = fontSize(text, screen), room = inside(screen, 1);
+      expect(size).toBeGreaterThanOrEqual(13);
+      // In times the font size: "Not signed in · this browser does not keep progress", whole ...
+      expect(18.2 * size).toBeLessThanOrEqual(room);
+      // ... and of the longest line the part that says what to do: "Hub sign-in link expired or already used. Open the game from the hub again".
+      expect(27.1 * size).toBeLessThanOrEqual(room);
+    });
+  });
+  it.each([...UPRIGHT, ...TABLET, ...DESKTOP])('$name: there is room for all of it', (screen) => {
+    line(screen, (text) => {
+      expect(raw(text, 'white-space', screen)).toBe('normal');
+      expect(raw(text, ['font', 'font-family'], screen)).toMatch(/var\(--mono\)/);
+    });
+  });
+});
+
 describe('the screens before a race on a phone held sideways', () => {
   it.each(LYING)('$name: the circuits scroll between the title and the way back', (screen) => {
     expect([raw(one('.race-setup'), 'height', screen), raw(one('.race-setup'), 'min-height', screen)]).toEqual(['100svh', '0']);

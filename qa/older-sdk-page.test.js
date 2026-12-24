@@ -37,8 +37,16 @@ describe('the page on an older hub SDK', () => {
     page.handle.link.noteSessionError({ code: 'session_closed' });
     step(3);
     expect(overlay()).toBe('');
-    expect($('hub-account').textContent).toMatch(/^Hub session ended/);
+    // There is no button here that signs in, so the line says where to do it.
+    expect($('hub-account').textContent).toBe('Hub session ended. Open the game from the hub again · saves on this browser');
     expect($('hub-signin').hidden).toBe(true);
+  });
+
+  it('says what to do about a link that did not work', async () => {
+    const { hubChipText } = await import('../src/hub/account.js');
+    const { messageFor } = await import('../src/online/messages.js');
+    expect(hubChipText({ status: 'error', failure: 'link', owner: 'device', sync: 'local' })).toBe('Hub sign-in link expired or already used. Open the game from the hub again · saves on this browser');
+    expect(messageFor('signin_link').text).toBe('Hub sign-in link expired or already used. Open the game from the hub again.');
   });
 
   it('opens the hub where a newer SDK signs in', async () => {

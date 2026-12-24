@@ -172,7 +172,7 @@ describe('the menus on a phone', () => {
     expect(value($('return-hub'), ['grid-column'], screen).raw).toBe('1/-1');
   });
 
-  it('cuts off a long name in the account line, but never what went wrong', () => {
+  it('cuts off a long name in the account line, but not what went wrong, except at the end of a race on a low screen', () => {
     const line = document.createElement('p');
     line.className = 'hub-line';
     one('#overlay .panel').append(line);
@@ -183,7 +183,8 @@ describe('the menus on a phone', () => {
     for (const screen of screens) {
       for (const element of [$('hub-account'), line]) {
         expect(wraps(element, screen, 'false')).toBe('nowrap');
-        expect(wraps(element, screen, 'true')).toBe('normal');
+        // There a second row would push the race time under the buttons (phone-menus.test.js).
+        expect(wraps(element, screen, 'true')).toBe(element === line && screen.height <= 520 ? 'nowrap' : 'normal');
       }
       // A second line would push the race display down.
       expect(wraps($('hub-account-race'), screen, 'true')).toBe('nowrap');

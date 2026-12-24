@@ -248,8 +248,8 @@ function importGain(had, merged) {
  * The account's records with this device's added, or null when the account would gain nothing that is worth
  * its only import (`importGain`).
  * Times and story flags are all there is in a record: Relics, items, Tickets and settings are not
- * kept here, so they cannot come along. A time is never posted anywhere, so a made-up one fools only
- * its owner. A ghost comes along in this browser and never goes to the cloud.
+ * kept here, so they cannot come along. Times are personal and are not sent to a ranking. A ghost comes
+ * along in this browser and never goes to the cloud.
  */
 export function importRecords(device, account) {
   const merged = mergeRecords(account, device);
@@ -382,8 +382,8 @@ export function storageFrom(source) {
 
 /**
  * What the finish panel says, once a visit, when this browser could not keep a record. `blocked`: it keeps
- * nothing at all, as in some private windows. `ghostOnly`: the account keeps the rest. `hub`: the account did not
- * get it either. Going to sign in leaves the page, so no text may promise that it saves what was just lost.
+ * nothing at all, as in some private windows. `ghostOnly`: the account keeps the rest. `hub` and `hubFull`: the
+ * account did not get it either. Going to sign in leaves the page, so no text may promise that it saves what was just lost.
  */
 export const STORAGE_NOTICES = Object.freeze({
   ghost: 'Ghost not saved: this browser\u2019s storage is full. Your time is kept.',
@@ -391,17 +391,21 @@ export const STORAGE_NOTICES = Object.freeze({
   blocked: 'Progress not saved: this browser does not keep progress. When you are signed in, your account keeps what you do.',
   ghostOnly: 'Ghost not saved: this browser does not keep it. Your time is kept.',
   hub: 'Progress not saved: the hub did not get it, and this browser does not keep progress.',
+  hubFull: 'Progress not saved: the hub did not get it, and this browser\u2019s storage is full.',
 });
 
-/** Whether `source` stores anything. Some browsers have a storage and refuse every write. */
-function canStore(source) {
+/**
+ * Why a write to `source` would fail: `full`, or `blocked` when it stores nothing. Some browsers have a storage and
+ * refuse every write. One that already holds something has stored before, so when it refuses it is full.
+ */
+function whyRefused(source) {
   const key = `${RECORD_KEY}:probe`;
   try {
     source.setItem(key, '1');
     source.removeItem(key);
-    return true;
+    return 'full';
   } catch {
-    return false;
+    return storageKeys(source).length ? 'full' : 'blocked';
   }
 }
 
@@ -447,7 +451,7 @@ export function createRecordBook(opts = {}) {
   let unread = null;
   // A ghost was in a progress copy that could not be written. No account keeps ghosts.
   let ghostLost = false;
-  const refusal = canStore(source) ? 'full' : 'blocked';
+  const refusal = whyRefused(source);
   // Whether the progress as it is now will be here after a reload.
   let keeps = refusal === 'full';
   function notice(kind) {
@@ -603,6 +607,8 @@ export function createRecordBook(opts = {}) {
     unsaved: () => unsaved,
     /** False when this browser refuses to store the progress. It then lasts until the page is closed, unless an account has it. */
     keeps: () => keeps,
+    /** It is not, because the storage is full. */
+    full: () => !keeps && refusal === 'full',
     hold() {
       store.hold();
     },
@@ -682,7 +688,7 @@ export function createRecordBook(opts = {}) {
         kind = 'hub';
       }
       unread = null;
-      return kind ? { kind, text: STORAGE_NOTICES[kind] } : null;
+      return kind ? { kind, text: STORAGE_NOTICES[kind === 'hub' && refusal === 'full' ? 'hubFull' : kind] } : null;
     },
     /** The cloud body the store would put. Tests check it fits. */
     cloudBody() {

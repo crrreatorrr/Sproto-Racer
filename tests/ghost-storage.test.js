@@ -178,6 +178,51 @@ describe('ghost storage (RACE-003)', () => {
     assert.equal(book.takeStorageNotice(), null);
   });
 
+  it('knows a storage that is full to the last characters from one that stores nothing', async () => {
+    // What a player has after some races, in a browser that has room for three characters more.
+    const earlier = cappedStorage();
+    noteTrial(createRecordBook({ storage: earlier }), trialRecordId('track01'), null, run(300));
+    const nearlyFull = () => {
+      const storage = cappedStorage(earlier.size() + 3);
+      for (const [key, value] of earlier.map) storage.map.set(key, value);
+      return storage;
+    };
+    const book = createRecordBook({ storage: nearlyFull() });
+    assert.equal(book.keeps(), true, 'the progress so far is in there');
+    assert.equal(book.full(), false);
+    noteTrial(book, trialRecordId('track02'), null, run(310));
+    assert.deepEqual([book.keeps(), book.full()], [false, true]);
+    assert.deepEqual(book.takeStorageNotice(), { kind: 'full', text: STORAGE_NOTICES.full });
+    assert.match(STORAGE_NOTICES.full, /this browser’s storage is full/);
+
+    // The same when somebody else has filled it, and nothing of the game is there yet.
+    const others = cappedStorage(20);
+    others.map.set('another-game', 'x'.repeat(8));
+    const first = createRecordBook({ storage: others });
+    noteTrial(first, trialRecordId('track01'), null, run(300));
+    assert.equal(first.takeStorageNotice().kind, 'full');
+
+    // Signed in, when the hub did not get it either.
+    let refuse = true;
+    const api = {
+      loadSave: async () => ({ data: null, updatedAt: 0 }),
+      writeSave: async (data) => { if (refuse) throw Object.assign(new Error('offline'), { code: 'offline' }); return { data, updatedAt: 2 }; },
+    };
+    const account = createRecordBook({ storage: nearlyFull(), pushDelayMs: 1 });
+    await account.follow({ bankable: true, playerId: 'player-a', api });
+    noteTrial(account, trialRecordId('track02'), null, run(310));
+    await account.flush();
+    assert.deepEqual(account.takeStorageNotice(), { kind: 'hub', text: 'Progress not saved: the hub did not get it, and this browser’s storage is full.' });
+    // Otherwise the store tries again until the process is stopped.
+    refuse = false;
+    await account.flush();
+
+    // One that stores nothing is not full.
+    const none = createRecordBook({ storage: cappedStorage(0) });
+    noteTrial(none, trialRecordId('track01'), null, run(300));
+    assert.deepEqual([none.keeps(), none.full(), none.takeStorageNotice().kind], [false, false, 'blocked']);
+  });
+
   it('knows from the start when a browser stores nothing, and again when it stores after all', () => {
     const storage = cappedStorage(0);
     const book = createRecordBook({ storage });

@@ -14,7 +14,9 @@ import { IMPORT_TEXT } from '@metaverse/hub-sdk/progress';
  * The SDK has no words for a browser that refuses to store, and its other ones say that this device keeps the
  * progress. "Sign in to save" would be wrong as well: that leaves the page, and with it what only the page has.
  */
-export const ENDED_UNKEPT = 'Your hub session has ended, and this browser does not keep progress. What is not saved yet is lost when you leave this page. After you sign in, your account saves what you do.';
+const endedUnkept = (why) => `Your hub session has ended, and ${why}. What is not saved yet is lost when you leave this page. After you sign in, your account saves what you do.`;
+export const ENDED_UNKEPT = endedUnkept('this browser does not keep progress');
+const ENDED_FULL = endedUnkept('this browser\u2019s storage is full');
 
 /**
  * The one place that picks the words for an ended session. `records`: the game's record book. `unsaved`: its last
@@ -22,7 +24,7 @@ export const ENDED_UNKEPT = 'Your hub session has ended, and this browser does n
  */
 export function endedText({ savesContinue, atLoad }, records) {
   const unsaved = records.unsaved();
-  if (!records.keeps() && (unsaved || !savesContinue)) return ENDED_UNKEPT;
+  if (!records.keeps() && (unsaved || !savesContinue)) return records.full?.() ? ENDED_FULL : ENDED_UNKEPT;
   if (savesContinue && unsaved) return SESSION_ENDED_TEXT.device;
   return SESSION_ENDED_TEXT[savesContinue ? 'saved' : atLoad ? 'loaded' : 'device'];
 }

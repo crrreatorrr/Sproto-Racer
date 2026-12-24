@@ -96,6 +96,10 @@ describe('a hub session that ends during the visit', () => {
     assert.equal(chip(out), 'Hub session ended · this browser does not keep progress');
     assert.equal(endedText(out.link.ended, out.records), ENDED_UNKEPT);
     assert.doesNotMatch(ENDED_UNKEPT, /on this (device|browser)|is saved/);
+    // The same words where the storage is full, with the true reason.
+    const full = endedText({ savesContinue: false }, { unsaved: () => false, keeps: () => false, full: () => true });
+    assert.equal(full, ENDED_UNKEPT.replace('this browser does not keep progress', 'this browser’s storage is full'));
+    assert.match(full, /storage is full/);
   });
 
   it('what is driven after a sign-out stays with the account, also for one that has imported before', async () => {

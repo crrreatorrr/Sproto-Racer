@@ -218,6 +218,20 @@ describe('the account chip', () => {
     assert.equal(hubChipText(chipFrom({ status: 'offline' }, createRecordBook({ storage: memory() }))), 'Not signed in · saves on this browser');
   });
 
+  it('says that the storage is full when that is why nothing is saved', () => {
+    const full = (over) => hubChipText(chip({ keeps: false, full: true, ...over }));
+    assert.equal(full({ status: 'offline', label: '', owner: 'device', sync: 'local' }), 'Not signed in · this browser’s storage is full');
+    assert.equal(full({ sync: 'error' }), 'ken · cloud save failed, and this browser’s storage is full');
+    assert.equal(full({ sync: 'synced' }), 'ken · times in the cloud');
+    const storage = memory();
+    const records = createRecordBook({ storage });
+    noteTrial(records, trialRecordId('track01'), null, { time: 60, length: 1000, car: 'apex', driver: 'sproto', frames: [] });
+    storage.setItem = () => { throw new Error('quota'); };
+    assert.equal(hubChipText(chipFrom({ status: 'offline' }, records)), 'Not signed in · saves on this browser');
+    records.grantStory('visited_paddock');
+    assert.equal(hubChipText(chipFrom({ status: 'offline' }, records)), 'Not signed in · this browser’s storage is full');
+  });
+
   it('paints the paddock chip and hides the race chip until an account is signed in', () => {
     const paddock = { textContent: '', dataset: {} };
     const race = { textContent: '', dataset: {}, hidden: false, hasAttribute: (name) => name === 'data-hub-race' };

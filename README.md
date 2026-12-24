@@ -28,7 +28,7 @@ The paddock uses the same login as the [metaverse hub](https://github.com/crrrea
 
 An account can take over the progress of a browser once, so the game asks only when there is something to lose: a time on a current layout, or a story flag from `ACHIEVED_FLAGS` in [`src/story-flags.js`](src/story-flags.js). The flags in `SEEN_FLAGS` (a line heard, a hint shown) go along with the rest, but are no reason to ask and are not counted in the question. A new flag must go in one of the two lists, or a test fails.
 
-A browser can refuse to store anything (private mode, storage full, blocked by a setting). The account line, the message about an ended session and the finish panel then say that this browser does not keep progress. A signed-in account still saves to the hub, without the ghosts. Signing in leaves the page, so no text promises that it saves what was just lost.
+A browser can refuse to store anything (private mode, storage full, blocked by a setting). The account line, the message about an ended session and the finish panel then say that this browser does not keep progress, or that its storage is full. A signed-in account still saves to the hub, without the ghosts. Signing in leaves the page, so no text promises that it saves what was just lost.
 
 The hub session can end during a visit, for example after 6 hours. Saves usually go on; the game says so at the main menu, never during a race.
 

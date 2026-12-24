@@ -40,12 +40,13 @@ function playersList(players, seats) {
   const people = players.map((p, i) => {
     const away = p.connected === false;
     const state = away ? 'Reconnecting' : p.ready ? 'Ready' : 'Not ready';
-    return `<li data-key="p-${esc(p.key ?? i)}"${p.me ? ' class="mine"' : ''}>${nameCell(p.name, p.me, p.car)}<em${p.ready && !away ? ' class="is-ready"' : ''}>${state}</em></li>`;
+    return `<li data-key="p-${esc(p.key ?? i)}"${p.me ? ' class="mine"' : ''}>${nameCell(p.name, p.me, withTitle(p.title, p.car))}<em${p.ready && !away ? ' class="is-ready"' : ''}>${state}</em></li>`;
   });
   if (empty) people.push(`<li data-key="cpu" class="online-cpu">${empty === 1 ? '1 computer driver fills the empty seat' : empty + ' computer drivers fill the empty seats'}</li>`);
   return `<ul class="online-list" role="list" aria-label="Players">${people.join('')}</ul>`;
 }
 // Names come from other people: escaped, and kept from turning the text around them.
+const withTitle = (title, car) => (title ? `${title} · ${car}` : car);
 const nameCell = (name, me, detail) =>
   `<span class="online-who"><span class="online-name"><bdi>${esc(name || 'Player')}</bdi>${me ? '<i>You</i>' : ''}</span><small>${esc(detail)}</small></span>`;
 
@@ -141,7 +142,7 @@ const SCREENS = {
       const asked = rematch?.state === 'asked', offered = asked || ['open', 'started'].includes(rematch?.state);
       const main = (options) => first({ ...options, cls: 'primary' });
       const list = standings.map((row, i) => `<li data-key="r-${i}"${row.me ? ' class="mine"' : ''}><b class="online-place">${esc(row.place)}</b>${
-        nameCell(row.name, row.me, row.cpu ? row.car + ' · Computer' : row.car)}<em>${esc(row.time || 'Did not finish')}</em></li>`).join('');
+        nameCell(row.name, row.me, row.cpu ? row.car + ' · Computer' : withTitle(row.title, row.car))}<em>${esc(row.time || 'Did not finish')}</em></li>`).join('');
       return `<div class="online-split"><div class="online-own" data-key="own"><p class="result-time">${esc(time || 'Did not finish')}</p>${
         results ? `<p>${time ? 'Finished' : 'Placed'} ${esc(place ?? '-')} / ${esc(racers)} · ${lapsText(laps)}</p>` : ''}</div>
         <div class="online-people" data-key="people"><ol class="online-list" role="list" aria-label="Results">${list}</ol></div>

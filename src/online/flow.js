@@ -519,9 +519,15 @@ export function createOnlineFlow(options) {
 
   // ---- In a room ----
 
+  /** Other players' titles do not reach this page. */
+  function ownTitle() {
+    const title = options.title?.();
+    return title ? { title } : null;
+  }
+
   function players() {
     return match.roster.people().map(({ key, name, car, driver, ready, me, connected }) => ({
-      key, name, car: carById(car).name, driver: driverById(driver).name, ready, me, connected,
+      key, name, car: carById(car).name, driver: driverById(driver).name, ready, me, connected, ...(me && ownTitle()),
     }));
   }
 
@@ -624,6 +630,7 @@ export function createOnlineFlow(options) {
         laps: shown.laps,
         rows: standings.map((row) => ({
           place: row.place, name: row.name, car: carById(row.car).name, time: time(row), me: row.seat === seat, cpu: !row.human,
+          ...(row.seat === seat && ownTitle()),
         })),
       },
     });

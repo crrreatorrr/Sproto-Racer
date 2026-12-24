@@ -300,6 +300,8 @@ describe('lobby', () => {
 
   it('warns a player alone in their room that Ready starts without the friends', () => {
     const alone = lobby();
+    show({ ...alone, players: [{ ...alone.players[0], title: 'Duelist' }] });
+    expect(rowsText()[0]).toContain('Duelist · ');
     show({ ...alone, players: alone.players.slice(0, 1) });
     expect(text()).toContain('the race starts without them');
     expect(patchOnlineScreen(root, alone)).toBe(true);
@@ -446,6 +448,10 @@ describe('results', () => {
     expect(text()).toContain('Finished 2 / 3 · 3 laps');
     expect(rowsText()).toEqual(['1NovaBarrage1:20.000', '2PipYouApex1:23.456', '3GremlinGeep · ComputerDid not finish']);
     expect([...root.querySelectorAll('.mine')].map((li) => text(li))).toEqual(['2PipYouApex1:23.456']);
+    const titled = { ...RESULTS, rows: RESULTS.rows.map((row) => (row.me ? { ...row, title: '<i>Duelist' } : row)) };
+    show(view('results', { kind: 'quick', results: titled }));
+    expect(rowsText()[1]).toBe('2PipYou<i>Duelist · Apex1:23.456');
+    show(view('results', { kind: 'quick', results: RESULTS }));
     expect(text()).not.toContain('race this group again');
     // The keyboard guard in main.js knows these two, and Enter goes to the first.
     expect(buttons()).toEqual(['Find another race', 'Leave']);

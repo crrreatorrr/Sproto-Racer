@@ -10,7 +10,7 @@ export function mountUI(){
  <section class="start-line" aria-labelledby="game-title">
    <h1 class="race-logo" id="game-title">SPROTO <strong>RACING</strong><i aria-hidden="true">///</i></h1>
    <div class="start-actions"><p>Pictured: Breakwater Sound</p><nav aria-label="Main menu">
-     <button id="setup-race">Set up race</button><button id="race-online" hidden>Race online</button><button id="open-garage">Garage</button>
+     <button id="setup-race">Set up race</button><button id="race-online" hidden>Race online</button><button id="open-garage">Garage</button><button id="open-items">Items</button>
      <button id="graphics">Settings</button><button id="return-hub" data-role="portal">Return to hub</button>
    </nav></div>
  </section>

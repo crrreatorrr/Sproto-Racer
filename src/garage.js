@@ -19,7 +19,8 @@ const EMPTY_RELICS={
   subscribe:()=>()=>{},
 };
 
-export function createGarage(paddock,launch,relics=EMPTY_RELICS,table){
+/** `worn()`: the items from other games on the player's kart, by slot. */
+export function createGarage(paddock,launch,relics=EMPTY_RELICS,table,worn=()=>({})){
   const panel=document.getElementById('garage'),lobby=document.getElementById('lobby');
   const turn=document.getElementById('turn-model');
   const owned=()=>relics.owned();
@@ -38,7 +39,7 @@ export function createGarage(paddock,launch,relics=EMPTY_RELICS,table){
     if(car.id===STORY_CAR_ID&&!pageStory.hasFlag('assembled_spacetime_car'))car=carById('apex');
   }
   function preview(){
-    paddock.preview(car,driver);
+    paddock.preview(car,driver,worn());
     document.getElementById('tag-car').textContent=car.name.toUpperCase();
     document.getElementById('tag-driver').textContent=driver.name.toUpperCase();
   }
@@ -167,7 +168,7 @@ export function createGarage(paddock,launch,relics=EMPTY_RELICS,table){
     if(step)update();else preview();
     return true;
   }
-  return {selection,close,back,move,chooseCar,get active(){return !!step},open({inspect=false,firstStep='driver',onClose=null}={}){
+  return {selection,close,back,move,chooseCar,refresh:preview,get active(){return !!step},open({inspect=false,firstStep='driver',onClose=null}={}){
     inspectOnly=inspect;onClosed=onClose;
     lobby.classList.add('garage-open');panel.hidden=false;turn.hidden=false;turn.textContent='Rear view';
     paddock.setGarage(true);show(firstStep);

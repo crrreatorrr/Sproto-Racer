@@ -342,6 +342,7 @@ function page(options = {}) {
   t.flow = createOnlineFlow({
     hub: { ready: options.ready ?? Promise.resolve(), link },
     racer: () => ({ ...racer }),
+    title: options.title,
     courses: COURSES,
     courseId: () => options.courseId ?? 'track02',
     loadCourse: (id) => { t.loads.push(id); return t.loadCourse(id); },
@@ -1138,6 +1139,18 @@ describe('the race', () => {
 
     t.flow.again();
     assert.deepEqual([t.view.screen, t.match], ['create', null]);
+  });
+
+  it('has the title with the name of this player, and with nobody else’s', async () => {
+    let title = 'Duelist';
+    const t = await start(await inRoom({ title: () => title }));
+    const titles = (rows) => rows.map((row) => [row.name, row.title]);
+    assert.deepEqual(titles(t.view.players), [['Nova', 'Duelist'], ['Rook', undefined]]);
+    await t.on('results');
+    assert.deepEqual(titles(t.view.results.rows.filter((row) => row.title)), [['Nova', 'Duelist']]);
+    title = '';
+    const bare = await inRoom({ title: () => title });
+    assert.ok(bare.view.players.every((player) => !('title' in player)));
   });
 
   it('shows the times, and does not wait for ever for its own copy of the race', async () => {

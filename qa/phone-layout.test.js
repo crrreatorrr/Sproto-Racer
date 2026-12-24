@@ -283,13 +283,13 @@ describe('the menus on a phone', () => {
     for (const text of texts) expect(fontSize(text, screen), text.id || text.className).toBeGreaterThanOrEqual(13);
   });
 
-  it.each(SIDEWAYS)('$name: the main menu is one row, and its five buttons fit', (screen) => {
+  it.each(SIDEWAYS)('$name: the main menu is one row, and its six buttons fit', (screen) => {
     const nav = one('.start-actions nav');
-    expect([...nav.children].map((button) => button.id)).toEqual(['setup-race', 'race-online', 'open-garage', 'graphics', 'return-hub']);
+    expect([...nav.children].map((button) => button.id)).toEqual(['setup-race', 'race-online', 'open-garage', 'open-items', 'graphics', 'return-hub']);
     expect(value(nav, ['display'], screen).raw).toBe('flex');
-    // The five labels are 18.6 times the font size wide (measured), and each button adds its marker and padding.
+    // The six labels are 20.6 times the font size wide (measured), and each button adds its marker and padding.
     const size = fontSize(nav.children[0], screen), inset = screen.inset?.left ?? 0;
-    expect(size * (18.6 + 5 * 0.99) + 16).toBeLessThan(screen.width - 2 * Math.max(8, inset));
+    expect(size * (20.6 + 6 * 0.99) + 20).toBeLessThan(screen.width - 2 * Math.max(8, inset));
   });
 
   it.each(UPRIGHT)('$name: the main menu is two columns, with the last button across both', (screen) => {

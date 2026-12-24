@@ -61,10 +61,11 @@ export function paintSignIn(el, link) {
 }
 
 /** The chip for the current visit and record book. */
-export function chipFrom(link, records) {
+/** `title`: the title the player wears, or ''. */
+export function chipFrom(link, records, title = '') {
   return {
     status: link.status,
-    label: link.accountLabel,
+    label: title ? `${link.accountLabel}, ${title}` : link.accountLabel,
     error: link.code || '',
     failure: link.failure || '',
     ended: !!link.ended,

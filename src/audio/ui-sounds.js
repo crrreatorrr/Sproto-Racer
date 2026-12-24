@@ -8,7 +8,7 @@
 // the element's own handler (it may open or close a panel: overlay() plays that sound) →
 // bubble (play the click sound, unless a panel sound already answered this click).
 
-const BACK = '#circuits-back, #modes-back, .garage-back, #cancel-panel, #stay-racing, #driving-back, #graphics-done, #online-leave, #back-home';
+const BACK = '#circuits-back, #modes-back, .garage-back, #cancel-panel, #stay-racing, #driving-back, #graphics-done, #online-leave, #back-home, #items-close';
 const START = '#apply-test, #again, #race-again, #confirm-restart';
 const TOGGLES = '#audio, #motion-setting';
 const FOCUS_ROOTS = '#lobby, #overlay';

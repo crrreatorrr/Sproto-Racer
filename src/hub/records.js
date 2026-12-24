@@ -442,6 +442,8 @@ export function createRecordBook(opts = {}) {
   // An import does the same with the ghosts it brings. Those stay in the device's own copy.
   const dropped = new Set();
   let adding = [];
+  // Not in `adding`: the hub takes seconds to answer an import, and a run that ends before that empties it.
+  let importing = [];
   let quiet = false;
   const told = new Set();
   let unread = null;
@@ -477,7 +479,7 @@ export function createRecordBook(opts = {}) {
         stored();
         return;
       } catch (error) {
-        const fresh = adding.filter((frames) => !dropped.has(frames));
+        const fresh = [...adding, ...importing].filter((frames) => !dropped.has(frames));
         if (fresh.length) {
           for (const frames of fresh) dropped.add(frames);
           const lean = withoutGhosts(value, dropped);
@@ -581,6 +583,9 @@ export function createRecordBook(opts = {}) {
       if (!trial) return this.get(trackId, result?.length);
       const frames = trial.frames ? packed(trial.frames) : null;
       adding = frames ? [frames] : [];
+      // An import may be under way. Its own writes are quiet, and what becomes of this run is still told.
+      const before = quiet;
+      quiet = false;
       try {
         store.update((current) => {
           const trials = Object.create(null);
@@ -590,6 +595,7 @@ export function createRecordBook(opts = {}) {
         });
       } finally {
         adding = [];
+        quiet = before;
       }
       // Only the progress store keeps the record now. The old per-circuit key is not written.
       return this.get(trackId, trial.length);
@@ -640,12 +646,12 @@ export function createRecordBook(opts = {}) {
       return {
         ...offer,
         accept() {
-          adding = Object.values(deviceRecords().trials).flatMap((trial) => (trial.frames ? [trial.frames] : []));
+          importing = Object.values(deviceRecords().trials).flatMap((trial) => (trial.frames ? [trial.frames] : []));
           quiet = true;
-          // The store writes the account's copy before its first wait.
-          try {
-            return offer.accept().then((result) => (result === 'pending' && !keeps ? 'unkept' : result));
-          } finally { adding = []; quiet = false; }
+          // The store writes the account's copy once the hub has answered.
+          return offer.accept()
+            .then((result) => (result === 'pending' && !keeps ? 'unkept' : result))
+            .finally(() => { importing = []; quiet = false; });
         },
       };
     },

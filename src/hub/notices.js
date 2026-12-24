@@ -23,8 +23,7 @@ export function endedText({ savesContinue, atLoad }, records) {
   const unsaved = records.unsaved();
   if (!records.keeps() && (unsaved || !savesContinue)) return ENDED_UNKEPT;
   if (savesContinue && unsaved) return SESSION_ENDED_TEXT.device;
-  // The preview of the next SDK has no `loaded` yet.
-  return SESSION_ENDED_TEXT[savesContinue ? 'saved' : atLoad ? 'loaded' : 'device'] ?? SESSION_ENDED_TEXT.device;
+  return SESSION_ENDED_TEXT[savesContinue ? 'saved' : atLoad ? 'loaded' : 'device'];
 }
 
 const heading = (title) => `<h2 id="panel-title">${title}<i aria-hidden="true">///</i></h2>`;

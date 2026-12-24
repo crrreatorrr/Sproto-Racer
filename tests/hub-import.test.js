@@ -142,6 +142,43 @@ describe('adding the progress of this device to an account', () => {
     assert.equal(game.records.takeStorageNotice(), null, 'the ghost is still on this device');
     assert.ok(JSON.parse(storage.map.get(RECORD_KEY)).trials.track01.frames);
   });
+
+  it('a run that ends before the hub has answered changes nothing about that, and is told about its own ghost', async () => {
+    const hub = createMockHub();
+    const storage = deviceWith(DEVICE);
+    const write = storage.setItem;
+    storage.setItem = (key, value) => {
+      if (key.startsWith(`${RECORD_KEY}@`) && value.includes('"frames"')) throw new Error('QuotaExceededError');
+      write(key, value);
+    };
+    const game = await fromPlaza(hub, { storage });
+    const yes = (await game.records.importOffer()).accept();
+    game.records.commit('track05', trial(44, { frames: ghost(2) }));
+    assert.equal(game.records.takeStorageNotice()?.kind, 'ghost');
+    assert.equal(await yes, 'imported');
+    const kept = JSON.parse([...storage.map].find(([key]) => /@[^:]+$/.test(key))[1]);
+    assert.deepEqual(Object.entries(kept.trials).map(([id, row]) => [id, row.time, row.frames]).sort(), [['track01', 61.5, undefined], ['track02', 70, undefined], ['track05', 44, undefined]]);
+    assert.equal(game.records.takeStorageNotice(), null, 'the ghosts of the import are still on this device');
+    await game.records.flush();
+    assert.deepEqual(Object.keys(hub.player().save(HUB_GAME_ID).data.trials).sort(), ['track01', 'track02', 'track05']);
+  });
+
+  it('after the import a ghost that does not fit is told about again', async () => {
+    const hub = createMockHub();
+    const storage = deviceWith(DEVICE);
+    const game = await fromPlaza(hub, { storage });
+    assert.equal(await (await game.records.importOffer()).accept(), 'imported');
+    const write = storage.setItem;
+    storage.setItem = (key, value) => {
+      if (key.startsWith(`${RECORD_KEY}@`) && value.includes('track05') && value.includes(ghost(2))) throw new Error('QuotaExceededError');
+      write(key, value);
+    };
+    game.records.commit('track05', trial(44, { frames: ghost(2) }));
+    assert.equal(game.records.takeStorageNotice()?.kind, 'ghost');
+    const kept = JSON.parse([...storage.map].find(([key]) => /@[^:]+$/.test(key))[1]);
+    assert.ok(kept.trials.track01.frames, 'the ghosts that the import brought stay');
+    assert.equal(kept.trials.track05.frames, undefined);
+  });
 });
 
 // An account can take this device's progress once. The story and the record book here are the game's own.

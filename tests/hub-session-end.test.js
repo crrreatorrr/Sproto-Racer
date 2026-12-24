@@ -154,7 +154,8 @@ describe('a hub session that ends during the visit', () => {
     await hub.plaza().rpc('account.sign_out');
     const out = openGame(over.page.reload());
     await out.ready;
-    assert.equal(out.link.ended.savesContinue, false);
+    assert.deepEqual(out.link.ended, { reason: 'signed_out', savesContinue: false, atLoad: true });
+    assert.equal(endedText(out.link.ended, out.records), SESSION_ENDED_TEXT.loaded);
     assert.equal(out.link.playerId, null);
     assert.equal(out.records.owner(), 'device');
     const later = openGame(out.page.reload());
@@ -183,7 +184,6 @@ describe('a hub session that ends during the visit', () => {
     assert.equal(openGame(out.page.reload(), { storage: first.storage }).records.get('track02')?.time, 44);
   });
 
-  // The SDK's preview says neither `atLoad` nor its text yet, so this stands in for it.
   it('passes on that the session was over before the page loaded, which has its own words', async () => {
     const link = await startHub({
       starting: true,
@@ -194,10 +194,9 @@ describe('a hub session that ends during the visit', () => {
       },
     }).ready;
     assert.deepEqual(link.ended, { reason: 'signed_out', savesContinue: false, atLoad: true });
-    // The preview has no words for it yet; the game must not show an empty panel then.
     const records = { unsaved: () => false, keeps: () => true };
-    assert.equal(endedText(link.ended, records), SESSION_ENDED_TEXT.loaded ?? SESSION_ENDED_TEXT.device);
-    assert.match(endedText(link.ended, records), /hub session has ended/);
+    assert.equal(endedText(link.ended, records), SESSION_ENDED_TEXT.loaded);
+    assert.match(endedText(link.ended, records), /signed out of the hub/);
   });
 
   it("does not ask this device's clock whether the session is over", async () => {

@@ -31,7 +31,7 @@ beforeAll(async () => {
   preparePage();
   localStorage.clear();
   localStorage.setItem(RECORD_KEY, JSON.stringify({
-    trials: { track04: { time: 61.5, length: 1200.5, car: 'apex', driver: 'sproto', layout: TRIAL_LAYOUT } }, story: { flags: ['visited_paddock', 'c1_done'] },
+    trials: { track04: { time: 61.5, length: 1200.5, car: 'apex', driver: 'sproto', layout: TRIAL_LAYOUT } }, story: { flags: ['visited_paddock', 'c1_done', 'won_track01', 'has_launch_coil'] },
   }));
   hub = createMockHub({ player: { name: '<b>kenji' } });
   page = hub.page('sproto-racer', { hash: await hub.enter('sproto-racer') });

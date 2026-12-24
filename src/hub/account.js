@@ -12,6 +12,7 @@ const SYNC_TEXT = {
   offline: 'cloud save will retry',
   error: 'cloud save failed (kept on this browser)',
 };
+const NOT_KEPT = 'this browser does not keep progress';
 
 /** What a failed visit says, by `failureKind` in `./link.js`. The code is in the console (HUB-8). */
 export const FAILURE_TEXT = {
@@ -22,7 +23,7 @@ export const FAILURE_TEXT = {
   other: 'Hub sign-in failed',
 };
 
-/** @param {{ status: string, label: string, error: string, failure?: string, ended?: boolean, owner: string, sync: string }} hub */
+/** @param {{ status: string, label: string, error: string, failure?: string, ended?: boolean, owner: string, sync: string, keeps?: boolean }} hub */
 export function hubChipText(hub) {
   if (hub.status === 'connecting' || (hub.owner === 'pending' && hub.status !== 'error')) return 'Signing in to the hub…';
   const account = hub.status === 'error'
@@ -30,7 +31,10 @@ export function hubChipText(hub) {
     : hub.status === 'offline'
       ? 'Not signed in'
       : hub.ended ? FAILURE_TEXT.session : (hub.label || 'Guest');
-  const where = hub.owner === 'account' && hub.status !== 'error' ? SYNC_TEXT[hub.sync] ?? '' : 'saves on this browser';
+  const unkept = hub.keeps === false;
+  const where = hub.owner === 'account' && hub.status !== 'error'
+    ? unkept && hub.sync === 'error' ? `cloud save failed, and ${NOT_KEPT}` : SYNC_TEXT[hub.sync] ?? ''
+    : unkept ? NOT_KEPT : 'saves on this browser';
   return where ? `${account} · ${where}` : account;
 }
 
@@ -43,6 +47,8 @@ export function paintAccount(el, hub) {
   if (el.textContent !== text) el.textContent = text;
   el.dataset.hub = hub.ended ? 'ended' : hub.status;
   el.dataset.save = hub.owner;
+  // Bad news is too long for one line on a phone, and the end of it is the part that matters.
+  el.dataset.trouble = String(hub.status === 'error' || !!hub.ended || hub.keeps === false || (hub.owner === 'account' && hub.sync === 'error'));
   if (el.hasAttribute?.('data-hub-race')) el.hidden = !hub.ended && hub.status !== 'connected' && hub.status !== 'guest';
 }
 
@@ -71,5 +77,6 @@ export function chipFrom(link, records, title = '') {
     ended: !!link.ended,
     owner: records.owner(),
     sync: records.sync(),
+    keeps: records.keeps?.(),
   };
 }

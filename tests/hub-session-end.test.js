@@ -4,9 +4,9 @@ import { afterEach, beforeEach, describe, it, mock } from 'node:test';
 import { chipFrom, hubChipText, signInLabel } from '../src/hub/account.js';
 import { HUB_GAME_ID, RECORD_KEY } from '../src/hub/config.js';
 import { startHub } from '../src/hub/link.js';
-import { endedText } from '../src/hub/notices.js';
+import { ENDED_UNKEPT, endedText } from '../src/hub/notices.js';
 import { SESSION_ENDED_TEXT } from '@metaverse/hub-sdk/core';
-import { createMockHub, fromPlaza, openGame } from './mock-visit.js';
+import { browserStorage, createMockHub, fromPlaza, openGame } from './mock-visit.js';
 
 // A hub session that ends while the player is here: what the page says, and where progress goes.
 
@@ -37,9 +37,9 @@ describe('a hub session that ends during the visit', () => {
     assert.equal(game.link.bankable, true);
     assert.equal(chip(game), 'Hub session ended · times in the cloud');
     assert.equal(signInLabel(game.link), 'Sign in');
-    assert.equal(endedText(game.link.ended), SESSION_ENDED_TEXT.saved);
+    assert.equal(endedText(game.link.ended, game.records), SESSION_ENDED_TEXT.saved);
     // Saves go on, but the last one has not arrived.
-    assert.equal(endedText(game.link.ended, true), SESSION_ENDED_TEXT.device);
+    assert.equal(endedText(game.link.ended, { unsaved: () => true, keeps: () => true }), SESSION_ENDED_TEXT.device);
     game.records.commit('track01', { ...RUN, time: 61.5 });
     await game.records.flush();
     assert.equal(saved(hub), 61500);
@@ -66,7 +66,7 @@ describe('a hub session that ends during the visit', () => {
     assert.equal(game.link.bankable, false);
     assert.equal(game.link.profile, null);
     assert.equal(chip(game), 'Hub session ended · saves on this browser');
-    assert.equal(endedText(game.link.ended), SESSION_ENDED_TEXT.device);
+    assert.equal(endedText(game.link.ended, game.records), SESSION_ENDED_TEXT.device);
     game.records.commit('track01', { ...RUN, time: 58 });
     await game.records.flush();
     assert.equal(saved(hub), undefined);
@@ -74,6 +74,29 @@ describe('a hub session that ends during the visit', () => {
     await again.ready;
     await again.records.flush();
     assert.equal(saved(hub), 58000);
+  });
+
+  it('in a browser that stores nothing: never says that this device keeps the progress', async () => {
+    const refusing = () => ({ ...browserStorage(), setItem() { throw new Error('QuotaExceededError'); } });
+    const hub = createMockHub();
+    const game = await fromPlaza(hub, { storage: refusing() });
+    assert.equal(chip(game), 'kenji · times in the cloud'.replace('kenji', game.link.accountLabel));
+    hub.advance(7 * HOUR);
+    await ask(game);
+    assert.equal(endedText(game.link.ended, game.records), SESSION_ENDED_TEXT.saved, 'saves still reach the cloud');
+    hub.fail('save.put', 'offline', 1);
+    game.records.commit('track01', { ...RUN, time: 61.5 });
+    await game.records.flush();
+    assert.equal(endedText(game.link.ended, game.records), ENDED_UNKEPT);
+    await game.records.flush();
+    assert.equal(endedText(game.link.ended, game.records), SESSION_ENDED_TEXT.saved);
+
+    const out = await fromPlaza(hub, { storage: refusing() });
+    await hub.plaza().rpc('account.sign_out');
+    await ask(out);
+    assert.equal(chip(out), 'Hub session ended · this browser does not keep progress');
+    assert.equal(endedText(out.link.ended, out.records), ENDED_UNKEPT);
+    assert.doesNotMatch(ENDED_UNKEPT, /on this (device|browser)|is saved/);
   });
 
   it('what is driven after a sign-out stays with the account, also for one that has imported before', async () => {
@@ -172,8 +195,9 @@ describe('a hub session that ends during the visit', () => {
     }).ready;
     assert.deepEqual(link.ended, { reason: 'signed_out', savesContinue: false, atLoad: true });
     // The preview has no words for it yet; the game must not show an empty panel then.
-    assert.equal(endedText(link.ended), SESSION_ENDED_TEXT.loaded ?? SESSION_ENDED_TEXT.device);
-    assert.match(endedText(link.ended), /hub session has ended/);
+    const records = { unsaved: () => false, keeps: () => true };
+    assert.equal(endedText(link.ended, records), SESSION_ENDED_TEXT.loaded ?? SESSION_ENDED_TEXT.device);
+    assert.match(endedText(link.ended, records), /hub session has ended/);
   });
 
   it("does not ask this device's clock whether the session is over", async () => {

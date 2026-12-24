@@ -5,26 +5,43 @@
  * These are local knowledge, not hub events.
  */
 
-export const STORY_FLAGS = Object.freeze([
-  'visited_paddock', 'c1_done', 'c2_done',
-  'door_closed_hit', 'door_open_seen', 'bridge_used',
+/**
+ * What the player has achieved: wins, parts, tickets, ghosts beaten, who is awake, the car, the endings. An
+ * account takes the progress of a device only once, and each of these is a reason to ask about it. They are
+ * the "story moments" that the question counts.
+ */
+export const ACHIEVED_FLAGS = Object.freeze([
   'won_track01', 'has_launch_coil',
   'won_track02', 'has_ridge_chronometer',
   'won_track03', 'has_yard_coupling',
   'found_faded_grid_ticket', 'found_survey_plate', 'found_freight_tag',
-  'ghost_seen', 'ghost_acknowledged',
   'beat_ghost_track01', 'beat_ghost_track02', 'beat_ghost_track03', 'has_loop_ghost_frame',
-  'rook_stirs', 'rook_awake', 'pip_awake', 'miso_awake', 'miso_exchange', 'miso_beaten',
+  'rook_awake', 'pip_awake', 'miso_awake', 'miso_beaten', 'awakened_pack', 'r2_beat',
   'assembled_spacetime_car', 'left_via_unmapped_lane',
-  'p1_done', 'p2_done', 'fourth_lap_seen', 'awakened_pack',
+  // Races in the Space-Time Car: from the first one on it drives a fourth lap.
+  'p1_done', 'p2_done', 'fourth_lap_seen',
+]);
+
+/**
+ * What the player has only seen or heard: an opened page, an intro, a hint, a spoken line, a race that was
+ * begun or lost. They go along with an import, and alone they are no reason for one: a player who has only
+ * looked around would spend the one import of the account on nothing.
+ * A new flag belongs in one of the two lists. It belongs in this one only if a player would not miss it.
+ */
+export const SEEN_FLAGS = Object.freeze([
+  'visited_paddock', 'c1_done', 'c2_done',
+  'door_closed_hit', 'door_open_seen', 'bridge_used',
+  'ghost_seen', 'ghost_acknowledged', 'rook_stirs', 'miso_exchange',
   'test_drive_warned', 'sprotel_hint_heard', 'trial_intro', 'ghost_intro',
   'off_course_heard', 'perfect_launch_line', 'clock_nag', 'podium_prod',
-  'r1_radio', 'r3_gift', 'r2_beat', 'r2_lost', 'r4_grid', 'garage_faces',
+  'r1_radio', 'r3_gift', 'r2_lost', 'r4_grid', 'garage_faces',
   'grid_track01', 'grid_track02', 'grid_track03',
   'said_t01_narrows', 'said_t01_drum', 'said_t01_spiral', 'said_t01_slalom', 'said_t01_basin', 'said_t01_yard',
   'said_t02_survey', 'said_t02_crest', 'said_t02_rollers', 'said_t02_chute', 'said_t02_descent', 'said_t02_landing', 'said_t02_jump', 'said_t02_shelf',
   'said_t03_grid', 'said_t03_hairpin', 'said_t03_gates', 'said_t03_brake', 'said_t03_siding', 'said_t03_depot',
 ]);
+
+export const STORY_FLAGS = Object.freeze([...ACHIEVED_FLAGS, ...SEEN_FLAGS]);
 
 const FLAG_SET = new Set(STORY_FLAGS);
 

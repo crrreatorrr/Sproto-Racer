@@ -10,10 +10,18 @@ import { IMPORT_TEXT, SESSION_ENDED_TEXT } from './sdk-next.js';
  */
 
 /**
- * The one place that picks the words for an ended session. `unsaved`: the last cloud save of the game failed.
- * That later saves go on does not mean that this one arrived, and "saved" is only said when it did.
+ * The SDK has no words for a browser that refuses to store, and its other ones say that this device keeps the
+ * progress. "Sign in to save" would be wrong as well: that leaves the page, and with it what only the page has.
  */
-export function endedText({ savesContinue, atLoad }, unsaved = false) {
+export const ENDED_UNKEPT = 'Your hub session has ended, and this browser does not keep progress. What is not saved yet is lost when you leave this page. After you sign in, your account saves what you do.';
+
+/**
+ * The one place that picks the words for an ended session. `records`: the game's record book. `unsaved`: its last
+ * cloud save failed. That later saves go on does not mean that this one arrived, and "saved" is only said when it did.
+ */
+export function endedText({ savesContinue, atLoad }, records) {
+  const unsaved = records.unsaved();
+  if (!records.keeps() && (unsaved || !savesContinue)) return ENDED_UNKEPT;
   if (savesContinue && unsaved) return SESSION_ENDED_TEXT.device;
   // The preview of the next SDK has no `loaded` yet.
   return SESSION_ENDED_TEXT[savesContinue ? 'saved' : atLoad ? 'loaded' : 'device'] ?? SESSION_ENDED_TEXT.device;
@@ -36,8 +44,8 @@ function message(root, title, text, close) {
 }
 
 /** @param {{ signIn(): void, close(): void }} actions */
-export function paintEndedNotice(root, ended, unsaved, actions) {
-  const signIn = panel(root, 'Hub session ended', endedText(ended, unsaved), '<button class="primary" id="notice-signin">Sign in</button><button id="cancel-panel">Keep playing</button>');
+export function paintEndedNotice(root, ended, records, actions) {
+  const signIn = panel(root, 'Hub session ended', endedText(ended, records), '<button class="primary" id="notice-signin">Sign in</button><button id="cancel-panel">Keep playing</button>');
   signIn.onclick = () => actions.signIn();
   root.querySelector('#cancel-panel').onclick = () => actions.close();
   return signIn;
@@ -51,6 +59,7 @@ export function paintEarnedNotice(root, text, close) {
 const IMPORT_RESULTS = {
   imported: (name) => `Your progress is now in ${name}.`,
   pending: (name) => `Your progress is added on this device. The hub gets the rest the next time you play as ${name}.`,
+  unkept: () => 'Your progress has not reached the hub yet, and this browser has no room for it. If it does not get through, we will ask again the next time you play.',
   failed: () => 'That did not work. Nothing has changed. We will ask again the next time you play.',
 };
 

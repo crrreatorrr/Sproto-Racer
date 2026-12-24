@@ -4,7 +4,8 @@ import { describe, it } from 'node:test';
 import { HUB_GAME_ID, RECORD_KEY, TRIAL_LAYOUT } from '../src/hub/config.js';
 import { packGhost } from '../src/hub/ghost-pack.js';
 import { importRecords, importSummary, mergeRecords, normalizeStoredRecords, recordsCloudBody } from '../src/hub/records.js';
-import { STORY_FLAGS } from '../src/story-flags.js';
+import { SEEN_FLAGS, STORY_FLAGS } from '../src/story-flags.js';
+import { createStory } from '../src/story.js';
 import { browserStorage, createMockHub, fromPlaza, openGame } from './mock-visit.js';
 
 // Progress made on this device before signing in: asked about once, added only after yes.
@@ -12,7 +13,7 @@ import { browserStorage, createMockHub, fromPlaza, openGame } from './mock-visit
 const trial = (time, extra = {}) => ({ time, length: 1200.5, car: 'apex', driver: 'sproto', layout: TRIAL_LAYOUT, ...extra });
 const ghost = (seed) => packGhost(Array.from({ length: 6 }, (_, i) => [i * 0.5 + 0.1, i * (3 + seed), seed / 10, 0, 0]));
 const deviceWith = (value) => browserStorage(new Map([[RECORD_KEY, JSON.stringify(value)]]));
-const DEVICE = { trials: { track01: trial(61.5, { frames: ghost(1) }), track02: trial(70) }, story: { flags: ['visited_paddock', 'c1_done'] } };
+const DEVICE = { trials: { track01: trial(61.5, { frames: ghost(1) }), track02: trial(70) }, story: { flags: ['visited_paddock', 'c1_done', 'won_track01', 'has_launch_coil'] } };
 
 describe('adding the progress of this device to an account', () => {
   it('the question appears for a signed-in player, and yes brings times and story into the cloud', async () => {
@@ -30,7 +31,7 @@ describe('adding the progress of this device to an account', () => {
 
     const cloud = hub.player().save(HUB_GAME_ID).data;
     assert.deepEqual(Object.fromEntries(Object.entries(cloud.trials).map(([id, row]) => [id, row.t])), { track01: 61500, track02: 70000, track03: 80000 });
-    assert.deepEqual(cloud.story, ['c1_done', 'visited_paddock']);
+    assert.deepEqual(cloud.story, ['c1_done', 'has_launch_coil', 'visited_paddock', 'won_track01'], 'what was only seen goes along');
     assert.equal(game.records.get('track01').frames.length, 6, 'the ghost can be raced on this device');
     assert.equal(JSON.stringify(cloud).includes('frames'), false);
     assert.equal(storage.map.get(RECORD_KEY), before, "the device's own copy is untouched");
@@ -103,6 +104,28 @@ describe('adding the progress of this device to an account', () => {
     assert.equal(hub.calls('account.import_decide').length, 2);
   });
 
+  it('a yes that neither the hub nor this browser has room for is not called added, and is asked again', async () => {
+    const hub = createMockHub();
+    const storage = deviceWith(DEVICE);
+    const write = storage.setItem;
+    storage.setItem = (key, value) => {
+      if (/@[^:]+$/.test(key)) throw new Error('QuotaExceededError');
+      write(key, value);
+    };
+    const game = await fromPlaza(hub, { storage });
+    const offer = await game.records.importOffer();
+    hub.fail('save.put', 'offline', 1);
+    assert.equal(await offer.accept(), 'unkept');
+    const again = openGame(game.page.reload(await hub.enter(HUB_GAME_ID)), { storage });
+    await again.ready;
+    assert.deepEqual((await again.records.importOffer())?.summary, ['2 best times', '2 story moments']);
+    // The page that is still open gets it through after all, and nobody is asked any more.
+    await game.records.flush();
+    assert.equal(game.records.sync(), 'synced');
+    await again.records.flush();
+    assert.equal(await again.records.importOffer(), null);
+  });
+
   it('a ghost that does not fit in this browser stays out, and the times still go in', async () => {
     const hub = createMockHub();
     const storage = deviceWith(DEVICE);
@@ -118,6 +141,97 @@ describe('adding the progress of this device to an account', () => {
     assert.equal(kept.trials.track01.frames, undefined);
     assert.equal(game.records.takeStorageNotice(), null, 'the ghost is still on this device');
     assert.ok(JSON.parse(storage.map.get(RECORD_KEY)).trials.track01.frames);
+  });
+});
+
+// An account can take this device's progress once. The story and the record book here are the game's own.
+describe('what is worth the one import of an account', () => {
+  const field = ['sproto', 'pip', 'miso', 'rook'].map((driver, id) => ({ id, driver, s: 0 }));
+  /** The game without an account on `storage`: its opening scene, and whatever `play` does. */
+  function onThisDevice(storage, play = () => {}) {
+    const records = openGame(createMockHub().page(HUB_GAME_ID), { storage }).records;
+    const story = createStory({ has: (flag) => records.hasStory(flag), grant: (flags) => records.grantStory(flags) });
+    story.commit(story.paddockPlan().cutscene);
+    play(story, records);
+    return records.story().flags;
+  }
+  /** Lines, a wall, the bridge, a hit from Miso and a trip off the road, on every sector for two laps. */
+  function drive(story, trackId, mode = 'race') {
+    story.beginRace({ mode, trackId, carId: 'apex', countdown: 3, ghost: mode === 'trial', actors: field });
+    let elapsed = 0;
+    const at = (more) => story.sync({
+      mode, trackId, carId: 'apex', countdown: 0, dt: 1, elapsed: elapsed += 4, lap: 1, position: 2, racers: 4, sector: 0, along: 0, x: 0, s: 0,
+      actors: field, notice: '', grade: '', ghostClose: mode === 'trial', ...more,
+    });
+    for (const lap of [1, 2]) for (let sector = 0; sector < 12; sector += 1) at({ lap, sector });
+    at({ notice: 'DOOR HIT', sector: 11 });
+    at({ bridge: 1 });
+    at({ notice: 'BOX POP' });
+    at({ offTrack: true, elapsed: elapsed += 20 });
+  }
+  const askedAbout = async (storage, hub = createMockHub()) => (await (await fromPlaza(hub, { storage })).records.importOffer())?.summary ?? null;
+
+  it('not a page that was only opened', async () => {
+    const storage = browserStorage();
+    assert.deepEqual(onThisDevice(storage), ['c1_done', 'visited_paddock']);
+    assert.equal(await askedAbout(storage), null);
+  });
+
+  it('not a drive on any circuit that was left again, and the account keeps its one import for later', async () => {
+    const storage = browserStorage();
+    const flags = onThisDevice(storage, (story) => {
+      story.sawGarageNote(story.note('character', 'pip'));
+      drive(story, 'track01', 'test');
+      for (const trackId of ['track01', 'track02', 'track03']) { drive(story, trackId); drive(story, trackId, 'trial'); }
+    });
+    assert.ok(flags.length > 30, `the drives left ${flags.length} marks: ${flags}`);
+    assert.ok(flags.includes('miso_exchange'), 'a hit counts as seen');
+    const hub = createMockHub();
+    assert.equal(await askedAbout(storage, hub), null);
+    assert.deepEqual([...storage.map.keys()].filter((key) => /imported-by|not-mine/.test(key)), []);
+    assert.equal(hub.calls('account.import_decide').length, 0);
+
+    onThisDevice(storage, (story) => story.finishRace({ mode: 'race', trackId: 'track01', place: 1, actors: field }));
+    assert.deepEqual(await askedAbout(storage, hub), ['3 story moments'], 'circuit 01, its part, and Miso beaten');
+  });
+
+  it('not a lost race behind everybody either', async () => {
+    const storage = browserStorage();
+    onThisDevice(storage, (story) => {
+      drive(story, 'track01');
+      story.finishRace({ mode: 'race', trackId: 'track01', place: 4, actors: field.map((actor) => ({ ...actor, place: actor.id || 4 })) });
+    });
+    assert.equal(await askedAbout(storage), null);
+  });
+
+  it('one real win, and everything that was seen before it goes along uncounted', async () => {
+    const storage = browserStorage();
+    const flags = onThisDevice(storage, (story) => {
+      drive(story, 'track02');
+      story.finishRace({ mode: 'race', trackId: 'track02', place: 1, actors: field });
+    });
+    const hub = createMockHub();
+    const game = await fromPlaza(hub, { storage });
+    const offer = await game.records.importOffer();
+    assert.deepEqual(offer.summary, ['3 story moments']);
+    assert.equal(await offer.accept(), 'imported');
+    assert.deepEqual(hub.player().save(HUB_GAME_ID).data.story, flags);
+  });
+
+  it('one time-trial time', async () => {
+    const storage = browserStorage();
+    onThisDevice(storage, (story, records) => records.commit('track01', trial(61.5)));
+    assert.deepEqual(await askedAbout(storage), ['1 best time']);
+  });
+
+  it('not a time on a layout that is on no screen any more', () => {
+    const none = normalizeStoredRecords({});
+    const old = normalizeStoredRecords({ trials: { track01: trial(50, { layout: 2 }) } });
+    assert.equal(Object.keys(old.trials).length, 1);
+    assert.equal(importRecords(old, none), null);
+    const both = normalizeStoredRecords({ trials: { track01: trial(50, { layout: 2 }), track02: trial(70) } });
+    assert.deepEqual(importSummary(both, none), ['1 best time']);
+    assert.equal(Object.keys(importRecords(both, none).trials).length, 2, 'it goes along');
   });
 });
 
@@ -159,9 +273,13 @@ describe('the import over many saves', () => {
       const had = recordsCloudBody(account);
       if (!merged) {
         none += 1;
-        assert.deepEqual(both, had, `seed ${seed}: something was there to add`);
+        const current = ({ trials }) => Object.entries(trials).filter(([, row]) => row.lay === TRIAL_LAYOUT);
+        const earned = ({ story = [] }) => story.filter((flag) => !SEEN_FLAGS.includes(flag));
+        assert.deepEqual([current(both), earned(both)], [current(had), earned(had)], `seed ${seed}: something was there to add`);
+        assert.deepEqual(importSummary(device, account), [], `seed ${seed}: the question would count something`);
         continue;
       }
+      assert.ok(importSummary(device, account).length, `seed ${seed}: a question that names nothing`);
       added += 1;
       const body = recordsCloudBody(merged);
       assert.deepEqual(Object.keys(body).filter((key) => !['v', 'trials', 'story'].includes(key)), [], `seed ${seed}`);

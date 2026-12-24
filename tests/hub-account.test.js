@@ -206,12 +206,33 @@ describe('the account chip', () => {
     assert.equal(hubChipText(chip({ ended: true })), 'Hub session ended · times in the cloud');
   });
 
+  it('does not say that this browser saves when it refuses to', () => {
+    const unkept = (over) => hubChipText(chip({ keeps: false, ...over }));
+    assert.equal(unkept({ status: 'offline', label: '', owner: 'device', sync: 'local' }), 'Not signed in · this browser does not keep progress');
+    assert.equal(unkept({ status: 'error', failure: 'session' }), 'Hub session ended · this browser does not keep progress');
+    assert.equal(unkept({ sync: 'error' }), 'ken · cloud save failed, and this browser does not keep progress');
+    assert.equal(unkept({ sync: 'synced' }), 'ken · times in the cloud');
+    assert.equal(hubChipText(chip({ sync: 'error' })), 'ken · cloud save failed (kept on this browser)');
+    const records = createRecordBook({ storage: null });
+    assert.equal(hubChipText(chipFrom({ status: 'offline' }, records)), 'Not signed in · this browser does not keep progress');
+    assert.equal(hubChipText(chipFrom({ status: 'offline' }, createRecordBook({ storage: memory() }))), 'Not signed in · saves on this browser');
+  });
+
   it('paints the paddock chip and hides the race chip until an account is signed in', () => {
     const paddock = { textContent: '', dataset: {} };
     const race = { textContent: '', dataset: {}, hidden: false, hasAttribute: (name) => name === 'data-hub-race' };
     paintAccount(paddock, chip({ status: 'offline', label: '', owner: 'device', sync: 'local' }));
     paintAccount(race, chip({ status: 'offline', label: '', owner: 'device', sync: 'local' }));
     assert.equal(paddock.dataset.hub, 'offline');
+    // What went wrong stands at the end of the line, so the line may not be cut off there (style.css).
+    const trouble = (over) => {
+      paintAccount(paddock, chip(over));
+      return paddock.dataset.trouble;
+    };
+    assert.deepEqual([
+      { status: 'error', failure: 'offline' }, { ended: true }, { sync: 'error' }, { status: 'offline', owner: 'device', keeps: false },
+    ].map(trouble), ['true', 'true', 'true', 'true']);
+    assert.deepEqual([{}, { sync: 'offline' }, { status: 'offline', owner: 'device' }].map(trouble), ['false', 'false', 'false']);
     assert.equal(race.hidden, true);
     paintAccount(race, chip({}));
     assert.equal(race.hidden, false);

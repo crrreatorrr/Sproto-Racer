@@ -166,7 +166,7 @@ hub.link.subscribe(showAccount);
 hub.records.subscribe(()=>{
   session.reloadBest();showAccount();
   // A save that fails, or gets through after all, changes what the open notice may say.
-  const said=modal==='hub-ended'&&hub.link.ended?endedText(hub.link.ended,hub.records.unsaved()):'';
+  const said=modal==='hub-ended'&&hub.link.ended?endedText(hub.link.ended,hub.records):'';
   if(said&&$('notice-text').textContent!==said)$('notice-text').textContent=said;
 });
 hub.relics.subscribe(showAccount);
@@ -192,7 +192,7 @@ function tellEnding(){
   const {ended}=hub.link;
   if(!ended)return;
   endingTold=ended.savesContinue;
-  showNotice('hub-ended',root=>paintEndedNotice(root,ended,hub.records.unsaved(),{signIn:signInAtHub,close:closePanel}));
+  showNotice('hub-ended',root=>paintEndedNotice(root,ended,hub.records,{signIn:signInAtHub,close:closePanel}));
 }
 hub.ready.then(()=>hub.records.importOffer?.()).then(offer=>{
   if(offer)notices.push(()=>showNotice('hub-import',root=>paintImportQuestion(root,offer,{

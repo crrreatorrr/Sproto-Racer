@@ -2,7 +2,7 @@ import { encodeSave, SAVE_MAX_BYTES } from '@metaverse/hub-sdk/core';
 import { createProgressStore } from '@metaverse/hub-sdk/progress';
 import { LEGACY_GHOST, RECORD_KEY, TRIAL_LAYOUT } from './config.js';
 import { isPackedGhost, packGhost, unpackGhost } from './ghost-pack.js';
-import { emptyStory, mergeStory, repairStory, storyFromCloud, storyToCloud } from '../story-flags.js';
+import { ACHIEVED_FLAGS, emptyStory, mergeStory, repairStory, storyFromCloud, storyToCloud } from '../story-flags.js';
 
 /**
  * Time-trial records, one per circuit. Progress only advances: the faster time wins, and two
@@ -26,6 +26,7 @@ const LAYOUT_2_SLOT = /^(track0[123](?:-crossings)?)(-l2)?$/;
 // A second record of a circuit, set at another circuit length: `<id>-m<length in mm>` (HUB-9).
 const LENGTH_SLOT = /^(.+)-m\d{1,9}$/;
 const NAME = /^[\w .'-]{1,40}$/;
+const ACHIEVED = new Set(ACHIEVED_FLAGS);
 const MAX_TIME = 60 * 60;
 const MAX_FRAMES = 20000;
 
@@ -228,31 +229,39 @@ export function recordsCloudBody(value) {
   return story.length ? { v: 1, trials, story } : { v: 1, trials };
 }
 
-const cloudText = (value) => {
-  const { trials, story = [] } = recordsCloudBody(value);
-  return JSON.stringify([Object.keys(trials).sort().map((id) => [id, trials[id]]), story]);
-};
+/**
+ * What this device has that the account would gain and the player would notice: `circuits` with a better time,
+ * and `moments`, story flags for something achieved. A time on a layout that can no longer be driven is on
+ * no screen, and a flag for a line that was heard is no progress: both go along, and neither counts.
+ */
+function importGain(had, merged) {
+  const next = recordsCloudBody(merged);
+  const better = Object.keys(next.trials).filter((id) => next.trials[id].lay === TRIAL_LAYOUT
+    && JSON.stringify(had.trials[id]) !== JSON.stringify(next.trials[id]));
+  return {
+    circuits: new Set(better.map(baseSlot)).size,
+    moments: (next.story ?? []).filter((flag) => ACHIEVED.has(flag) && !had.story?.includes(flag)).length,
+  };
+}
 
 /**
- * The account's records with this device's added, or null when the account would gain nothing.
+ * The account's records with this device's added, or null when the account would gain nothing that is worth
+ * its only import (`importGain`).
  * Times and story flags are all there is in a record: Relics, items, Tickets and settings are not
  * kept here, so they cannot come along. A time is never posted anywhere, so a made-up one fools only
  * its owner. A ghost comes along in this browser and never goes to the cloud.
  */
 export function importRecords(device, account) {
   const merged = mergeRecords(account, device);
-  return cloudText(merged) === cloudText(account) ? null : merged;
+  const { circuits, moments } = importGain(recordsCloudBody(account), merged);
+  return circuits || moments ? merged : null;
 }
 
 /** What `importRecords` would add, in short lines for the question. */
 export function importSummary(device, account) {
-  const had = recordsCloudBody(account), next = recordsCloudBody(mergeRecords(account, device));
-  const same = (id) => JSON.stringify(had.trials[id]) === JSON.stringify(next.trials[id]);
-  // A layout that can no longer be driven is added too, without a word: the player cannot see it.
-  const circuits = new Set(Object.keys(next.trials).filter((id) => next.trials[id].lay === TRIAL_LAYOUT && !same(id)).map(baseSlot));
-  const moments = (next.story ?? []).filter((flag) => !had.story?.includes(flag)).length;
+  const { circuits, moments } = importGain(recordsCloudBody(account), mergeRecords(account, device));
   const line = (count, one) => (count ? [`${count} ${one}${count === 1 ? '' : 's'}`] : []);
-  return [...line(circuits.size, 'best time'), ...line(moments, 'story moment')];
+  return [...line(circuits, 'best time'), ...line(moments, 'story moment')];
 }
 
 export function recordsFromCloud(data) {
@@ -371,11 +380,30 @@ export function storageFrom(source) {
   };
 }
 
-/** What the finish panel says, once a visit, when this browser could not keep a record. */
+/**
+ * What the finish panel says, once a visit, when this browser could not keep a record. `blocked`: it keeps
+ * nothing at all, as in some private windows. `ghostOnly`: the account keeps the rest. `hub`: the account did not
+ * get it either. Going to sign in leaves the page, so no text may promise that it saves what was just lost.
+ */
 export const STORAGE_NOTICES = Object.freeze({
   ghost: 'Ghost not saved: this browser\u2019s storage is full. Your time is kept.',
-  full: 'Progress not saved: this browser\u2019s storage is full.',
+  full: 'Progress not saved: this browser\u2019s storage is full. When you are signed in, your account keeps what you do.',
+  blocked: 'Progress not saved: this browser does not keep progress. When you are signed in, your account keeps what you do.',
+  ghostOnly: 'Ghost not saved: this browser does not keep it. Your time is kept.',
+  hub: 'Progress not saved: the hub did not get it, and this browser does not keep progress.',
 });
+
+/** Whether `source` stores anything. Some browsers have a storage and refuse every write. */
+function canStore(source) {
+  const key = `${RECORD_KEY}:probe`;
+  try {
+    source.setItem(key, '1');
+    source.removeItem(key);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 /** A key holding a whole progress copy (the device's, or an account's). */
 const isProgressKey = (key) => key === RECORD_KEY || (key.startsWith(`${RECORD_KEY}@`) && !key.endsWith(':unsynced'));
@@ -417,21 +445,36 @@ export function createRecordBook(opts = {}) {
   let quiet = false;
   const told = new Set();
   let unread = null;
+  // A ghost was in a progress copy that could not be written. No account keeps ghosts.
+  let ghostLost = false;
+  const refusal = canStore(source) ? 'full' : 'blocked';
+  // Whether the progress as it is now will be here after a reload.
+  let keeps = refusal === 'full';
   function notice(kind) {
     if (quiet || told.has(kind)) return;
     told.add(kind);
-    unread = unread === 'full' ? unread : kind;
+    unread = unread === refusal ? unread : kind;
     console.warn(`[records] ${STORAGE_NOTICES[kind]}`);
   }
-  const storage = source && {
-    getItem: (key) => source.getItem(key),
-    removeItem: (key) => source.removeItem(key),
-    keys: () => storageKeys(source),
+  // A progress copy was written. It holds what an earlier write could not keep, except for the ghosts in `dropped`.
+  function stored() {
+    keeps = true;
+    if (unread === refusal) unread = null;
+    told.delete(refusal);
+    if (ghostLost) notice('ghost');
+    ghostLost = false;
+  }
+  // Also there without any storage, so that a refused write is noticed the same way.
+  const storage = {
+    getItem: (key) => source?.getItem(key) ?? null,
+    removeItem: (key) => source?.removeItem(key),
+    keys: () => (source ? storageKeys(source) : []),
     setItem(key, value) {
       if (!isProgressKey(key)) return source.setItem(key, value);
       const text = dropped.size ? withoutGhosts(value, dropped) : value;
       try {
         source.setItem(key, text);
+        stored();
         return;
       } catch (error) {
         const fresh = adding.filter((frames) => !dropped.has(frames));
@@ -441,6 +484,7 @@ export function createRecordBook(opts = {}) {
           if (lean !== text) {
             try {
               source.setItem(key, lean);
+              stored();
               notice('ghost');
               return;
             } catch {
@@ -448,7 +492,9 @@ export function createRecordBook(opts = {}) {
             }
           }
         }
-        notice('full');
+        keeps = false;
+        if (fresh.length && !quiet && !told.has('ghostOnly')) ghostLost = true;
+        notice(refusal);
         throw error;
       }
     },
@@ -460,7 +506,7 @@ export function createRecordBook(opts = {}) {
     storage,
     pushDelayMs: opts.pushDelayMs,
     retryDelayMs: opts.retryDelayMs,
-    readLegacy: (kv) => legacyTrials(storage ?? kv),
+    readLegacy: () => legacyTrials(storage),
     import: { from: importRecords, summary: importSummary },
     onError: (err) => {
       console.warn('[hub] cloud save failed', err?.code ?? err);
@@ -481,7 +527,7 @@ export function createRecordBook(opts = {}) {
    * A key that could not be written in, or that holds no current record, is left as it is.
    */
   function importLegacy() {
-    if (!storage || store.owner().kind !== 'device') return;
+    if (store.owner().kind !== 'device') return;
     const rows = legacyRows(storage, true).filter((row) => Object.keys(row.trials).length);
     if (!rows.length) return;
     quiet = true;
@@ -555,6 +601,8 @@ export function createRecordBook(opts = {}) {
       return this.owner() === 'account' ? store.sync() : 'local';
     },
     unsaved: () => unsaved,
+    /** False when this browser refuses to store the progress. It then lasts until the page is closed, unless an account has it. */
+    keeps: () => keeps,
     hold() {
       store.hold();
     },
@@ -579,7 +627,8 @@ export function createRecordBook(opts = {}) {
     },
     /**
      * Whether to ask the player about the progress of this device: null, or
-     * `{ accountName, summary, accept(), decline() }`. Ask once `follow` is through.
+     * `{ accountName, summary, accept(), decline() }`. Ask once `follow` is through. `accept` answers
+     * `unkept` in place of `pending` when this browser has no room for what the hub did not get.
      */
     async importOffer() {
       if (!store.importOffer) return null;
@@ -594,7 +643,9 @@ export function createRecordBook(opts = {}) {
           adding = Object.values(deviceRecords().trials).flatMap((trial) => (trial.frames ? [trial.frames] : []));
           quiet = true;
           // The store writes the account's copy before its first wait.
-          try { return offer.accept(); } finally { adding = []; quiet = false; }
+          try {
+            return offer.accept().then((result) => (result === 'pending' && !keeps ? 'unkept' : result));
+          } finally { adding = []; quiet = false; }
         },
       };
     },
@@ -616,10 +667,20 @@ export function createRecordBook(opts = {}) {
     },
     /**
      * The storage problem to show the player, once: a ghost that did not fit (`ghost`) or a
-     * progress copy that could not be written at all (`full`). Null when there is none to show.
+     * progress copy that could not be written at all (the others). Null when there is none to show.
      */
     takeStorageNotice() {
-      const kind = unread;
+      let kind = unread;
+      if (kind && kind !== 'ghost' && store.owner().kind === 'account') {
+        if (!unsaved) {
+          // The account has the rest, or gets it in a moment. Should that fail, `unread` still says so later.
+          if (!ghostLost) return null;
+          ghostLost = false;
+          told.add('ghostOnly');
+          return { kind: 'ghostOnly', text: STORAGE_NOTICES.ghostOnly };
+        }
+        kind = 'hub';
+      }
       unread = null;
       return kind ? { kind, text: STORAGE_NOTICES[kind] } : null;
     },

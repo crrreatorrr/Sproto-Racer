@@ -297,6 +297,25 @@ describe('the menus on a phone', () => {
     expect(value($('return-hub'), ['grid-column'], screen).raw).toBe('1/-1');
   });
 
+  it('cuts off a long name in the account line, but never what went wrong', () => {
+    const line = document.createElement('p');
+    line.className = 'hub-line';
+    one('#overlay .panel').append(line);
+    const wraps = (element, screen, trouble) => {
+      element.dataset.trouble = trouble;
+      return value(element, ['white-space'], screen).raw;
+    };
+    for (const screen of screens) {
+      for (const element of [$('hub-account'), line]) {
+        expect(wraps(element, screen, 'false')).toBe('nowrap');
+        expect(wraps(element, screen, 'true')).toBe('normal');
+      }
+      // A second line would push the race display down.
+      expect(wraps($('hub-account-race'), screen, 'true')).toBe('nowrap');
+    }
+    line.remove();
+  });
+
   it('never zooms into a field, and leaves pinch zoom to the menus', () => {
     for (const screen of screens) expect(fontSize($('pick'), screen)).toBeGreaterThanOrEqual(16);
     const plain = document.createElement('select');

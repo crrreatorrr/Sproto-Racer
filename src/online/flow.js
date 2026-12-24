@@ -126,6 +126,7 @@ export function createOnlineFlow(options) {
       note: '',
       results: null,
       rematch: null,
+      earned: '',
       ...changes,
     };
     onView(view);
@@ -634,6 +635,8 @@ export function createOnlineFlow(options) {
         })),
       },
     });
+    // The hub's server decides alone what a win earns. This only says when to look for it.
+    if (mine?.place === 1 && mine.finishUs != null) options.onWin?.();
   }
 
   // ---- Racing again ----
@@ -796,6 +799,12 @@ export function createOnlineFlow(options) {
       else typeCode(messageFor('INVALID_ROOM_CODE'));
     },
     cancel,
+    /** Says on the result screen what the race has earned. False when that screen is gone, or says something already. */
+    earned(text) {
+      if (!at('results') || view.earned) return false;
+      patch({ earned: text });
+      return true;
+    },
     ready(on = true) {
       if (!at('lobby') || view.connection !== 'ok' || (on && !view.courseReady)) return;
       match.runner.setReady(!!on);

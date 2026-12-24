@@ -42,7 +42,8 @@ import {createSimWorld} from './sim/world.js';
 import {bootHub} from './hub/boot.js';
 import {chipFrom,paintAccount,paintSignIn} from './hub/account.js';
 import {SDK_NEXT} from './hub/sdk-next.js';
-import {endedText,paintEndedNotice,paintImportQuestion,paintImportResult} from './hub/notices.js';
+import {endedText,paintEarnedNotice,paintEndedNotice,paintImportQuestion,paintImportResult} from './hub/notices.js';
+import {tellEarned} from './hub/earned.js';
 import {createItemBook} from './hub/items.js';
 import {bindItemsPanel,itemsPanelHtml,patchItemsPanel} from './hub/items-panel.js';
 import {paintRelics} from './hub/relics.js';
@@ -323,7 +324,7 @@ function showPanel(name,html,back=null){
   panelBack=back;
   $('lobby').inert=true;$('game').inert=true;
   overlay.dataset.panel=name;
-  overlay.classList.toggle('timing', ['pause','settings','driving','race-exit','restart','hub-exit','online','items','hub-ended','hub-import'].includes(name));
+  overlay.classList.toggle('timing', ['pause','settings','driving','race-exit','restart','hub-exit','online','items','hub-ended','hub-import','hub-earned'].includes(name));
   const id=screen==='game'?track.id:'track07';
   overlay.style.setProperty('--course-photo','url('+courseImage(id==='track07'?'breakwater-bend':id)+')');
   const pad=input.rawPad();
@@ -783,8 +784,12 @@ const onlineFlow=createOnlineFlow({
     if(match){online=match;runner=match.runner;}
     else if(online?.live)onlineOver();
   },
-  onView:paintOnline,
+  onView:paintOnline,onWin:()=>tellEarned(hub.link,showEarned),
 });
+// What an online win has earned: on the result while it is up, else as a panel at the main menu.
+const showEarned=({text})=>{
+  if(!onlineFlow.earned(text))notices.push(()=>showNotice('hub-earned',root=>paintEarnedNotice(root,text,closePanel)));
+};
 const onlineActions={
   ...Object.fromEntries(['find','showCreate','create','showCode','join','cancel','leave','back','retry','again','raceAgain']
     .map(name=>[name,(...args)=>onlineFlow[name](...args)])),
@@ -1067,7 +1072,7 @@ function menuPad(){
 // Keys that would press, leave or move about a panel that opens by itself: the results, and what the
 // hub has to say (src/results-guard.js).
 const resultsGuard=createResultsGuard();
-const noticePanels=new Set(['hub-ended','hub-import']);
+const noticePanels=new Set(['hub-ended','hub-import','hub-earned']);
 const guardedPanels=new Set(['finish',...noticePanels]);
 // The tap that was meant for the menu under it: an import cannot be undone.
 $('overlay').addEventListener('click',e=>{if(noticePanels.has(modal)&&resultsGuard.early(performance.now())){e.preventDefault();e.stopPropagation();}},true);

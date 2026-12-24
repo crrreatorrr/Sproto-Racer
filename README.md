@@ -52,6 +52,12 @@ The last confirmed list is kept in this browser. A later launch with no ticket s
 
 This game does not grant a Relic. `npm test` covers the table, the account read, the saved list, and the locked garage buttons.
 
+## Items from other games
+
+The **Items** button of the main menu shows what the account has won in other games and can wear here: a trail, a passenger and a decal. Names, texts and how to earn each one come from the hub ([`src/hub/items.js`](src/hub/items.js)). It also names the title the player chose in the plaza, and the item that Racer itself gives. The four models are placeholders in code ([`src/kart-items.js`](src/kart-items.js)). They are looks: they change no stat and no race, stay on in Time Trial and online, and only the player sees them. Rivals and the ghost never wear anything. On a hub without items the button is gone.
+
+The winner of an online race can earn the Racing Stripes for other games. The hub's own server decides that from the race it ran, and this page reports nothing. The page only asks the hub 2 and 6 seconds after a win whether the item is there, and says so once. A player who leaves before that has the item, but does not see the line.
+
 ## Circuits
 
 Select a circuit in the paddock before choosing a mode, driver, and car. Each map shows the driving route and lap length. Each circuit has 12 sectors, a separate Time Trial record, and sector starts in Test Drive.

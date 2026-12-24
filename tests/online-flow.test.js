@@ -348,6 +348,7 @@ function page(options = {}) {
     loadCourse: (id) => { t.loads.push(id); return t.loadCourse(id); },
     createWorld: options.createWorld,
     memory: options.memory,
+    onWin: options.onWin,
     onView(view) { t.views.push(view); t.order.push(view ? view.screen : 'closed'); },
     onMatch(match) { t.match = match; t.order.push(match ? 'match' : 'no match'); },
     connect: options.connect ?? (() => hub.call('sign in', undefined, () => hub.connect())),
@@ -1151,6 +1152,33 @@ describe('the race', () => {
     title = '';
     const bare = await inRoom({ title: () => title });
     assert.ok(bare.view.players.every((player) => !('title' in player)));
+  });
+
+  it('says once that this player has won, and shows what that earned on the result', async () => {
+    const line = 'You earned Racing Stripes.';
+    const row = (place, seat, finishUs) => ({ place, seat, car: 'gecko', driver: 'miso', finishUs, human: seat < 2, name: seat ? 'Rook' : 'Nova' });
+    for (const [standings, wins] of [
+      [[row(1, 0, 83456700), row(2, 1, 90000000)], 1],
+      [[row(1, 1, 83456700), row(2, 0, 90000000)], 0],
+      // First because nobody got to the finish.
+      [[row(1, 0, null), row(2, 1, null)], 0],
+    ]) {
+      let won = 0;
+      const t = await start(await inRoom({ onWin() { won += 1; } }));
+      assert.equal(t.flow.earned(line), false, 'not during the race');
+      t.room.tell(NET_OP.RESULT, { tick: 6000, hash: '00', standings });
+      await t.on('results');
+      await t.play(1);
+      assert.equal(won, wins);
+      assert.equal(t.view.earned, '');
+      assert.equal(t.flow.earned(line), true);
+      assert.equal(t.view.earned, line);
+      assert.equal(t.flow.earned('You earned something else.'), false);
+      assert.equal(t.view.earned, line);
+      t.flow.again();
+      assert.equal(t.view.earned, '');
+      assert.equal(t.flow.earned(line), false, 'the result is gone');
+    }
   });
 
   it('shows the times, and does not wait for ever for its own copy of the race', async () => {

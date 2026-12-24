@@ -135,7 +135,7 @@ const SCREENS = {
   },
   results: {
     title: () => 'Race complete',
-    body({ kind, results, rematch }) {
+    body({ kind, results, rematch, earned }) {
       const { place, racers, time, laps, rows: standings = [] } = results || {};
       const closed = kind === 'private';
       // While the hub offers it, racing the same group again comes first and the other ways on follow.
@@ -144,7 +144,7 @@ const SCREENS = {
       const list = standings.map((row, i) => `<li data-key="r-${i}"${row.me ? ' class="mine"' : ''}><b class="online-place">${esc(row.place)}</b>${
         nameCell(row.name, row.me, row.cpu ? row.car + ' · Computer' : withTitle(row.title, row.car))}<em>${esc(row.time || 'Did not finish')}</em></li>`).join('');
       return `<div class="online-split"><div class="online-own" data-key="own"><p class="result-time">${esc(time || 'Did not finish')}</p>${
-        results ? `<p>${time ? 'Finished' : 'Placed'} ${esc(place ?? '-')} / ${esc(racers)} · ${lapsText(laps)}</p>` : ''}</div>
+        results ? `<p>${time ? 'Finished' : 'Placed'} ${esc(place ?? '-')} / ${esc(racers)} · ${lapsText(laps)}</p>` : ''}<p class="online-earned" data-key="earned" role="status">${esc(earned)}</p></div>
         <div class="online-people" data-key="people"><ol class="online-list" role="list" aria-label="Results">${list}</ol></div>
         ${closed && !offered && !rematch?.off ? '<p data-key="hint">To race this group again, one player makes a new room and shares its code.</p>' : ''}
         <div class="online-actions is-results" data-key="actions"><p class="online-status" role="status">${

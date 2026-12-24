@@ -442,6 +442,18 @@ describe('copying the room code', () => {
 describe('results', () => {
   const rowsText = () => [...root.querySelectorAll('.online-list li')].map((li) => text(li));
 
+  it('says what the race has earned as soon as it is known, without moving the focus', () => {
+    show(view('results', { kind: 'quick', results: RESULTS }));
+    const line = $('.online-earned');
+    expect([line.textContent, line.getAttribute('role')]).toEqual(['', 'status']);
+    const focused = document.activeElement;
+    expect(patchOnlineScreen(root, view('results', { kind: 'quick', results: RESULTS, earned: 'You earned <b>Racing Stripes</b>.' }))).toBe(true);
+    // The same element: a screen reader only reads out a change to a line it knows.
+    expect($('.online-earned')).toBe(line);
+    expect(line.textContent).toBe('You earned <b>Racing Stripes</b>.');
+    expect(document.activeElement).toBe(focused);
+  });
+
   it('shows the place, the time and every racer', () => {
     show(view('results', { kind: 'quick', results: RESULTS }));
     expect($('.result-time').textContent).toBe('1:23.456');

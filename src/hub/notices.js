@@ -1,10 +1,10 @@
 import { IMPORT_TEXT, SESSION_ENDED_TEXT } from './sdk-next.js';
 
 /**
- * What the hub makes the game ask or say, as panels of the main menu: the hub session has ended, and
- * whether the progress of this device belongs to the account. The words are the SDK's, so all games say
- * the same. Neither ever opens during a race: `src/main.js` keeps them until the player is back at the
- * main menu.
+ * What the hub makes the game ask or say, as panels of the main menu: the hub session has ended,
+ * whether the progress of this device belongs to the account, and that an online win has earned an
+ * item (when the result screen is gone by then). The words are the SDK's, so all games say the same. None of
+ * them ever opens during a race: `src/main.js` keeps them until the player is back at the main menu.
  *
  * Each `paint…` answers the button that gets the focus.
  */
@@ -41,6 +41,11 @@ export function paintEndedNotice(root, ended, unsaved, actions) {
   signIn.onclick = () => actions.signIn();
   root.querySelector('#cancel-panel').onclick = () => actions.close();
   return signIn;
+}
+
+/** `text`: the line of the SDK, "You earned Racing Stripes. …". */
+export function paintEarnedNotice(root, text, close) {
+  return message(root, 'New item', text, close);
 }
 
 const IMPORT_RESULTS = {

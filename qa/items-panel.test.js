@@ -248,7 +248,7 @@ it('the panel, the item list and the hub work together', async () => {
 describe('the panel on a phone', () => {
   const SHEETS = ['src/style.css', 'src/race-menus.css', 'src/touch.css', 'src/hub/items.css'];
   const UPRIGHT = [{ name: '320x568', width: 320, height: 568 }, { name: '390x844', width: 390, height: 844 }];
-  const SIDEWAYS = [{ name: '667x331', width: 667, height: 331 }, { name: '844x390', width: 844, height: 390 }];
+  const SIDEWAYS = [{ name: '568x320', width: 568, height: 320 }, { name: '667x331', width: 667, height: 331 }, { name: '844x390', width: 844, height: 390 }];
   const TABLET = [{ name: '1024x768', width: 1024, height: 768 }];
   const PHONES = [...UPRIGHT, ...SIDEWAYS];
 

@@ -114,6 +114,8 @@ describe('the online screens on a phone', () => {
     const screen = { width: 320, height: 568 }, pixels = (raw) => parseFloat(raw);
     show('create');
     const side = pixels(value(one('.panel'), 'padding-inline', screen) ?? value(one('.panel'), 'padding', screen));
+    // A plain column would grow with the name instead.
+    expect(value(one('.timing-rows'), 'grid-template-columns', screen)).toBe('minmax(0,1fr)');
     // Inside the margin of the screen, the frame of the panel and the padding of the row.
     const row = screen.width - 16 - 12 - 2 * side - 22;
     // The mark of the focus, "Circuit" and the gaps take 76 pixels. "Seven Wonders Rally" is 141 wide, its frame and arrow 23.
@@ -127,16 +129,6 @@ describe('the online screens on a phone', () => {
     }
     show('menu');
     expect(value(one('.online-racer'), 'flex-wrap', screen)).toBe('nowrap');
-  });
-
-  it.each([SMALLEST, ...SIZES, { name: '320x568', width: 320, height: 568 }])('$name: a message in the menu does not push the way back out of view', (screen) => {
-    show('menu');
-    expect(one('.online-message').textContent).not.toBe('');
-    const rows = one('.timing-rows');
-    expect(rows.contains(one('#cancel-panel'))).toBe(true);
-    expect([value(rows, 'position', screen), value(rows, 'bottom', screen)]).toEqual(['sticky', '0']);
-    show('menu', { message: null });
-    expect(value(one('.timing-rows'), 'position', screen)).toBe(undefined);
   });
 
   it('keeps the buttons of the lobby and the results in view: beside the list, or stuck under it', () => {

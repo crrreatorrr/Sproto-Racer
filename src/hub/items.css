@@ -43,10 +43,10 @@
 #overlay[data-panel] .items-screen .timing-rows button {min-height:48px;touch-action:manipulation}
 #overlay .items-screen .timing-rows button[aria-disabled="true"] {opacity:.6;cursor:default}
 
-/* On a phone the list scrolls behind them. The shadow covers the edge of the panel below. */
-@media(max-height:599px),(max-width:679px){
-  #overlay[data-panel]:has(.items-screen) .panel {scroll-padding-bottom:120px}
-  #overlay[data-panel] .items-screen .timing-rows {position:sticky;bottom:0;z-index:1;background:#121d21;box-shadow:0 44px #121d21}
+/* On a phone the list scrolls behind them. One shadow covers the edge of the panel below, the other shows that the list goes on. */
+@media(max-height:520px) and (max-width:999px),(max-width:679px){
+  #overlay[data-panel]:has(.items-screen) .panel {scroll-padding-bottom:140px}
+  #overlay[data-panel] .items-screen .timing-rows {position:sticky;bottom:0;z-index:1;background:#121d21;box-shadow:0 44px #121d21,0 -10px 8px -6px #0009}
 }
 @media(max-width:680px){
   #overlay[data-panel]:has(.items-screen) .panel {width:min(100%,500px);padding:18px 16px}

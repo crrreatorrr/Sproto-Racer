@@ -72,7 +72,7 @@ function applies(media, screen) {
       case 'max-height': return screen.height <= px;
       case 'min-height': return screen.height >= px;
       case 'orientation': return value === (screen.width >= screen.height ? 'landscape' : 'portrait');
-      case 'pointer': case 'any-pointer': return value === 'coarse';
+      case 'pointer': case 'any-pointer': return value === (screen.mouse ? 'fine' : 'coarse');
       case 'prefers-reduced-motion': return false;
       default: throw new Error('unknown media query ' + part);
     }
@@ -134,3 +134,5 @@ export const UPRIGHT = [
   { name: '320x568', width: 320, height: 568 },
 ];
 export const TABLET = [{ name: '1024x768', width: 1024, height: 768 }, { name: '768x1024', width: 768, height: 1024 }];
+/** Windows on a desktop, three of them low. */
+export const DESKTOP = [[1280, 800], [1280, 580], [1024, 552], [1280, 500]].map(([width, height]) => ({ name: `a window of ${width}x${height}`, width, height, mouse: true }));

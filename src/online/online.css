@@ -86,15 +86,9 @@
   #overlay .online-screen .online-actions button {padding:6px 8px}
   #overlay .online-screen .online-actions .primary {font-size:22px}
 }
-/* On the smallest phones a message makes the menu longer than the screen: it scrolls behind the choices
-   and the way back. The shadow covers the edge of the panel below them. */
-@media(max-height:599px),(max-width:679px){
-  .online-screen[data-screen="menu"]:has(.online-message:not(:empty)) .timing-rows {position:sticky;bottom:0;z-index:1;background:#121d21;box-shadow:0 44px #121d21}
-}
 /* The narrowest phones upright: room for "Seven Wonders Rally" in the list of circuits. */
 @media(max-width:374px){
   #overlay[data-panel]:has(.online-screen) .panel {padding-inline:14px}
-  #overlay .online-screen .setting-row select {max-width:74%}
 }
 /* Every phone held sideways. */
 @media(max-height:520px) and (min-width:560px){

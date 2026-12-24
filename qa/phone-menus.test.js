@@ -1,7 +1,7 @@
 // @vitest-environment-options { "url": "http://127.0.0.1:5320/?mute=1&quality=low&shadows=off" }
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { $, dismissStory, overlay, preparePage, startRace, step } from './page-stand-ins.js';
-import { SIDEWAYS, SMALLEST, TABLET, UPRIGHT, fontSize, loadStyles, pixels, px, split, value } from './phone-styles.js';
+import { DESKTOP, SIDEWAYS, SMALLEST, TABLET, UPRIGHT, fontSize, loadStyles, pixels, px, split, value } from './phone-styles.js';
 
 // The menus of the real page (src/main.js) at phone sizes: the way back is in reach without a swipe,
 // and no value is cut off. Nothing is laid out here, so this adds up what the stylesheets say. The
@@ -68,7 +68,8 @@ function inside(screen, frame) {
 }
 /** The columns of a grid `width` pixels wide. */
 function columns(text, width, gap, screen) {
-  const tracks = split(text.trim(), ' ').map((track) => {
+  const all = text.replace(/repeat\((\d+),(.+)\)$/, (_, times, track) => Array(+times).fill(track).join(' '));
+  const tracks = split(all.trim(), ' ').map((track) => {
     const [, low = '0px', high = track] = track.match(/^minmax\((.+),(.+)\)$/) ?? [];
     return { low: pixels(low, screen), share: /fr$/.test(high) ? parseFloat(high) : 0, size: /fr$/.test(high) ? 0 : pixels(high, screen) };
   });
@@ -98,13 +99,81 @@ describe('the way back in the long panels of a phone', () => {
       expect(px(bar, 'bottom', screen), screen.name).toBeLessThanOrEqual(0);
       // What holds it has to be as long as the list. In a grid that is only its own cell.
       const list = bar.parentElement;
-      if (list !== panel) expect(raw(list, 'display', screen), screen.name).toBe('flex');
+      if (list !== panel) {
+        expect(raw(list, 'display', screen), screen.name).toBe('flex');
+        expect([raw(list, 'flex-direction', screen), raw(list, 'flex-wrap', screen)], `${screen.name}: all rows side by side`).not.toEqual([undefined, undefined]);
+      }
       for (const control of panel.querySelectorAll('button,select,input')) expect(list.contains(control), `${screen.name}: ${control.id}`).toBe(true);
       // The list passes behind it, and does not show through.
       expect(raw(bar, 'background', screen), screen.name).toMatch(/^(#[\da-f]{3,6}|var\(--bg\))$/);
-      // A row that gets the focus stops above it.
-      expect(px(panel, 'scroll-padding-bottom', screen) ?? 0, screen.name).toBeGreaterThanOrEqual(44);
+      // Nor does it in the edge of the panel below, which the shadow covers.
+      const edge = split(raw(panel, 'padding', screen), ' '), below = pixels(edge[2] ?? edge[0], screen);
+      if (px(bar, 'bottom', screen) === 0) {
+        expect(raw(bar, 'box-shadow', screen), screen.name).toMatch(new RegExp(`^0 44px ${raw(bar, 'background', screen)}\\b`));
+        expect(below, screen.name).toBeLessThanOrEqual(44);
+      } else expect([px(bar, 'bottom', screen), px(bar, 'padding-bottom', screen) ?? pixels(split(raw(bar, 'padding', screen), ' ')[2], screen)], screen.name).toEqual([-below, below]);
+      // Its shadow on the list shows that there is more behind it.
+      expect(raw(bar, 'box-shadow', screen), screen.name).toMatch(/\b0 -10px 8px /);
+      // A row that gets the focus stops above it, with 4 pixels for its outline.
+      const tall = (LYING.includes(screen) ? { settings: 53, driving: 48, items: 101, tools: 59 } : { settings: 57, driving: 101, items: 109, tools: 123 })[name];
+      expect(px(panel, 'scroll-padding-bottom', screen) ?? 0, screen.name).toBeGreaterThanOrEqual(tall + below + 4);
     }
+    close();
+  });
+
+  it.each([...TABLET, ...DESKTOP])('$name: the panels look as they always did', (screen) => {
+    for (const name of Object.keys(BACK)) {
+      close();
+      OPEN[name]();
+      for (let at = $(BACK[name]); at !== $('overlay'); at = at.parentElement) expect(raw(at, 'position', screen), name).not.toBe('sticky');
+    }
+    close();
+    OPEN.settings();
+    expect(raw(one('#overlay .timing-rows'), 'display', screen)).toBe('grid');
+    // Low and wide, its rows stand in two columns, and the note under one of them takes both.
+    if (screen.height < 520) expect(raw(one('.setting-note'), 'grid-column', screen)).toBe('1/-1');
+    close();
+    OPEN.tools();
+    expect([raw(one('#overlay .panel-actions'), 'padding', screen), raw(one('#overlay .panel-actions'), ['margin-top', 'margin'], screen)]).toEqual([undefined, '20px']);
+    expect([raw(one('#overlay .panel'), 'width', screen), fontSize(one('#overlay h2'), screen)]).toEqual(['min(470px,100%)', 43]);
+    // The letters of the lists change for fingers on a phone only.
+    for (const each of [screen, { width: 640, height: 900, mouse: true }]) expect(raw($('sector-choice'), ['font', 'font-family'], each)).not.toMatch(/--display/);
+    close();
+  });
+
+  it.each(PHONES)('$name: Settings gives the way back a whole row, and the others half of one sideways', (screen) => {
+    close();
+    OPEN.settings();
+    const share = (id) => raw($(id).closest('.timing-rows > *'), ['flex', 'flex-basis'], screen).replace(/^\d \d /, '');
+    expect([share('graphics-done'), share('vol-music')]).toEqual(['100%', LYING.includes(screen) ? 'calc(50% - 9px)' : '100%']);
+    close();
+  });
+
+  it.each(LYING)('$name: Settings shows that more rows follow the first two', (screen) => {
+    close();
+    OPEN.settings();
+    const [top, , bottom = top] = split(raw($('overlay'), 'padding', screen), ' ').map((part) => pixels(part, screen)), [pad] = split(raw(one('#overlay .panel'), 'padding', screen), ' ');
+    const height = Math.min(screen.height * 0.96, screen.height - top - bottom), row = one('#overlay .volume-row');
+    const apart = 2 * pixels(split(raw(row, 'margin', screen) ?? '0', ' ')[0], screen);
+    // The frame, the title with the circuit under it, and two rows, 56 high for a slider. The bar is 46 high.
+    const third = 6 + pixels(pad, screen) + 60 + 2 * (56 + apart + 2) + apart / 2;
+    expect(third + 15).toBeLessThanOrEqual(height - 6 - pixels(pad, screen) - 46);
+    close();
+  });
+
+  it.each(LYING)('$name: Test Drive shows that more lists follow the first', (screen) => {
+    close();
+    OPEN.tools();
+    const panel = one('#overlay .panel'), pad = (element) => split(raw(element, 'padding', screen), ' ').map((part) => pixels(part, screen));
+    const margin = (element, side) => px(element, `margin-${side}`, screen) ?? pixels(split(raw(element, 'margin', screen) ?? '13px', ' ').at(side === 'top' ? 0 : -1), screen);
+    const [above, , below] = pad($('overlay')), height = Math.min(screen.height * 0.94, screen.height - above - below);
+    // "Test Track 01 · Choose a repeatable start. …" is 434 pixels long. A list is 46 high, with 24 for the label above it.
+    const text = one('#overlay .panel > p'), first = $('sector-choice').closest('label'), lines = inside(screen, 1) >= 434 ? 1 : 2;
+    const second = 1 + pad(panel)[0] + 0.95 * fontSize(one('#overlay h2'), screen) + margin(one('#overlay h2'), 'bottom') + 20 * lines
+      + Math.max(margin(text, 'bottom'), margin(first, 'top')) + 24 + 46 + margin(first, 'top') + 24;
+    const [top, , bottom = top] = pad(one('#overlay .panel-actions'));
+    expect(split(raw(one('#overlay .panel-actions'), 'grid-template-columns', screen), ' ')).toHaveLength(2);
+    expect(second + 15).toBeLessThanOrEqual(height - 1 - top - 49 - bottom);
     close();
   });
 
@@ -133,9 +202,17 @@ describe('the screens before a race on a phone held sideways', () => {
 
   it.each(PHONES)('$name: the name of the car stays off "Rear view"', (screen) => {
     const room = screen.width - 2 * Math.max(12, screen.inset?.left ?? 0), picture = LYING.includes(screen) ? room * 0.4 : room;
-    // Both stand at the lower edge of the picture: 14 and 80 pixels for the button, 200 and 18 for "SPROTO GOLDEN SWITCHBACK".
-    if (raw(one('.driver-tag'), 'bottom', screen) !== 'auto') expect(picture).toBeGreaterThanOrEqual(14 + 80 + 200 + 18);
+    // Both stand at the lower edge of the picture: 14 and 80 pixels for the button, 272 and 18 for "SPROTO GOLDEN SWITCHBACK".
+    if (raw(one('.driver-tag'), 'bottom', screen) !== 'auto') expect(picture).toBeGreaterThanOrEqual(14 + 80 + 272 + 18);
     else expect(px(one('.driver-tag'), 'top', screen)).toBeLessThan(20);
+  });
+
+  it('568x320: the longest names of circuits stay on one line, and the map in its frame', () => {
+    const button = one('#circuits button'), type = fontSize(button, SMALLEST), row = SMALLEST.width - 22;
+    const width = (row * 0.58 - 2) / 2, [, right, , left] = split(raw(button, 'padding', SMALLEST), ' ').map((part) => pixels(part, SMALLEST, width));
+    // "09" and "Seven Wonders Rally", in times the font size.
+    expect((0.89 + 7.42) * type + px(button, 'gap', SMALLEST) + left + right).toBeLessThanOrEqual(width);
+    expect(raw(one('.route-chart'), 'grid-template-rows', SMALLEST)).toBe('minmax(0,1fr)');
   });
 
   it('568x320: all three modes and both buttons are in sight', () => {
@@ -158,12 +235,17 @@ describe('the screens before a race on a phone held sideways', () => {
       // The frame, the title, the circuit under it, and rows of 44 pixels 2 apart. A pixel or two may go under the edge.
       return 12 + 2 * pixels(pad, screen) + 32 + 28 + lines * 46 <= Math.min(screen.height * 0.96, screen.height - above - below) + 4;
     };
+    // In two columns the line above "Restart" would be half as wide as the menu.
+    const line = (rows) => [px(rows.querySelector('.section-break'), 'margin-top', screen), raw(rows.querySelector('.section-break'), 'border-top-color', screen)];
+    const paired = (rows) => /repeat\(2/.test(raw(rows, 'grid-template-columns', screen));
     expect(fits(6, list), 'six rows').toBe(true);
+    if (paired(list)) expect(line(list)).toEqual([0, 'transparent']);
     // As in a race. A copy: happy-dom remembers which rules matched an element.
     const race = list.cloneNode(true);
     race.querySelector('#panel-tools').remove();
     list.replaceWith(race);
     expect(fits(5, race), 'five rows').toBe(true);
+    if (paired(race)) expect(line(race)).toEqual([0, 'transparent']);
     close();
   });
 });
@@ -191,22 +273,15 @@ describe('the values in the menus of a phone', () => {
     close();
     OPEN.tools();
     const width = inside(screen, 1), pair = $('test-lap').closest('.pair');
-    const half = Math.min(...columns(raw(pair, 'grid-template-columns', screen), width, 10, screen));
-    // "12 · Research Camp Return" and "Lap 3 · door open", in times the font size. In every list 44 pixels are its frame and arrow.
+    const half = Math.min(...columns(raw(pair, 'grid-template-columns', screen), width, px(pair, 'gap', screen), screen));
+    // "12 · Research Camp Return" and "Lap 3 · door open", in times the font size. In every list 45 pixels are its frame and arrow.
     for (const [id, room, display, mono] of [['sector-choice', width, 9.5, 16], ['test-lap', half, 6.1, 10.3]]) {
       const type = /--display/.test(raw($(id), ['font', 'font-family'], screen)) ? display : mono;
       // At least 16 pixels for fingers, or iOS zooms into the list.
-      expect(type * Math.max(16, fontSize($(id), screen)), id).toBeLessThanOrEqual(room - 44);
+      expect(type * Math.max(16, fontSize($(id), screen)), id).toBeLessThanOrEqual(room - 45);
     }
-    close();
-  });
-
-  it.each([...TABLET, { name: '1280x800', width: 1280, height: 800 }])('$name: Test Drive keeps its looks on a larger screen', (screen) => {
-    close();
-    OPEN.tools();
-    const row = one('#overlay .panel-actions');
-    expect([['position'], ['padding'], ['margin-top', 'margin']].map((names) => raw(row, names, screen))).toEqual([undefined, undefined, '20px']);
-    expect(raw($('sector-choice'), ['font', 'font-family'], screen)).not.toMatch(/--display/);
+    // Beside each other where there is room: then all five lists fit on the screen at once.
+    if (screen.width >= 375) expect(half).toBeLessThan(width);
     close();
   });
 
@@ -218,10 +293,13 @@ describe('the values in the menus of a phone', () => {
     // Without a word from us, a browser keeps a dialog 2em and 6 pixels narrower than the screen.
     const most = px(dialog, 'max-width', screen) ?? screen.width - 6 - 2 * 14;
     const width = Math.min(px(dialog, 'width', screen), most) - 2 - sides(one('.ctrl-body'), screen);
-    const [label, input] = columns(raw(row, 'grid-template-columns', screen), width, px(row, 'gap', screen), screen);
+    const [label, input, assign] = columns(raw(row, 'grid-template-columns', screen), width, px(row, 'gap', screen), screen);
     // "Right stick click" at 16 pixels, and 30 for the frame and the arrow. "Accelerate" behind its dot.
     expect(input).toBeGreaterThanOrEqual(109 + 30);
     expect(label).toBeGreaterThanOrEqual(62 + 12);
+    // "Cancel" on the button that waits for an input, in times the font size, inside a line of 1 pixel, with 1 more to spare.
+    const button = one('.ctrl-row button');
+    expect(3.12 * fontSize(button, screen) + 4 + sides(button, screen)).toBeLessThanOrEqual(assign);
     close();
   });
 });

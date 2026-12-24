@@ -168,6 +168,9 @@
   #overlay.timing[data-panel="settings"] .timing-rows>* {flex:0 1 100%;min-width:0}
   #overlay.timing[data-panel="settings"] .timing-rows .section-break {margin-top:12px}
   :where(#overlay.timing[data-panel="settings"]) .timing-rows .section-break,#overlay.timing[data-panel="driving"] .timing-rows {position:sticky;bottom:0;z-index:1;background:#121d21;box-shadow:0 44px #121d21,0 -12px 12px -2px #121d21}
+  #overlay[data-panel="settings"] .panel[data-more] .section-break::after,#overlay[data-panel="driving"] .panel[data-more] .timing-rows::after,
+  #overlay[data-panel] .panel[data-more] .items-screen .timing-rows::after,#overlay[data-panel="tools"] .panel[data-more] .panel-actions::after {
+    content:'';position:absolute;top:-15px;left:calc(50% - 5px);width:9px;height:9px;border:solid var(--lime);border-width:0 2px 2px 0;rotate:45deg;pointer-events:none}
 }
 @media(max-height:520px) and (min-width:560px) and (max-width:999px){
   #overlay.timing[data-panel="settings"] .timing-rows>:not(.setting-note,.section-break) {flex-basis:calc(50% - 9px)}

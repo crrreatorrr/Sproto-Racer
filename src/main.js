@@ -316,6 +316,12 @@ function availableControls(root){
 // Forget fingers on the HUD when the page takes the race away from them.
 function releaseHudTouches(){itemTouch.cancel();pauseTouch.cancel();touchDrive.release();}
 window.addEventListener('blur',releaseHudTouches);
+// A list can end exactly at the way back that a phone holds in place. The mark draws an arrow there for as long as more follows.
+const panelBox=$('overlay').firstElementChild;
+const markMore=()=>panelBox.toggleAttribute('data-more',panelBox.scrollHeight-panelBox.clientHeight-panelBox.scrollTop>8);
+panelBox.addEventListener('scroll',markMore,{passive:true});
+window.addEventListener('resize',markMore);
+new MutationObserver(markMore).observe(panelBox,{childList:true,subtree:true,attributeFilter:['hidden']});
 function showPanel(name,html,back=null){
   releaseHudTouches();
   const overlay=$('overlay');

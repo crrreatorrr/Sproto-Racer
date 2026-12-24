@@ -78,14 +78,16 @@ function applies(media, screen) {
     }
   })));
 }
-/** The winning value of the first of `names` that any rule sets, as written. */
-export function value(element, names, screen) {
+/** The winning value of the first of `names` that any rule sets, as written; with `drawn`, for its ::before or ::after. */
+export function value(element, names, screen, drawn = '') {
   let best = null;
   rules.forEach((rule, order) => {
-    if (!applies(rule.media, screen) || /::|:(hover|focus|active|disabled|focus-within|focus-visible)\b/.test(rule.selector)) return;
+    if (!rule.selector.endsWith(drawn)) return;
+    const selector = rule.selector.slice(0, rule.selector.length - drawn.length);
+    if (!applies(rule.media, screen) || /::|:(hover|focus|active|disabled|focus-within|focus-visible)\b/.test(selector)) return;
     for (const name of names) {
       const raw = rule.declarations.get(name);
-      if (raw === undefined || !element.matches(rule.selector)) continue;
+      if (raw === undefined || !element.matches(selector)) continue;
       const weight = rule.weight + (raw.endsWith('!important') ? 1e9 : 0);
       if (!best || weight > best.weight || (weight === best.weight && order >= best.order)) best = { weight, order, name, raw: raw.replace(/\s*!important$/, '') };
     }

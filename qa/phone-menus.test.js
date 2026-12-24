@@ -181,6 +181,39 @@ describe('the way back in the long panels of a phone', () => {
     close();
   });
 
+  it.each(Object.keys(BACK))('%s: an arrow above the way back shows that more follows, until the end is reached', async (name) => {
+    close();
+    const panel = one('#overlay .panel'), sizes = { scrollHeight: 500, clientHeight: 300 };
+    for (const size of Object.keys(sizes)) Object.defineProperty(panel, size, { configurable: true, get: () => sizes[size] });
+    const later = () => new Promise((done) => { setTimeout(done); });
+    const arrow = (screen) => {
+      let bar = $(BACK[name]);
+      while (bar !== panel && raw(bar, 'position', screen) !== 'sticky') bar = bar.parentElement;
+      if (bar === panel) return false;
+      const found = value(bar, ['top'], screen, '::after');
+      return value(bar, ['content'], screen, '::after')?.raw === "''" && pixels(found.raw, screen) < 0;
+    };
+    OPEN[name]();
+    await later();
+    for (const screen of PHONES) expect(arrow(screen), screen.name).toBe(true);
+    for (const screen of [...TABLET, ...DESKTOP]) expect(arrow(screen), screen.name).toBe(false);
+    panel.scrollTop = 200;
+    panel.dispatchEvent(new Event('scroll'));
+    for (const screen of PHONES) expect(arrow(screen), `${screen.name}, at the end`).toBe(false);
+    // The list grows while it is open, as Items does when the hub answers.
+    sizes.scrollHeight = 700;
+    panel.append(document.createElement('p'));
+    await later();
+    expect(arrow(SMALLEST), 'more rows').toBe(true);
+    // A phone that is turned has room for all of it.
+    sizes.clientHeight = 700;
+    panel.scrollTop = 0;
+    window.dispatchEvent(new Event('resize'));
+    expect(arrow(SMALLEST), 'turned').toBe(false);
+    for (const size of Object.keys(sizes)) delete panel[size];
+    close();
+  });
+
   it('opens every panel at its top, wherever the one before was left', () => {
     close();
     const panel = one('#overlay .panel');

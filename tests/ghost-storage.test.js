@@ -210,13 +210,16 @@ describe('ghost storage (RACE-003)', () => {
       writeSave: async (data) => { if (refuse) throw Object.assign(new Error('offline'), { code: 'offline' }); return { data, updatedAt: 2 }; },
     };
     const account = createRecordBook({ storage: nearlyFull(), pushDelayMs: 1 });
-    await account.follow({ bankable: true, playerId: 'player-a', api });
-    noteTrial(account, trialRecordId('track02'), null, run(310));
-    await account.flush();
-    assert.deepEqual(account.takeStorageNotice(), { kind: 'hub', text: 'Progress not saved: the hub did not get it, and this browser’s storage is full.' });
-    // Otherwise the store tries again until the process is stopped.
-    refuse = false;
-    await account.flush();
+    try {
+      await account.follow({ bankable: true, playerId: 'player-a', api });
+      noteTrial(account, trialRecordId('track02'), null, run(310));
+      await account.flush();
+      assert.deepEqual(account.takeStorageNotice(), { kind: 'hub', text: 'Progress not saved: the hub did not get it, and this browser’s storage is full.' });
+    } finally {
+      // Otherwise the store tries again until the process is stopped, also when a check fails.
+      refuse = false;
+      await account.flush();
+    }
 
     // One with room again after all.
     const roomy = nearlyFull(), write = roomy.setItem;

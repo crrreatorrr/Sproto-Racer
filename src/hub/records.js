@@ -605,7 +605,7 @@ export function createRecordBook(opts = {}) {
     unsaved: () => unsaved,
     /** False when this browser refuses to store the progress. It then lasts until the page is closed, unless an account has it. */
     keeps: () => keeps,
-    /** It is not, because the storage is full. */
+    /** True when this browser does not store the progress because its storage is full. */
     full: () => !keeps && refusal === 'full',
     hold() {
       store.hold();

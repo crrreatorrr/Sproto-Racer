@@ -126,7 +126,7 @@ describe('hub login', () => {
     }
   });
 
-  it('a failed redeem, an expired session, or another game stays out of this account', async () => {
+  it('a failed redeem, a signed-out session, or another game stays out of this account', async () => {
     const bad = await startHub({
       api: api(null, async () => { throw Object.assign(new Error('ticket_used'), { code: 'ticket_used' }); }),
       starting: true,
@@ -134,12 +134,11 @@ describe('hub login', () => {
     assert.equal(bad.status, 'error');
     assert.equal(bad.code, 'ticket_used');
 
-    const expired = await startHub({
-      api: api(sessionFor({ expiresAt: 5 })),
-      starting: true,
-      now: () => 10,
-    }).ready;
-    assert.equal(expired.code, 'session_expired');
+    // The SDK drops a session that the hub has signed out. Its other endings: tests/hub-session-end.test.js.
+    const over = { sessionState: () => ({ status: 'ended', reason: 'signed_out', savesContinue: false }) };
+    const signedOut = await startHub({ api: { ...api(null), ...over }, starting: true }).ready;
+    assert.equal(signedOut.failure, 'session');
+    assert.equal(signedOut.playerId, null);
 
     const other = await startHub({ api: api(sessionFor({ game: 'sproto-fighter' })), starting: true }).ready;
     assert.equal(other.status, 'offline');
@@ -202,7 +201,9 @@ describe('the account chip', () => {
     assert.equal(hubChipText(chip({ status: 'error', error: 'bad_game', failure: 'other', owner: 'device', sync: 'local' })), 'Hub sign-in failed · saves on this browser');
     assert.equal(hubChipText(chip({ status: 'error', error: 'x', owner: 'device', sync: 'local' })), 'Hub sign-in failed · saves on this browser');
     // A session that ended keeps the account's book open here, but nothing reaches the cloud (HUB-2).
-    assert.equal(hubChipText(chip({ status: 'error', error: 'session_closed', failure: 'session' })), 'Hub session ended. Open the game from the hub again · saves on this browser');
+    assert.equal(hubChipText(chip({ status: 'error', error: 'session_closed', failure: 'session' })), 'Hub session ended · saves on this browser');
+    // Most endings only stop online races and rewards: saves still reach the cloud.
+    assert.equal(hubChipText(chip({ ended: true })), 'Hub session ended · times in the cloud');
   });
 
   it('paints the paddock chip and hides the race chip until an account is signed in', () => {

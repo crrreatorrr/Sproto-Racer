@@ -193,8 +193,10 @@ export function createOnlineFlow(options) {
 
   // ---- Whether this account can race online now ----
 
-  function signInTrouble() {
+  /** `goingBack`: to the room or race this page was in. The hub lets a player do that for as long as it knows them. */
+  function signInTrouble(goingBack = false) {
     const link = hub?.link;
+    if (link?.ended && !(goingBack && link.ended.savesContinue)) return 'session_closed';
     if (link?.status === 'error') return 'signin_' + (Object.hasOwn(FAILURE_TEXT, link.failure ?? '') ? link.failure : 'other');
     return link?.status === 'connected' || link?.status === 'guest' ? '' : 'not_signed_in';
   }
@@ -231,7 +233,7 @@ export function createOnlineFlow(options) {
     }
     if (mine !== run) return;
     try {
-      const trouble = signInTrouble();
+      const trouble = signInTrouble(!!then);
       if (trouble) throw coded(trouble);
       const line = await connect(hub, { reconnect: { ...RECONNECT } });
       if (mine !== run) {
@@ -410,7 +412,7 @@ export function createOnlineFlow(options) {
     const { kind, from, again } = way;
     const message = messageFor(err);
     const { code } = message;
-    if (message.action === 'hub' || message.action === 'reload' || NO_RACING.has(code)) {
+    if (message.action === 'signin' || message.action === 'reload' || NO_RACING.has(code)) {
       block(err);
       return;
     }

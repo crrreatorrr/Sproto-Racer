@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SDK_NEXT } from '../src/hub/sdk-next.js';
 import { bindOnlineScreen, onlineScreenHtml, patchOnlineScreen } from '../src/online/screens.js';
 
 const ACTIONS = ['find', 'showCreate', 'create', 'showCode', 'join', 'cancel', 'ready', 'leave', 'back', 'retry', 'again', 'raceAgain',
-  'changeRacer', 'openHub', 'reload', 'close'];
+  'changeRacer', 'signIn', 'reload', 'close'];
 const heading = (title) => `<h2 id="panel-title">${title}<i aria-hidden="true">///</i></h2>`;
 const view = (screen, more = {}) => ({
   screen, kind: null, message: null, racer: { car: 'Apex', driver: 'Pip' }, playersOnline: null,
@@ -117,7 +118,7 @@ describe('blocked and error', () => {
   const message = (action, text = 'The hub is not answering.') => ({ code: 'x', title: 'No connection', text, action });
 
   it('offers the way on that the message names', () => {
-    for (const [action, label, call] of [['hub', 'Open the hub', 'openHub'], ['reload', 'Reload the page', 'reload'], ['retry', 'Try again', 'retry']]) {
+    for (const [action, label, call] of [['signin', SDK_NEXT ? 'Sign in' : 'Open the hub', 'signIn'], ['reload', 'Reload the page', 'reload'], ['retry', 'Try again', 'retry']]) {
       expectPress(view('blocked', { message: message(action) }), label, call);
       expect(document.activeElement.textContent).toBe(label);
       expectPress(view('error', { message: message(action) }), label, call);

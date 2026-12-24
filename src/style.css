@@ -10,11 +10,11 @@
 .hub-account{display:block;max-width:min(100%,420px)}
 .hub-account[data-hub="error"],.panel .hub-line[data-hub="error"]{white-space:normal}
 .hub-account[data-hub="connected"],.hub-account[data-hub="guest"]{color:var(--lime)}
-.hub-account[data-hub="error"]{color:var(--orange)}
+.hub-account:is([data-hub="error"],[data-hub="ended"]){color:var(--orange)}
 #hub-account-race{max-width:200px;margin-top:4px;font-size:9px;letter-spacing:.04em}
 .panel .hub-line{margin:0 0 12px;font:700 11px var(--mono);letter-spacing:.04em;color:var(--soft)}
 .panel .hub-line[data-hub="connected"],.panel .hub-line[data-hub="guest"]{color:var(--lime)}
-.panel .hub-line[data-hub="error"]{color:var(--orange)}
+.panel .hub-line:is([data-hub="error"],[data-hub="ended"]){color:var(--orange)}
 .panel p.save-warning{color:var(--orange);font-weight:700}
 .hub-relics-row{display:grid;gap:6px;margin:-4px 0 12px}
 .hub-relic-caption,.garage-relics{margin:0;color:var(--soft);font:700 10px var(--mono);letter-spacing:.04em}

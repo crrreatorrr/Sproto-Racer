@@ -409,14 +409,14 @@ function assertNothingLeft(t, when) {
 }
 
 describe('opening the online menu', () => {
-  it('sends a player who did not come from the hub there, and connects to nothing', async () => {
+  it('sends a player without a hub session to sign in, and connects to nothing', async () => {
     for (const status of ['offline', 'connecting']) {
       const t = page({ link: { status } });
       t.flow.open();
       await settle();
       assert.equal(t.view.screen, 'blocked');
       assert.equal(t.view.message.code, 'not_signed_in');
-      assert.equal(t.view.message.action, 'hub');
+      assert.equal(t.view.message.action, 'signin');
       assert.deepEqual(t.hub.log, []);
       t.flow.close();
       assertNothingLeft(t, status);
@@ -428,8 +428,16 @@ describe('opening the online menu', () => {
       const t = page({ link: { status: 'error', failure } });
       t.flow.open();
       await settle();
-      assert.deepEqual([t.view.screen, t.view.message.code, t.view.message.action], ['blocked', code, 'hub']);
+      assert.deepEqual([t.view.screen, t.view.message.code, t.view.message.action], ['blocked', code, 'signin']);
     }
+  });
+
+  it('asks for a new sign-in when the session has ended, also while saves go on', async () => {
+    const t = page({ link: { status: 'connected', ended: { reason: 'superseded', savesContinue: true } } });
+    t.flow.open();
+    await settle();
+    assert.deepEqual([t.view.screen, t.view.message.code, t.view.message.action], ['blocked', 'session_closed', 'signin']);
+    assert.deepEqual(t.hub.log, []);
   });
 
   it('waits for the sign-in that is under way', async () => {
@@ -1600,6 +1608,24 @@ describe('a page that was loaded again', () => {
     assert.equal(t.match.matchId, race.matchId);
   });
 
+  it('goes back too when the hub session ended meanwhile, for as long as the hub knows the player', async () => {
+    const { t } = await reloaded((page_) => { page_.link.ended = { reason: 'superseded', savesContinue: true }; });
+    await t.on('race');
+    assert.equal(t.view.note, 'You are back.');
+    // Another race needs a new sign-in all the same.
+    t.flow.close();
+    t.flow.open();
+    await settle();
+    assert.deepEqual([t.view.screen, t.view.message.code], ['blocked', 'session_closed']);
+  });
+
+  it('says that the player is signed out instead of trying', async () => {
+    const { t } = await reloaded((page_) => { Object.assign(page_.link, { status: 'error', ended: { reason: 'signed_out', savesContinue: false } }); });
+    await t.on('blocked');
+    assert.deepEqual([t.view.message.code, t.view.message.action], ['session_closed', 'signin']);
+    assert.deepEqual(t.hub.log, []);
+  });
+
   it('does not go back into that race later, when something else needs another try', async () => {
     const { t, race } = await reloaded();
     await t.on('race');
@@ -2182,7 +2208,7 @@ describe('what it says', () => {
     for (const code of CODES) {
       const { title, text, action, ...rest } = messageFor(failing(code));
       assert.deepEqual(rest, { code });
-      assert.ok([null, 'hub', 'reload', 'retry'].includes(action), code);
+      assert.ok([null, 'signin', 'reload', 'retry'].includes(action), code);
       for (const words of [title, text]) {
         assert.ok(words.length > 5, code);
         assert.doesNotMatch(words, /!|_|n't|['’](re|ll|ve|d|m)\b|undefined|null|RPC|socket|token/i, `${code}: ${words}`);

@@ -24,7 +24,11 @@ Testing is done muted:
 
 ## Hub account
 
-The paddock uses the same login as the [metaverse hub](https://github.com/crrreatorrr/metaverse-hub). A visit from the plaza arrives with `#t=<ticket>`. The game redeems it for that hub account and shows the username (a hub guest shows as Guest). Time-trial records for that account sync through the hub cloud save. Play opened on its own keeps this browser's records and does not copy them into an account.
+The paddock uses the same login as the [metaverse hub](https://github.com/crrreatorrr/metaverse-hub). A visit from the plaza arrives with `#t=<ticket>`. The game redeems it for that hub account and shows the username (a hub guest shows as Guest). Time-trial records for that account sync through the hub cloud save. Play opened on its own keeps this browser's records. The main menu has a Sign in button, which goes to the hub and back to the same address. After that the game asks once whether the times and story of this browser belong to the account, and adds them only after a yes. Ghosts stay in this browser.
+
+The hub session can end during a visit, for example after 6 hours. Saves usually go on; the game says so at the main menu, never during a race.
+
+The button, the question, that message and the items below need hub-sdk 0.17.0. With an older vendored SDK they stay hidden and their tests skip themselves ([`src/hub/sdk-next.js`](src/hub/sdk-next.js)).
 
 `npm test` covers the visit, the name, and the records. The vendored SDK is `@metaverse/hub-sdk` 0.16.1 in `vendor/hub-sdk`. It lists `sproto-racer`, so a plaza ticket redeems and the paddock shows the hub username. A failed sign-in says why in one plain sentence; the code is in the browser console. Opened with no ticket, it stays "Not signed in".
 

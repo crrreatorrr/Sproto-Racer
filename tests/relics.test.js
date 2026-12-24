@@ -171,13 +171,10 @@ describe('relics from the hub account', () => {
     assert.equal(other.relicsFromAccount, false);
     assert.deepEqual(other.relics, []);
 
-    const expired = await startHub({
-      api: api(sessionFor({ expiresAt: 5 }), { relics: ['cones_tip'] }),
-      starting: true,
-      now: () => 10,
-    }).ready;
-    assert.equal(expired.status, 'error');
-    assert.deepEqual(expired.relics, []);
+    const over = { sessionState: () => ({ status: 'ended', reason: 'signed_out', savesContinue: false }) };
+    const signedOut = await startHub({ api: { ...api(null, { relics: ['cones_tip'] }), ...over }, starting: true }).ready;
+    assert.equal(signedOut.status, 'error');
+    assert.deepEqual(signedOut.relics, []);
 
     const solo = await startHub({ api: null, starting: false }).ready;
     assert.equal(solo.relicsFromAccount, false);

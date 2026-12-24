@@ -14,7 +14,9 @@ import { emptyStory, mergeStory, repairStory, storyFromCloud, storyToCloud } fro
  * `get`, `commit` and the exported normalizers still hand out frames as arrays.
  *
  * Play outside a hub session keeps the browser's own records, including ghosts saved before
- * this store existed. An account's records never mix with that copy or with another account.
+ * this store existed. A signed-in player is asked once whether that progress is theirs, and only a
+ * yes adds it to the account (`importRecords`). The browser's own copy stays as it is. Two accounts
+ * never mix.
  */
 
 const TRACK_ID = /^[a-z0-9][a-z0-9-]{0,31}$/;
@@ -226,6 +228,33 @@ export function recordsCloudBody(value) {
   return story.length ? { v: 1, trials, story } : { v: 1, trials };
 }
 
+const cloudText = (value) => {
+  const { trials, story = [] } = recordsCloudBody(value);
+  return JSON.stringify([Object.keys(trials).sort().map((id) => [id, trials[id]]), story]);
+};
+
+/**
+ * The account's records with this device's added, or null when the account would gain nothing.
+ * Times and story flags are all there is in a record: Relics, items, Tickets and settings are not
+ * kept here, so they cannot come along. A time is never posted anywhere, so a made-up one fools only
+ * its owner. A ghost comes along in this browser and never goes to the cloud.
+ */
+export function importRecords(device, account) {
+  const merged = mergeRecords(account, device);
+  return cloudText(merged) === cloudText(account) ? null : merged;
+}
+
+/** What `importRecords` would add, in short lines for the question. */
+export function importSummary(device, account) {
+  const had = recordsCloudBody(account), next = recordsCloudBody(mergeRecords(account, device));
+  const same = (id) => JSON.stringify(had.trials[id]) === JSON.stringify(next.trials[id]);
+  // A layout that can no longer be driven is added too, without a word: the player cannot see it.
+  const circuits = new Set(Object.keys(next.trials).filter((id) => next.trials[id].lay === TRIAL_LAYOUT && !same(id)).map(baseSlot));
+  const moments = (next.story ?? []).filter((flag) => !had.story?.includes(flag)).length;
+  const line = (count, one) => (count ? [`${count} ${one}${count === 1 ? '' : 's'}`] : []);
+  return [...line(circuits.size, 'best time'), ...line(moments, 'story moment')];
+}
+
 export function recordsFromCloud(data) {
   return { trials: trialsOf({ trials: cloudRows(data) }), story: storyFromCloud(data?.story) };
 }
@@ -351,7 +380,7 @@ export const STORAGE_NOTICES = Object.freeze({
 /** A key holding a whole progress copy (the device's, or an account's). */
 const isProgressKey = (key) => key === RECORD_KEY || (key.startsWith(`${RECORD_KEY}@`) && !key.endsWith(':unsynced'));
 
-/** The progress text without the ghosts in `dropped` (record id -> packed frames). */
+/** The progress text without the ghosts in `dropped` (packed frames). */
 function withoutGhosts(text, dropped) {
   let value;
   try {
@@ -362,8 +391,8 @@ function withoutGhosts(text, dropped) {
   const trials = value?.trials;
   if (!trials || typeof trials !== 'object') return text;
   let changed = false;
-  for (const [id, trial] of Object.entries(trials)) {
-    if (trial?.frames && dropped.get(baseSlot(id)) === trial.frames) {
+  for (const trial of Object.values(trials)) {
+    if (trial?.frames && dropped.has(trial.frames)) {
       delete trial.frames;
       changed = true;
     }
@@ -382,8 +411,9 @@ export function createRecordBook(opts = {}) {
   // A failed local write (RACE-003). While a new record is written, a progress copy that does
   // not fit is written again without that record's ghost: the time is kept, the frames are not.
   // That ghost stays out of every later write on this page, so a story flag still saves.
-  const dropped = new Map();
-  let committing = null;
+  // An import does the same with the ghosts it brings. Those stay in the device's own copy.
+  const dropped = new Set();
+  let adding = [];
   let quiet = false;
   const told = new Set();
   let unread = null;
@@ -404,8 +434,9 @@ export function createRecordBook(opts = {}) {
         source.setItem(key, text);
         return;
       } catch (error) {
-        if (committing && dropped.get(committing.id) !== committing.frames) {
-          dropped.set(committing.id, committing.frames);
+        const fresh = adding.filter((frames) => !dropped.has(frames));
+        if (fresh.length) {
+          for (const frames of fresh) dropped.add(frames);
           const lean = withoutGhosts(value, dropped);
           if (lean !== text) {
             try {
@@ -430,12 +461,19 @@ export function createRecordBook(opts = {}) {
     pushDelayMs: opts.pushDelayMs,
     retryDelayMs: opts.retryDelayMs,
     readLegacy: (kv) => legacyTrials(storage ?? kv),
+    import: { from: importRecords, summary: importSummary },
     onError: (err) => {
       console.warn('[hub] cloud save failed', err?.code ?? err);
       try { onSyncError?.(err); } catch { /* the store retries */ }
     },
   });
-  store.subscribe(emit);
+  /** The last cloud save failed. Trying again (`syncing`) does not change that, only getting through does. */
+  let unsaved = false;
+  store.subscribe(() => {
+    const now = store.sync();
+    if (now !== 'syncing') unsaved = now === 'offline' || now === 'error';
+    emit();
+  });
 
   /**
    * Move the per-circuit ghosts of older builds into the device copy, then delete each key whose
@@ -453,12 +491,7 @@ export function createRecordBook(opts = {}) {
       quiet = false;
     }
     if (!store.persistent()) return;
-    let saved;
-    try {
-      saved = normalizeStoredRecords(JSON.parse(source.getItem(RECORD_KEY) || 'null'));
-    } catch {
-      return;
-    }
+    const saved = deviceRecords();
     for (const row of rows) {
       const kept = Object.entries(row.trials).every(([slot, trial]) => compareTrials(trialAt(saved.trials, slot, trial.length), trial) >= 0);
       if (!kept) continue;
@@ -466,6 +499,14 @@ export function createRecordBook(opts = {}) {
     }
   }
   importLegacy();
+
+  function deviceRecords() {
+    try {
+      return normalizeStoredRecords(JSON.parse(source.getItem(RECORD_KEY) || 'null'));
+    } catch {
+      return emptyRecords();
+    }
+  }
 
   return {
     /** The record at `length`, the playable circuit's. Without it, the best at any length. */
@@ -493,7 +534,7 @@ export function createRecordBook(opts = {}) {
       const trial = normalizeTrial({ ...result, layout: TRIAL_LAYOUT });
       if (!trial) return this.get(trackId, result?.length);
       const frames = trial.frames ? packed(trial.frames) : null;
-      committing = frames ? { id: trackId, frames } : null;
+      adding = frames ? [frames] : [];
       try {
         store.update((current) => {
           const trials = Object.create(null);
@@ -502,7 +543,7 @@ export function createRecordBook(opts = {}) {
           return { trials, story: current.story ?? emptyStory() };
         });
       } finally {
-        committing = null;
+        adding = [];
       }
       // Only the progress store keeps the record now. The old per-circuit key is not written.
       return this.get(trackId, trial.length);
@@ -513,6 +554,7 @@ export function createRecordBook(opts = {}) {
     sync() {
       return this.owner() === 'account' ? store.sync() : 'local';
     },
+    unsaved: () => unsaved,
     hold() {
       store.hold();
     },
@@ -521,14 +563,40 @@ export function createRecordBook(opts = {}) {
       if (link && link.bankable && link.playerId && api?.loadSave && api?.writeSave) {
         onSyncError = (err) => link.noteSessionError?.(err);
         try {
-          await store.attach({ loadSave: () => api.loadSave(), writeSave: (data, o) => api.writeSave(data, o) }, link.playerId);
+          // The SDK itself, not a wrapper: the store also needs its calls for the import, and its word
+          // that the page is about to leave.
+          await store.attach(api, link.playerId);
           return;
         } catch (err) {
           console.warn('[hub] could not attach the hub account', err);
         }
       }
       onSyncError = null;
-      store.release();
+      // Only a page without an account goes back to the device's own progress. What was driven for an account
+      // stays with it when its session ends, for the next sign-in: an import happens once, so progress that
+      // went to the device could never get back.
+      if (store.owner().kind !== 'account') store.release();
+    },
+    /**
+     * Whether to ask the player about the progress of this device: null, or
+     * `{ accountName, summary, accept(), decline() }`. Ask once `follow` is through.
+     */
+    async importOffer() {
+      if (!store.importOffer) return null;
+      // The store asks only when the cloud has everything. What was saved during the first sync, such as a
+      // story moment, would wait 1.5 s for the next one, and by then nobody asks any more.
+      for (let i = 0; i < 3 && store.sync() === 'syncing'; i += 1) await store.flush();
+      const offer = await store.importOffer();
+      if (!offer) return null;
+      return {
+        ...offer,
+        accept() {
+          adding = Object.values(deviceRecords().trials).flatMap((trial) => (trial.frames ? [trial.frames] : []));
+          quiet = true;
+          // The store writes the account's copy before its first wait.
+          try { return offer.accept(); } finally { adding = []; quiet = false; }
+        },
+      };
     },
     flush() {
       return store.flush();

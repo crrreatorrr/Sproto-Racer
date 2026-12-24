@@ -1,3 +1,4 @@
+import './hub/visit.js';
 import * as THREE from 'three';
 import './style.css';
 import './race-menus.css';
@@ -38,7 +39,9 @@ import {laneCeiling,lapOf,nextCell} from './sim/sky.js';
 import {CIRCUITS,createTrackSample} from './sim/track-core.js';
 import {createSimWorld} from './sim/world.js';
 import {bootHub} from './hub/boot.js';
-import {chipFrom,paintAccount} from './hub/account.js';
+import {chipFrom,paintAccount,paintSignIn} from './hub/account.js';
+import {SDK_NEXT} from './hub/sdk-next.js';
+import {endedText,paintEndedNotice,paintImportQuestion,paintImportResult} from './hub/notices.js';
 import {paintRelics} from './hub/relics.js';
 import {holdButton,secondFingerTap} from './hud-touch.js';
 import {TOUCH_TIP,createTouchDrive,touchHelp} from './touch-drive.js';
@@ -149,13 +152,58 @@ if(import.meta.env.DEV&&perf.enabled)window.__sprotoRace={get runner(){return ru
 function showAccount(){
   const chip=chipFrom(hub.link,hub.records);
   document.querySelectorAll('[data-hub-account]').forEach(el=>paintAccount(el,chip));
+  paintSignIn($('hub-signin'),hub.link);
   paintRelics($('hub-relic-caption'),$('hub-relics'),hub.relics.view());
 }
 hub.link.subscribe(showAccount);
-hub.records.subscribe(()=>{session.reloadBest();showAccount();});
+hub.records.subscribe(()=>{
+  session.reloadBest();showAccount();
+  // A save that fails, or gets through after all, changes what the open notice may say.
+  const said=modal==='hub-ended'&&hub.link.ended?endedText(hub.link.ended,hub.records.unsaved()):'';
+  if(said&&$('notice-text').textContent!==said)$('notice-text').textContent=said;
+});
 hub.relics.subscribe(showAccount);
 showAccount();
 attachFeedbackSdk(hub.link.api);
+// What the hub has to say or ask, kept until the player is at the main menu with nothing open:
+// never during a race, and never on top of another panel.
+const notices=[];
+// Until the hub has answered, this page may still go back into an online room by itself (offerOnline).
+let noticesWait=true;
+hub.ready.then(()=>{noticesWait=false;});
+// Whether saves went on in the ending that the player was told about. Null: none was told.
+let endingTold=null;
+hub.link.subscribe(()=>{
+  const {ended}=hub.link;
+  if(!ended){endingTold=null;return;}
+  if(!SDK_NEXT)return;
+  // An ending is told once, and once more when saves have stopped since.
+  if(endingTold===false||endingTold===ended.savesContinue||notices.includes(tellEnding))return;
+  if(modal==='hub-ended')tellEnding();else notices.push(tellEnding);
+});
+function tellEnding(){
+  const {ended}=hub.link;
+  if(!ended)return;
+  endingTold=ended.savesContinue;
+  showNotice('hub-ended',root=>paintEndedNotice(root,ended,hub.records.unsaved(),{signIn:signInAtHub,close:closePanel}));
+}
+hub.ready.then(()=>hub.records.importOffer?.()).then(offer=>{
+  if(offer)notices.push(()=>showNotice('hub-import',root=>paintImportQuestion(root,offer,{
+    close:closePanel,changed:()=>resultsGuard.open(performance.now()),tell:result=>notices.push(()=>showNotice('hub-import',root=>paintImportResult(root,result,closePanel))),
+  })));
+}).catch(error=>console.warn('[hub] no import question',error));
+function showNotice(name,paint){
+  resultsGuard.open(performance.now());
+  showPanel(name,'');
+  const dialog=$('overlay').firstElementChild,first=paint(dialog);
+  // Read out with the title, before the button that gets the focus.
+  dialog.setAttribute('aria-describedby','notice-text');
+  first.focus({preventScroll:true});
+}
+function nextNotice(){
+  if(!notices.length||noticesWait||modal||garage.active||hubLeaving||$('lobby').dataset.view!=='main')return;
+  notices.shift()();
+}
 function stampAccount(){
   const el=document.createElement('p');
   el.className='hub-line';
@@ -261,11 +309,12 @@ window.addEventListener('blur',releaseHudTouches);
 function showPanel(name,html,back=null){
   releaseHudTouches();
   const overlay=$('overlay');
+  overlay.firstElementChild.removeAttribute('aria-describedby');
   if(!modal)modalOrigin=document.activeElement;
   panelBack=back;
   $('lobby').inert=true;$('game').inert=true;
   overlay.dataset.panel=name;
-  overlay.classList.toggle('timing', ['pause','settings','driving','race-exit','restart','hub-exit','online'].includes(name));
+  overlay.classList.toggle('timing', ['pause','settings','driving','race-exit','restart','hub-exit','online','hub-ended','hub-import'].includes(name));
   const id=screen==='game'?track.id:'track07';
   overlay.style.setProperty('--course-photo','url('+courseImage(id==='track07'?'breakwater-bend':id)+')');
   const pad=input.rawPad();
@@ -449,6 +498,19 @@ function stillHere(){
 window.addEventListener('pageshow',stillHere);
 window.addEventListener('pagehide',()=>clearTimeout(hubLeaveTimer));
 $('return-hub').onclick=()=>returnToHub();
+// The hub sends the player back to this page, signed in or not. The room of an online race is not
+// part of the way back.
+let signInLeft=false;
+function signInAtHub(){
+  if(hubLeaving)return;
+  signInLeft=true;
+  onlineFlow.forget();
+  hub.link.signIn();
+}
+// Back from the hub can bring out this very page as it was left. Who is signed in may have changed since.
+// Not in a race, which can only have begun after a trip that was stopped, and not without a network.
+window.addEventListener('pageshow',e=>{if(e.persisted&&signInLeft&&screen==='lobby'&&navigator.onLine)location.reload();});
+$('hub-signin').onclick=signInAtHub;
 $('radio-skip').onclick=()=>{pageStory.skip();};
 $('paddock-note').onclick=()=>{$('paddock-note').hidden=true;};
 const options=(arr,value)=>arr.map(([v,t])=>`<option value="${v}" ${String(v)===String(value)?'selected':''}>${t}</option>`).join('');
@@ -700,7 +762,7 @@ const onlineActions={
   // The race starts from a message, not a press, so sound is unlocked by the press before it.
   ready(on){audio.unlock();onlineFlow.ready(on);},
   changeRacer(){closePanel();garage.open({inspect:true,onClose:()=>onlineFlow.open()});},
-  openHub:()=>returnToHub(),reload:()=>location.reload(),
+  signIn:signInAtHub,reload:()=>location.reload(),
   close(){if(screen==='game')home();else onlineFlow.close();},
 };
 function loadRoomCourse(id){
@@ -930,7 +992,7 @@ function menuPad(){
   if(!pad){navPrev=[];return;}
   const down=padEdges(pad);
   let edge=down.map((v,i)=>v&&!navPrev[i]);navPrev=down;
-  if(modal==='finish')edge=edge.map((v,i)=>v&&!resultsGuard.blocks('pad'+i,performance.now()));
+  if(guardedPanels.has(modal))edge=edge.map((v,i)=>v&&!resultsGuard.blocks('pad'+i,performance.now()));
   // The room code field spells with the pad (src/online/code-pad.js), also while a button is held.
   if(modal&&!controllerOpen&&document.activeElement?.padPress?.(edge,down,performance.now()))return;
   if(!edge.some(Boolean)||controllerOpen)return;
@@ -973,16 +1035,21 @@ function menuPad(){
     else if(current&&action.type!=='none')current.click();
   }
 }
-// Keys that would press, leave or move about the results panel (src/results-guard.js).
+// Keys that would press, leave or move about a panel that opens by itself: the results, and what the
+// hub has to say (src/results-guard.js).
 const resultsGuard=createResultsGuard();
+const noticePanels=new Set(['hub-ended','hub-import']);
+const guardedPanels=new Set(['finish',...noticePanels]);
+// The tap that was meant for the menu under it: an import cannot be undone.
+$('overlay').addEventListener('click',e=>{if(noticePanels.has(modal)&&resultsGuard.early(performance.now())){e.preventDefault();e.stopPropagation();}},true);
 const resultsKeys=new Set(['Space','Enter','NumpadEnter','KeyP','Escape','ArrowLeft','ArrowUp','ArrowRight','ArrowDown']);
 let ignoredKey=null;
 window.addEventListener('keydown',e=>{
-  if(modal==='finish'&&resultsKeys.has(e.code)&&resultsGuard.blocks(e.code,performance.now(),e.repeat)){ignoredKey=e;e.preventDefault();}
+  if(guardedPanels.has(modal)&&resultsKeys.has(e.code)&&resultsGuard.blocks(e.code,performance.now(),e.repeat)){ignoredKey=e;e.preventDefault();}
   resultsGuard.down(e.code);
 },true);
 // Some browsers press a button on the key-up of Space.
-window.addEventListener('keyup',e=>{if(resultsGuard.up(e.code)&&modal==='finish'&&resultsKeys.has(e.code))e.preventDefault();},true);
+window.addEventListener('keyup',e=>{if(resultsGuard.up(e.code)&&guardedPanels.has(modal)&&resultsKeys.has(e.code))e.preventDefault();},true);
 window.addEventListener('blur',()=>resultsGuard.clear());
 window.addEventListener('keydown',e=>{
   if(e===ignoredKey)return;
@@ -1363,6 +1430,7 @@ function frameStep(now){
  const c=input.poll();
  if(controllerOpen){menuPad();if(racingOn())raceFrame(now,dt,rawDt,null);return;}
  if(screen==='lobby'){
+   nextNotice();
    menuPad();if(garage.active&&w&&h)paddock.render(renderer,animation,w,h);
    perf.recordFrame(rawDt*1000,renderer,now);
    const byTouch=input.deviceName==='Touch';

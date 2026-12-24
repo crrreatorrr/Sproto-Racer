@@ -3,6 +3,7 @@
 // while the screen stays the same.
 
 import './online.css';
+import { SDK_NEXT } from '../hub/sdk-next.js';
 import { wireCodePad } from './code-pad.js';
 
 const SLOW_SEARCH = 30; // s without another player before a private room is offered
@@ -28,8 +29,9 @@ const rows = (...buttons) => `<div class="timing-rows">${buttons.join('')}</div>
 const inlineMessage = (message, id = '') =>
   `<p class="online-message" role="alert"${id && ` id="${id}"`}>${message ? `${message.title ? `<b>${esc(message.title)}</b> ` : ''}${esc(message.text)}` : ''}</p>`;
 
-const ACTION_LABELS = { hub: 'Open the hub', reload: 'Reload the page', retry: 'Try again' };
-const ACTION_CALLS = { hub: 'openHub', reload: 'reload', retry: 'retry' };
+// An older SDK cannot sign in from here: `signIn` only opens the hub then.
+const ACTION_LABELS = { signin: SDK_NEXT ? 'Sign in' : 'Open the hub', reload: 'Reload the page', retry: 'Try again' };
+const ACTION_CALLS = { signin: 'signIn', reload: 'reload', retry: 'retry' };
 const actionButton = (message) =>
   Object.hasOwn(ACTION_CALLS, message?.action ?? '') ? button(ACTION_CALLS[message.action], ACTION_LABELS[message.action], first()) : '';
 

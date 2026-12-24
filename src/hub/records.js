@@ -637,7 +637,6 @@ export function createRecordBook(opts = {}) {
      * `unkept` in place of `pending` when this browser has no room for what the hub did not get.
      */
     async importOffer() {
-      if (!store.importOffer) return null;
       // The store asks only when the cloud has everything. What was saved during the first sync, such as a
       // story moment, would wait 1.5 s for the next one, and by then nobody asks any more.
       for (let i = 0; i < 3 && store.sync() === 'syncing'; i += 1) await store.flush();

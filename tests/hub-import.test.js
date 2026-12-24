@@ -1,4 +1,3 @@
-// needs hub-sdk 0.17.0
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { HUB_GAME_ID, RECORD_KEY, TRIAL_LAYOUT } from '../src/hub/config.js';

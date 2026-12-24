@@ -1,9 +1,9 @@
-import { announceEarned } from './sdk-next.js';
+import { announceEarned } from '@metaverse/hub-sdk/inventory';
 
 /** `granted`: the ids to tell about. Without it the SDK looks for what this game has just given. */
 async function tell({ api, profile, ended }, show, granted) {
   // Not signed in, or the session is over: the hub has nothing to say about this player now.
-  if (!announceEarned || !api || !profile || ended) return;
+  if (!api || !profile || ended) return;
   try { await announceEarned(api, profile, show, granted); } catch (err) { console.warn('[hub] the notice could not be shown', err); }
 }
 

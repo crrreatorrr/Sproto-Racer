@@ -1,4 +1,5 @@
-import { IMPORT_TEXT, SESSION_ENDED_TEXT } from './sdk-next.js';
+import { SESSION_ENDED_TEXT } from '@metaverse/hub-sdk/core';
+import { IMPORT_TEXT } from '@metaverse/hub-sdk/progress';
 
 /**
  * What the hub makes the game ask or say, as panels of the main menu: the hub session has ended,

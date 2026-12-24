@@ -1,4 +1,4 @@
-import { usableHere } from './sdk-next.js';
+import { usableHere } from '@metaverse/hub-sdk/inventory';
 import { HUB_GAME_ID } from './config.js';
 import { errorCode, failureKind } from './link.js';
 
@@ -74,7 +74,7 @@ export function createItemBook({ ownToEarn = () => true } = {}) {
 
   const session = () => (signedIn(link) && !link.ended && !over ? link.api : null);
 
-  /** False: a hub or an SDK from before the items. Null: `init` could not read what the hub can do, so a read has to ask. */
+  /** False: a hub from before the items. Null: `init` could not read what the hub can do, so a read has to ask. */
   function hasItems(api) {
     if (without || typeof api.getInventory !== 'function') return false;
     return api.supports?.('items.v1') || (Array.isArray(link.profile?.items) ? false : null);
@@ -213,7 +213,6 @@ export function createItemBook({ ownToEarn = () => true } = {}) {
     /** What `src/hub/items-panel.js` draws. */
     view() {
       const shown = { state: 'loading', ended: false, retrying: failed && !!reading, notice: null, slots: [], own: [], title: '', toEarn: [] };
-      if (!usableHere) return { ...shown, state: 'unsupported' };
       if (!link || link.settled === false || link.status === 'connecting') return shown;
       const api = session();
       if (!api) return { ...shown, state: 'signin', ended: signedIn(link) };

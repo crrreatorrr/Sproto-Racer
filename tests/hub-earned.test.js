@@ -1,4 +1,3 @@
-// needs hub-sdk 0.17.0
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, it, mock } from 'node:test';
 import { createHubSdk } from '@metaverse/hub-sdk/core';

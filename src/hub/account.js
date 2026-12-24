@@ -3,8 +3,6 @@
  * who is signed in, and whether the time-trial records are this browser's or the account's.
  */
 
-import { SDK_NEXT } from './sdk-next.js';
-
 const SYNC_TEXT = {
   local: '',
   syncing: 'syncing your times…',
@@ -54,8 +52,7 @@ export function paintAccount(el, hub) {
 
 /** The button beside the account line, or '' when there is nothing to sign in for. */
 export function signInLabel({ status, ended }) {
-  // With an older SDK the button would lead nowhere.
-  if (!SDK_NEXT || status === 'connecting') return '';
+  if (status === 'connecting') return '';
   if (ended || status === 'offline' || status === 'error') return 'Sign in';
   return status === 'guest' ? 'Create account' : '';
 }

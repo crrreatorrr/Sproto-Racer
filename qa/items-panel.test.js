@@ -1,4 +1,3 @@
-// needs hub-sdk 0.17.0
 import { readFileSync } from 'node:fs';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockHub } from '@metaverse/hub-sdk/mock';

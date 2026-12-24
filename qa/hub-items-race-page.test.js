@@ -1,5 +1,4 @@
 // @vitest-environment-options { "url": "http://127.0.0.1:5320/?mute=1&quality=high&shadows=on" }
-// needs hub-sdk 0.17.0
 import { createHubSdk } from '@metaverse/hub-sdk/core';
 import { createMockHub } from '@metaverse/hub-sdk/mock';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';

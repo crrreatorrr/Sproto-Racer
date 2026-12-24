@@ -211,10 +211,10 @@
 /* Results and story text scrolls behind its buttons, which stay in view. */
 #overlay:is([data-panel="finish"],[data-panel="story"]) .panel-actions{position:sticky;bottom:-26px;margin-bottom:-26px;padding:10px 0 26px;background:#182326}
 @media(max-height:620px){#overlay[data-panel="finish"] .panel-actions{grid-template-columns:1fr 1fr}#overlay[data-panel="finish"] .panel-actions .primary{grid-column:1/-1}}
-/* On a phone the lists of the Test Drive do the same, under a shadow that shows that they go on. */
+/* On a phone the lists of the Test Drive do the same, and fade out above them to show that they go on. */
 @media(max-height:520px) and (max-width:999px),(max-width:679px){
-  #overlay[data-panel="tools"] .panel{scroll-padding-bottom:160px}
-  #overlay[data-panel="tools"] .panel-actions{position:sticky;bottom:-26px;margin:10px 0 -26px;padding:10px 0 26px;background:#182326;box-shadow:0 -10px 8px -6px #0009}
+  #overlay[data-panel="tools"] .panel{scroll-padding-bottom:170px}
+  #overlay[data-panel="tools"] .panel-actions{position:sticky;bottom:-26px;margin:10px 0 -26px;padding:10px 0 26px;background:#182326;box-shadow:0 -12px 12px -2px #182326}
 }
 /* Sideways, two rows of lists are in sight above the buttons. */
 @media(max-height:520px) and (max-width:999px){

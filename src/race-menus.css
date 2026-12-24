@@ -159,14 +159,15 @@
   #overlay.timing[data-panel="pause"] .timing-rows .section-break {margin-top:0;border-top-color:transparent}
 }
 /* On a phone a list longer than the screen scrolls behind the way back, which stays at the lower edge. One shadow
-   covers the edge of the panel below it, the other shows that the list goes on. */
+   covers the edge of the panel below it. In the other the list fades out, which shows that it goes on. */
 @media(max-height:520px) and (max-width:999px),(max-width:679px){
-  #overlay.timing[data-panel="settings"] .panel {scroll-padding-bottom:90px}
-  #overlay.timing[data-panel="driving"] .panel {scroll-padding-bottom:130px}
+  #overlay.timing[data-panel="settings"] .panel {scroll-padding-bottom:100px}
+  #overlay.timing[data-panel="driving"] .panel {scroll-padding-bottom:140px}
   /* Not a grid here: the button could not leave its own cell, and a plain column grows with its longest row. */
   #overlay.timing[data-panel="settings"] .timing-rows {display:flex;flex-wrap:wrap}
   #overlay.timing[data-panel="settings"] .timing-rows>* {flex:0 1 100%;min-width:0}
-  :where(#overlay.timing[data-panel="settings"]) .timing-rows .section-break,#overlay.timing[data-panel="driving"] .timing-rows {position:sticky;bottom:0;z-index:1;background:#121d21;box-shadow:0 44px #121d21,0 -10px 8px -6px #0009}
+  #overlay.timing[data-panel="settings"] .timing-rows .section-break {margin-top:12px}
+  :where(#overlay.timing[data-panel="settings"]) .timing-rows .section-break,#overlay.timing[data-panel="driving"] .timing-rows {position:sticky;bottom:0;z-index:1;background:#121d21;box-shadow:0 44px #121d21,0 -12px 12px -2px #121d21}
 }
 @media(max-height:520px) and (min-width:560px) and (max-width:999px){
   #overlay.timing[data-panel="settings"] .timing-rows>:not(.setting-note,.section-break) {flex-basis:calc(50% - 9px)}

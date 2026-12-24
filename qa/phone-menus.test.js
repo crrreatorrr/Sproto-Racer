@@ -112,11 +112,13 @@ describe('the way back in the long panels of a phone', () => {
         expect(raw(bar, 'box-shadow', screen), screen.name).toMatch(new RegExp(`^0 44px ${raw(bar, 'background', screen)}\\b`));
         expect(below, screen.name).toBeLessThanOrEqual(44);
       } else expect([px(bar, 'bottom', screen), px(bar, 'padding-bottom', screen) ?? pixels(split(raw(bar, 'padding', screen), ' ')[2], screen)], screen.name).toEqual([-below, below]);
-      // Its shadow on the list shows that there is more behind it.
-      expect(raw(bar, 'box-shadow', screen), screen.name).toMatch(/\b0 -10px 8px /);
-      // A row that gets the focus stops above it, with 4 pixels for its outline.
+      // The list fades out above it, which shows that there is more, in a colour nobody sees where the list ends.
+      const ground = raw(bar, 'background', screen);
+      expect(raw(bar, 'box-shadow', screen), screen.name).toMatch(new RegExp(`(^|,)0 -12px 12px -2px ${ground}$`));
+      if (name === 'settings') expect(px(bar, 'margin-top', screen), `${screen.name}: the last row is clear of the fade`).toBeGreaterThanOrEqual(12);
+      // A row that gets the focus stops above the fade.
       const tall = (LYING.includes(screen) ? { settings: 53, driving: 48, items: 101, tools: 59 } : { settings: 57, driving: 101, items: 109, tools: 123 })[name];
-      expect(px(panel, 'scroll-padding-bottom', screen) ?? 0, screen.name).toBeGreaterThanOrEqual(tall + below + 4);
+      expect(px(panel, 'scroll-padding-bottom', screen) ?? 0, screen.name).toBeGreaterThanOrEqual(tall + below + 16);
     }
     close();
   });
@@ -132,6 +134,7 @@ describe('the way back in the long panels of a phone', () => {
     expect(raw(one('#overlay .timing-rows'), 'display', screen)).toBe('grid');
     // Low and wide, its rows stand in two columns, and the note under one of them takes both.
     if (screen.height < 520) expect(raw(one('.setting-note'), 'grid-column', screen)).toBe('1/-1');
+    expect(raw(one('.volume-row'), 'margin', screen)).toBe('13px 0');
     expect(raw(one('.driver-tag'), 'bottom', screen)).not.toBe('auto');
     close();
     OPEN.tools();

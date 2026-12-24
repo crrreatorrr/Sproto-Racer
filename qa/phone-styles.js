@@ -134,5 +134,5 @@ export const UPRIGHT = [
   { name: '320x568', width: 320, height: 568 },
 ];
 export const TABLET = [{ name: '1024x768', width: 1024, height: 768 }, { name: '768x1024', width: 768, height: 1024 }];
-/** Windows on a desktop, three of them low. */
-export const DESKTOP = [[1280, 800], [1280, 580], [1024, 552], [1280, 500]].map(([width, height]) => ({ name: `a window of ${width}x${height}`, width, height, mouse: true }));
+/** Windows on a desktop, some of them low, and the smallest ones that are no phone. */
+export const DESKTOP = [[1280, 800], [1280, 580], [1024, 552], [1280, 500], [1000, 500], [680, 700]].map(([width, height]) => ({ name: `a window of ${width}x${height}`, width, height, mouse: true }));

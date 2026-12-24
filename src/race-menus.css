@@ -97,8 +97,8 @@
   #overlay .timing-rows .volume-row .volume-value {min-width:2.4em}
 }
 /* Beside "Rear view" there is no room for the longest names. */
-@media(max-width:420px){
-  #hero .driver-tag {top:10px;bottom:auto}
+@media(max-width:420px),(max-height:520px) and (min-width:560px) and (max-width:999px){
+  #hero .driver-tag {top:8px;bottom:auto}
 }
 /* Every phone held sideways. The first iPhone SE is the narrowest, with 568 pixels. */
 @media(max-height:520px) and (min-width:560px){
@@ -132,7 +132,6 @@
   /* The garage: the car on the left, everything to choose on the right with its buttons in view. */
   #lobby.garage-open {display:grid;grid-template-columns:minmax(0,40%) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:6px 14px;height:100svh;min-height:0;padding-block:8px max(8px,env(safe-area-inset-bottom))}
   #lobby.garage-open #hero {height:auto;min-height:0}
-  #hero .driver-tag {top:8px;right:8px;bottom:auto}
   #lobby.garage-open .paddock-info {max-height:34svh;margin:0;overflow-y:auto}
   #lobby.garage-open #garage {display:flex;flex-direction:column;grid-column:2;grid-row:1/-1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
   #garage .section-heading {margin:0 0 4px}

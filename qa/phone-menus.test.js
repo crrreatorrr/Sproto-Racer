@@ -132,6 +132,7 @@ describe('the way back in the long panels of a phone', () => {
     expect(raw(one('#overlay .timing-rows'), 'display', screen)).toBe('grid');
     // Low and wide, its rows stand in two columns, and the note under one of them takes both.
     if (screen.height < 520) expect(raw(one('.setting-note'), 'grid-column', screen)).toBe('1/-1');
+    expect(raw(one('.driver-tag'), 'bottom', screen)).not.toBe('auto');
     close();
     OPEN.tools();
     expect([raw(one('#overlay .panel-actions'), 'padding', screen), raw(one('#overlay .panel-actions'), ['margin-top', 'margin'], screen)]).toEqual([undefined, '20px']);

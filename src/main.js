@@ -330,6 +330,8 @@ function showPanel(name,html,back=null){
   const pad=input.rawPad();
   navPrev=pad?padEdges(pad):[];
   pendingEdges={};pendingSlot=null;itemHold=-1;hudItemDown=false;modal=name;syncMusic();$('overlay').hidden=false;$('overlay').firstElementChild.innerHTML=html;
+  // Every panel is drawn in the same box, which keeps how far the one before was scrolled.
+  $('overlay').firstElementChild.scrollTop=0;
   $('overlay').querySelector('.primary,button,select')?.focus({preventScroll:true});fx.pause();
 }
 function closePanel(){

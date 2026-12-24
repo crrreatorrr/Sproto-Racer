@@ -43,11 +43,16 @@
 #overlay[data-panel] .items-screen .timing-rows button {min-height:48px;touch-action:manipulation}
 #overlay .items-screen .timing-rows button[aria-disabled="true"] {opacity:.6;cursor:default}
 
+/* On a phone the list scrolls behind them. The shadow covers the edge of the panel below. */
+@media(max-height:599px),(max-width:679px){
+  #overlay[data-panel]:has(.items-screen) .panel {scroll-padding-bottom:120px}
+  #overlay[data-panel] .items-screen .timing-rows {position:sticky;bottom:0;z-index:1;background:#121d21;box-shadow:0 44px #121d21}
+}
 @media(max-width:680px){
   #overlay[data-panel]:has(.items-screen) .panel {width:min(100%,500px);padding:18px 16px}
 }
 /* A phone held sideways: the three slots stand side by side. */
-@media(max-height:520px) and (min-width:620px){
+@media(max-height:520px) and (min-width:560px){
   #overlay[data-panel]:has(.items-screen) {justify-content:center}
   #overlay[data-panel]:has(.items-screen) .panel {width:min(100%,880px);padding:12px 20px}
   #overlay[data-panel]:has(.items-screen) .panel h2 {margin-bottom:6px;font-size:30px}

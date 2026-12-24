@@ -63,14 +63,15 @@
 #overlay.timing h2 {font:italic 900 clamp(36px,5.1vw,82px)/.98 var(--display);margin:0;color:var(--paper)}
 #overlay.timing h2 i {margin-left:.13em;font-size:.7em}
 #overlay.timing .race-context {font:italic 800 clamp(16px,2.1vw,32px)/1.12 var(--display);color:var(--paper);margin:8px 0 20px}
-.timing-rows {display:grid;gap:4px}
+/* minmax: a plain column grows with its longest row, and pushed the values off a narrow phone. */
+.timing-rows {display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
 .timing-rows button,.timing-rows .setting-row {display:flex;align-items:center;justify-content:space-between;min-height:48px;gap:8px;border:1px solid transparent;border-radius:0;background:transparent;color:var(--paper);padding:7px 10px;text-align:left;font:italic 800 clamp(19px,2.5vw,43px)/1.05 var(--display)}
 .timing-rows button:focus,.timing-rows .setting-row:focus-within {background:var(--lime);color:#10191c;outline:none}
 .timing-rows button:focus::before,.timing-rows .setting-row:focus-within::before {content:'❯';font-size:.82em;margin-right:2px}
 .timing-rows button:focus {justify-content:flex-start}
 .timing-rows .section-break {margin-top:9px;border-top:1px solid #a0aaa4}
 .timing-rows button strong,.timing-rows select {margin-left:auto;color:inherit;font:inherit}
-.timing-rows .setting-row select {width:auto;max-width:45%;border:0;background:transparent;color:inherit;padding:2px;cursor:pointer}
+.timing-rows .setting-row select {width:auto;max-width:55%;border:0;background:transparent;color:inherit;padding:2px;cursor:pointer}
 .timing-rows select option {background:var(--bg);color:var(--paper)}
 #overlay.timing .setting-note {margin:0 8px;font:13px/1.2 Arial;color:var(--soft)}
 .driving-list {margin:14px 0}.driving-list div {display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--line)}
@@ -90,7 +91,15 @@
   .route-head span {display:block;text-align:left;margin-top:6px}
   #overlay.timing .panel {width:min(94%,500px)}
 }
-@media(max-height:520px) and (min-width:620px){
+/* The narrowest phones upright: a volume row has its name, slider and number side by side, also with the focus mark. */
+@media(max-width:374px){
+  #overlay.timing .panel {padding-inline:16px}
+  #overlay .timing-rows .volume-row input[type="range"] {min-width:90px}
+  #overlay .timing-rows .volume-row .volume-value {min-width:2.4em}
+  #hero .driver-tag {top:10px;bottom:auto}
+}
+/* Every phone held sideways. The first iPhone SE is the narrowest, with 568 pixels. */
+@media(max-height:520px) and (min-width:560px){
   .race-setup {min-height:0;height:100svh;padding-block:5px max(5px,env(safe-area-inset-bottom));gap:4px}
   .race-setup header h2 {font-size:28px}
   .race-setup footer {padding:3px 0 0}
@@ -102,6 +111,8 @@
   .route-head {display:block;padding:5px 10px}
   .route-head span {display:block;text-align:left}
   .route-sheet {grid-template-rows:auto minmax(60px,1fr) minmax(60px,1fr)}
+  /* The map shrinks with its frame instead of running over the buttons. */
+  .route-chart {grid-template-rows:minmax(0,1fr)}
   #overlay.timing .panel {padding:14px 22px}
   #overlay.timing h2 {font-size:32px}
   #overlay.timing .race-context {font-size:16px;margin:3px 0 7px}
@@ -109,7 +120,6 @@
   /* The long lists use the width there is, so less of them is below the edge. */
   #overlay.timing:is([data-panel="settings"],[data-panel="driving"]) .panel {width:min(100%,780px)}
   #overlay.timing:is([data-panel="settings"],[data-panel="driving"]) .timing-rows {grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 18px}
-  #overlay.timing[data-panel="settings"] .setting-note {grid-column:1/-1}
   #overlay .timing-rows .volume-row .volume-value {min-width:2.4em}
   #overlay.timing .timing-rows .section-break {margin-top:2px}
   .driving-list {display:grid;grid-template-columns:1fr 1fr;gap:0 22px;margin:6px 0}
@@ -121,6 +131,8 @@
   /* The garage: the car on the left, everything to choose on the right with its buttons in view. */
   #lobby.garage-open {display:grid;grid-template-columns:minmax(0,40%) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:6px 14px;height:100svh;min-height:0;padding-block:8px max(8px,env(safe-area-inset-bottom))}
   #lobby.garage-open #hero {height:auto;min-height:0}
+  /* Beside "Rear view" there is no room for the longest names. */
+  #hero .driver-tag {top:8px;right:8px;bottom:auto}
   #lobby.garage-open .paddock-info {max-height:34svh;margin:0;overflow-y:auto}
   #lobby.garage-open #garage {display:flex;flex-direction:column;grid-column:2;grid-row:1/-1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
   #garage .section-heading {margin:0 0 4px}
@@ -130,6 +142,33 @@
   #garage .garage-detail {gap:4px 14px;margin:8px 0}
   #garage .garage-stats {gap:2px 12px}
   #garage .garage-actions {position:sticky;bottom:0;z-index:1;margin-top:auto;padding-top:6px;background:var(--bg)}
+}
+@media(max-height:520px) and (min-width:560px) and (max-width:619px){
+  #circuits button {font-size:16px}
+  .timing-rows button,.timing-rows .setting-row {font-size:19px}
+  .mode-section .mode {padding-block:6px}
+}
+/* The pause menu stands in two columns where one is too long for the screen: six rows in a test drive, five in a race. */
+@media(max-height:400px) and (min-width:560px){
+  #overlay.timing[data-panel="pause"] .timing-rows:has(#panel-tools) {grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 18px}
+  #overlay.timing[data-panel="pause"] .timing-rows:has(#panel-tools) .section-break {margin-top:0;border-top-color:transparent}
+}
+@media(max-height:355px) and (min-width:560px){
+  #overlay.timing[data-panel="pause"] .timing-rows {grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 18px}
+  #overlay.timing[data-panel="pause"] .timing-rows .section-break {margin-top:0;border-top-color:transparent}
+}
+/* A list longer than the screen scrolls behind the way back, which stays at the lower edge. The shadow
+   covers the edge of the panel below it. */
+@media(max-height:599px),(max-width:679px){
+  #overlay.timing[data-panel="settings"] .panel {scroll-padding-bottom:80px}
+  #overlay.timing[data-panel="driving"] .panel {scroll-padding-bottom:130px}
+  /* Not a grid here: the button could not leave its own cell. */
+  #overlay.timing[data-panel="settings"] .timing-rows {display:flex;flex-wrap:wrap}
+  #overlay.timing[data-panel="settings"] .timing-rows>* {flex:0 1 100%;min-width:0}
+  :where(#overlay.timing[data-panel="settings"]) .timing-rows .section-break,#overlay.timing[data-panel="driving"] .timing-rows {position:sticky;bottom:0;z-index:1;background:#121d21;box-shadow:0 44px #121d21}
+}
+@media(max-height:520px) and (min-width:560px){
+  #overlay.timing[data-panel="settings"] .timing-rows>:not(.setting-note,.section-break) {flex-basis:calc(50% - 9px)}
 }
 /* The title on any phone held sideways: a logo that leaves room, and one row of buttons. */
 @media(max-height:520px) and (orientation:landscape){
@@ -157,6 +196,11 @@
   dialog.ctrl-panel .ctrl-check input {width:22px;height:22px;margin:0}
   dialog.ctrl-panel :is(.ctrl-tools label,.ctrl-row label,.ctrl-help,.ctrl-sky,.ctrl-kicker,.ctrl-rowhead,.ctrl-device) {font-size:13px}
   dialog.ctrl-panel :is(.ctrl-row,.ctrl-rowhead) {grid-template-columns:minmax(80px,1fr) minmax(96px,1.1fr) 72px}
+}
+/* Upright, the list of inputs gets the room its longest one needs. */
+@media(any-pointer:coarse) and (max-width:420px){
+  dialog.ctrl-panel {width:calc(100vw - 16px);max-width:100vw}
+  dialog.ctrl-panel :is(.ctrl-row,.ctrl-rowhead) {grid-template-columns:minmax(0,1fr) 140px 52px}
 }
 /* Controller setup sideways: a thinner head and foot leave the list more than half the height. */
 @media(max-height:520px){

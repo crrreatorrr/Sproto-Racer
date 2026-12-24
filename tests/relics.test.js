@@ -121,6 +121,8 @@ describe('unlock table', () => {
 
   it('names exactly the Relics the vendored hub SDK defines', () => {
     assert.deepEqual(Object.keys(RELIC_NAMES).sort(), [...RELIC_IDS].sort());
+    // The hub renamed this one. Its id stays, because accounts own it under that id.
+    assert.equal(relicName('tinubu_crown'), "Archmage's Crown");
   });
 
   it('does not list a story clock part as a hub Relic', () => {

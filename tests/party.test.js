@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { mockArrival } from '@metaverse/hub-sdk/mock';
 
-import { createParty, gameTitle, PARTY_VERSIONS } from '../src/hub/party.js';
+import { createParty, gameTitle, PARTY_VERSIONS, tripText } from '../src/hub/party.js';
 import { createMatchHost } from '../src/net/match-host.js';
 import { makeMatchLabel, NET_VERSION, RACER_SIM_VERSION } from '../src/net/protocol.js';
 import { createOnlineFlow } from '../src/online/flow.js';
@@ -369,6 +369,9 @@ describe('the card when the party goes somewhere else', () => {
     assert.equal(gameTitle('nobu'), 'NOBU: Saviour Dog');
     assert.equal(gameTitle('a-new-one'), 'another game');
     assert.equal(gameTitle('constructor'), 'another game');
+    assert.equal(tripText(friend.party.card), 'Your party is going to NOBU: Saviour Dog.');
+    assert.equal(tripText({ game: GAME, here: false }), 'Your party starts another race.', 'it is in this game already');
+    assert.equal(tripText({ game: GAME, here: true }, true), 'Your party races here now. This race ends if you go.');
   });
 
   it('Stay here gives the place back, and the card does not return', async () => {

@@ -45,7 +45,7 @@ import {chipFrom,paintAccount,paintSignIn} from './hub/account.js';
 import {endedText,paintEarnedNotice,paintEndedNotice,paintImportQuestion,paintImportResult} from './hub/notices.js';
 import {tellEarned,tellWaited} from './hub/earned.js';
 import {createItemBook} from './hub/items.js';
-import {createParty,gameTitle} from './hub/party.js';
+import {createParty,tripText} from './hub/party.js';
 import {bindItemsPanel,itemsPanelHtml,patchItemsPanel} from './hub/items-panel.js';
 import {paintRelics} from './hub/relics.js';
 import {holdButton,secondFingerTap} from './hud-touch.js';
@@ -538,7 +538,7 @@ function paintTrip(){
   tripShown=shown;
   const card=$('trip-card'),focused=card.contains(document.activeElement);
   if(shown){
-    setText('trip-text',(going.here?'Your party races here now.':'Your party is going to '+gameTitle(going.game)+'.')+(screen==='game'&&modal==='pause'?' This race ends if you go.':''));
+    setText('trip-text',tripText(going,screen==='game'&&modal==='pause'));
     setText('trip-go',going.here?'Join them':'Go');
   }
   $('trip-text').hidden=$('trip-actions').hidden=!shown;

@@ -27,6 +27,12 @@ const TITLES = {
 /** A game that is newer than this page has no name here. */
 export const gameTitle = (id) => (Object.hasOwn(TITLES, id) ? TITLES[id] : 'another game');
 
+/** What the card says about `trip`, the `card` below. `racing`: over the pause of a race of the player's own. */
+export function tripText({ game, here }, racing = false) {
+  const where = here ? 'Your party races here now.' : game === HUB_GAME_ID ? 'Your party starts another race.' : `Your party is going to ${gameTitle(game)}.`;
+  return racing ? `${where} This race ends if you go.` : where;
+}
+
 /** What the hub's race room compares, under its names. HELLO carries the same two. */
 export const PARTY_VERSIONS = { version: NET_VERSION, simVersion: RACER_SIM_VERSION };
 

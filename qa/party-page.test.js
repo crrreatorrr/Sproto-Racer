@@ -190,6 +190,20 @@ describe('the way into the party’s race', () => {
     expect(hub.calls('party.stay')).toHaveLength(1);
   });
 
+  it('is asked for again by a page that is loaded again while it waits, whatever room the tab was in before', async () => {
+    const place = { matchId: 'an-earlier-race', code: null, kind: 'quick', inRace: true, at: Date.now() };
+    sessionStorage.setItem('sproto.online.room', JSON.stringify(place));
+    const trip = await onTrip('wait');
+    expect(screenShown()).toBe('party');
+    const asked = trip.hub.calls('party.arrival').length;
+    await load(trip.hub, trip.page.reload());
+    await run();
+    expect(visit.start.kind).toBe('resume');
+    expect(trip.hub.calls('party.arrival').length).toBeGreaterThan(asked);
+    expect(document.querySelector('.online-screen')?.dataset.screen).toMatch(/^(party|lobby)$/);
+    expect($('panel-title').textContent).toMatch(/^Your party/);
+  });
+
   it('closes the garage, which stood over the menu', async () => {
     const { release } = await onTrip('wait', { held: true });
     later(1600);

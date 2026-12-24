@@ -255,6 +255,40 @@ describe('Play alone', () => {
     assert.deepEqual([p.screens, rooms.asked, p.lines.length], [['party', null], [], 0]);
   });
 
+  /** From now on the first `times` that the page says "Stay here" fail with `code`. Returns how often the page has tried. */
+  function deaf(p, times, code = 'offline') {
+    const { rpc } = p.game.api;
+    let tries = 0;
+    p.game.api.rpc = (id, body) => (id === 'party.stay' && ++tries <= times
+      ? Promise.reject(Object.assign(new Error(code), { code })) : rpc(id, body));
+    return () => tries;
+  }
+
+  it('tells the hub again by itself when that was lost, so the friends do not wait', async () => {
+    const { hub, p } = await arrive({ state: 'wait', size: 3 });
+    await settle(40);
+    const tries = deaf(p, 1);
+    p.flow.cancel();
+    await settle(40);
+    assert.deepEqual([tries(), (await seatOf(hub, 'player-1')).state], [1, 'entered']);
+    await pass(6, p);
+    assert.deepEqual([tries(), (await seatOf(hub, 'player-1')).state], [2, 'declined']);
+    await pass(60, p);
+    assert.equal(tries(), 2, 'and then no more');
+  });
+
+  it('stops telling a hub that does not answer, or that has given the place away', async () => {
+    for (const [code, times] of [['offline', 4], ['not_on_travel', 1]]) {
+      const { p } = await arrive({ state: 'wait', size: 3 });
+      await settle(40);
+      const tries = deaf(p, 1000, code);
+      p.flow.cancel();
+      await pass(200, p);
+      assert.equal(tries(), times, code);
+      assert.equal(p.clock.pending(), 1, 'one timer, the SDK’s own');
+    }
+  });
+
   it('pressed just as the room answers, leaves that room again', async () => {
     const { hub, p, rooms } = await arrive();
     await until('on the way in', () => p.lines.length === 1, p);
@@ -338,6 +372,76 @@ describe('a page that is loaded again', () => {
     await settle(40);
     assert.deepEqual([none.party.goesFirst(), none.screens[0]], [true, 'checking'], 'no trip: back to the race it was in');
   });
+  // The words themselves say "Reload the page", and a phone loads a page again by itself.
+  it('asks for the trip again, and does not go into a room from an earlier visit', async () => {
+    const cases = {
+      'at the waiting line': { state: 'wait' },
+      'the room says that the page is out of date': { refuse: 'version' },
+      'the hub says that the page is out of date': { ask: { error: 'version_mismatch', status: 409 } },
+      'the hub has no room yet': { ask: { error: 'room_failed', status: 500 } },
+      'in a race of their own': { atMenu: false },
+    };
+    for (const [name, { state = 'ready', refuse = null, ask = null, atMenu = true }] of Object.entries(cases)) {
+      const trip = await mockArrival({ game: GAME, size: 2, state });
+      const rooms = raceRooms(trip.hub);
+      rooms.refuse = refuse;
+      if (ask) trip.hub.fail('party.arrival', ask, 1000);
+      const p = open(trip.hub, trip.page, { tab: remembering(), atMenu });
+      await settle(40);
+      if (refuse) await until('the reason', () => p.done, p);
+      assert.equal(p.memory.read(), null, name);
+      rooms.refuse = null;
+      if (ask) trip.hub.fail('party.arrival', ask, 0);
+      const again = open(trip.hub, trip.page.reload(), { tab: p.tab });
+      assert.equal(again.game.start.kind, 'resume');
+      await until('in the lobby', () => again.done && again.view()?.screen === 'lobby', again);
+      assert.deepEqual([again.screens, again.view().kind], [['party', 'lobby'], 'party'], name);
+      assert.equal((await seatOf(trip.hub, 'player-1')).state, 'joined', name);
+    }
+  });
+
+  it('keeps the room of a race that the player has begun before the hub answered', async () => {
+    let answer;
+    const { hub, page, p } = await arrive({}, {
+      atMenu: false,
+      change: ({ api }) => {
+        const { rpc } = api;
+        api.rpc = async (id, body) => { if (id === 'party.arrival') await new Promise((done) => { answer = done; }); return rpc(id, body); };
+      },
+    });
+    await settle(40);
+    p.flow.open();
+    const place = { matchId: 'my-race', code: null, kind: 'quick', inRace: true };
+    await settle(40);
+    p.memory.write(place);
+    answer();
+    await settle(40);
+    assert.equal(p.party.card?.here, true);
+    assert.deepEqual(p.memory.read(), place);
+    const asked = hub.calls('party.arrival').length;
+    const again = open(hub, page.reload(), { tab: p.tab });
+    await settle(40);
+    assert.deepEqual([again.done, hub.calls('party.arrival').length], [true, asked]);
+  });
+
+  it('goes back into the room from the earlier visit when the trip is called off while it waits', async () => {
+    const { p } = await arrive({ state: 'wait' }, { tab: remembering() });
+    await settle(40);
+    assert.equal(p.view().screen, 'party');
+    p.game.api.rpc = ((rpc) => (id, body) => (id === 'party.arrival' ? Promise.resolve({ arrival: null }) : rpc(id, body)))(p.game.api.rpc);
+    await until('over', () => p.done, p);
+    await settle(40);
+    assert.deepEqual(p.screens.slice(0, 3), ['party', null, 'checking']);
+  });
+
+  it('forgets that room when the player would rather play alone', async () => {
+    const { p } = await arrive({ state: 'wait' }, { tab: remembering() });
+    await settle(40);
+    p.flow.cancel();
+    await until('ended', () => p.done, p);
+    assert.deepEqual([p.memory.read(), p.flow.resume(), p.view()], [null, false, null]);
+  });
+
   function remembering() {
     const tab = tabStorage();
     createRoomMemory(tab, () => 0).write({ matchId: 'old', code: null, kind: 'quick', inRace: true });
@@ -391,9 +495,11 @@ describe('the card when the party goes somewhere else', () => {
     const { hub, friend } = await apart();
     await travel(hub);
     await beat(friend);
-    hub.fail('party.stay', 'offline', 2);
+    hub.fail('party.stay', 'offline', 1000);
     friend.party.stay();
-    await settle(20);
+    // The page has given up telling it by itself.
+    await pass(60, friend);
+    hub.fail('party.stay', 'offline', 0);
     // Any news of the party.
     for (const open of ['friends', 'invite', 'friends']) {
       assert.deepEqual([(await seatOf(hub, 'player-2')).state, friend.party.card], ['held', null]);
@@ -403,6 +509,26 @@ describe('the card when the party goes somewhere else', () => {
     }
     assert.equal((await seatOf(hub, 'player-2')).state, 'declined');
     assert.equal(friend.party.card, null);
+  });
+
+  it('tells it once and not twice when news of the party come before the next try', async () => {
+    const { hub, friend } = await apart();
+    await travel(hub);
+    await beat(friend);
+    // The heartbeat brings the news 2 seconds from now, the next try would be in 5.
+    const beats = () => hub.calls('social.beat').length;
+    for (const before = beats(); beats() === before;) await pass(0.1, friend);
+    await pass(43, friend);
+    const { rpc } = friend.game.api;
+    let tries = 0;
+    friend.game.api.rpc = (id, body) => (id === 'party.stay' && ++tries === 1
+      ? Promise.reject(Object.assign(new Error('offline'), { code: 'offline' })) : rpc(id, body));
+    friend.party.stay();
+    await hub.plaza('player-1').rpc('party.set', { open: 'friends' });
+    await pass(3, friend);
+    assert.deepEqual([tries, (await seatOf(hub, 'player-2')).state], [2, 'declined']);
+    await pass(20, friend);
+    assert.equal(tries, 2);
   });
 
   it('Go leaves by the way out of the game, which saves first', async () => {

@@ -99,6 +99,8 @@ export function createOnlineFlow(options) {
   // The way into the party's room while it is under way: { done, refused }. Until the lobby is on the
   // screen, whatever goes wrong is told to whoever asked (src/hub/party.js), not to the player.
   let party = null;
+  // The room of an earlier visit, which a party's trip has taken the place of.
+  let aside = null;
 
   const at = (...screens) => !!view && screens.includes(view.screen);
   const connected = () => realtime?.state === 'open';
@@ -431,6 +433,17 @@ export function createOnlineFlow(options) {
   }
 
   // ---- With the party ----
+
+  /**
+   * The hub has a trip for this player. A page that is loaded again before it is in the party's room
+   * asks for the trip once more, and does not go into the room this tab was in earlier. That one is
+   * only for `resume`, should the trip come to nothing.
+   */
+  function setAside() {
+    if (view) return;
+    aside = memory.read() ?? aside;
+    memory.clear();
+  }
 
   /** The line the player reads while the hub gets the party's room ready and this page goes in. */
   function waitForParty() {
@@ -835,8 +848,9 @@ export function createOnlineFlow(options) {
 
   /** After a reload in a room or a race: goes back in by itself. False when there is none. */
   function resume() {
-    const place = memory.read();
+    const place = memory.read() ?? aside;
     if (view || !place) return false;
+    aside = null;
     pickedCourse = null;
     codeText = '';
     playersOnline = null;
@@ -853,9 +867,15 @@ export function createOnlineFlow(options) {
     view = null;
     turn();
     leaveMatch();
-    memory.clear();
+    forget();
     hangUp();
     if (shown) onView(null);
+  }
+
+  /** The player went somewhere else on purpose: a reload does not bring them back into the room. */
+  function forget() {
+    aside = null;
+    memory.clear();
   }
 
   function leave() {
@@ -882,11 +902,11 @@ export function createOnlineFlow(options) {
     get view() { return view; },
     open,
     resume,
+    setAside,
     waitForParty,
     joinParty,
     partyOver,
-    /** The player went somewhere else on purpose: a reload does not bring them back into the room. */
-    forget: () => memory.clear(),
+    forget,
     close,
     frame,
     find() {

@@ -328,7 +328,7 @@ describe('the panel on a phone', () => {
 
   it.each([...PHONES, ...TABLET])('$name: the panel stays on the screen, scrolls inside itself, and never sideways', (screen) => {
     show(ready());
-    expect(value(root, 'max-height', screen)).toBe('calc(100dvh - var(--above) - var(--below))');
+    expect(value(root, 'max-height', screen)).toBe('calc(100dvh - var(--trip,0px) - var(--above) - var(--below))');
     expect(value(root, 'overflow', screen)).toBe('hidden auto');
     expect(value($('.items-screen'), 'overflow-wrap', screen)).toBe('anywhere');
     for (const grid of [$('.items-slots'), $('.timing-rows')]) expect(value(grid, 'grid-template-columns', screen)).toContain('minmax(0,1fr)');

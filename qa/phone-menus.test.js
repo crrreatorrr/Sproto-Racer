@@ -284,6 +284,18 @@ describe('the card of the party’s trip at the top', () => {
     expect(raw($('overlay'), 'inset', screen)).toBe('var(--trip,0px) 0 0');
   });
 
+  it.each(ROOM_SCREENS)('$name: an open panel is as much shorter as the card is high', (screen) => {
+    const panel = document.createElement('section');
+    panel.className = 'panel';
+    $('overlay').append(panel);
+    const timing = $('overlay').classList.contains('timing');
+    $('overlay').classList.remove('timing');
+    const height = under(panel, 'max-height', screen);
+    $('overlay').classList.toggle('timing', timing);
+    panel.remove();
+    expect(height).toBeCloseTo(0.94 * screen.height - 101);
+  });
+
   it.each(ROOM_SCREENS)('$name: both buttons are as high as a fingertip', (screen) => {
     expect(px($('trip-go'), 'min-height', screen)).toBeGreaterThanOrEqual(44);
     expect(px($('trip-stay'), 'min-height', screen)).toBeGreaterThanOrEqual(44);

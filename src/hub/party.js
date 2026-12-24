@@ -3,7 +3,7 @@ import { NET_VERSION, RACER_SIM_VERSION } from '../net/protocol.js';
 import { HUB_GAME_ID } from './config.js';
 
 /**
- * Friends and party trips (docs/social.md in the hub's repository). Three things, no DOM and no timers:
+ * Friends and party trips (docs/social.md in the hub's repository). Three things, no DOM:
  *
  * - While this page is open, friends see "in Sproto Racer". The SDK sends that by itself.
  * - A player who came here with their party is taken into its race room (`arrive`).
@@ -42,6 +42,9 @@ const DONE_KEY = 'sproto.party.done';
 const PLACE_KEPT = new Set(['version_mismatch', 'room_failed']);
 /** The hub gives these reasons only to a player who has a place on a trip. */
 const ON_A_TRIP = new Set(['version_mismatch', 'room_failed', 'game_unavailable']);
+/** The hub did not hear that the player stays: it is told again after these times. The friends wait a minute at most. */
+const TELL_AGAIN_MS = [5000, 10000, 20000];
+const PAGE_TIMERS = { set: (fn, ms) => setTimeout(fn, ms), clear: (id) => clearTimeout(id) };
 
 /**
  * @param {object} options
@@ -59,8 +62,9 @@ export function createParty({ hub, visitKind, kept, flow, storage, atMenu, toMen
   let elsewhere = null;
   /** Trips that the player has answered on this page, or that brought them here. */
   const dealt = new Set();
-  /** The hub could not be told that the player stays. The next news of the party tries once more. */
-  const untold = new Set();
+  /** Trips where the hub could not be told that the player stays, each with the timer of the next try. */
+  const untold = new Map();
+  const { set: setTimer, clear: clearTimer } = timers ?? PAGE_TIMERS;
 
   const quietly = (fn) => { try { return fn(); } catch { return null; } };
   const lists = () => hub.link.api?.supports?.('party.v1') === true;
@@ -123,7 +127,10 @@ export function createParty({ hub, visitKind, kept, flow, storage, atMenu, toMen
     } catch (err) {
       if (mine.alone) return null;
       release(mine);
-      mine.came ||= ON_A_TRIP.has(err?.code);
+      if (ON_A_TRIP.has(err?.code)) {
+        mine.came = true;
+        flow.setAside();
+      }
       // There is a trip, and no room for it yet. The SDK asks again.
       if (err?.code === 'room_failed' && atMenu()) flow.waitForParty();
       throw err;
@@ -134,6 +141,7 @@ export function createParty({ hub, visitKind, kept, flow, storage, atMenu, toMen
     mine.came ||= !!answer && answer.state !== 'solo';
     if (answer?.state !== 'ready' && answer?.state !== 'wait') return answer;
     mine.trip = answer.travelId;
+    flow.setAside();
     if (atMenu()) {
       flow.waitForParty();
       return answer;
@@ -155,11 +163,16 @@ export function createParty({ hub, visitKind, kept, flow, storage, atMenu, toMen
 
   // ---- The party goes somewhere else ----
 
-  function giveBack(travelId) {
+  /** Settles after the first try. The next ones come by themselves, or with news of the party. */
+  function giveBack(travelId, tries = 0) {
     dealt.add(travelId);
+    if (untold.has(travelId)) clearTimer(untold.get(travelId));
+    untold.delete(travelId);
     return social.party.stay(travelId).catch((err) => {
       // `not_on_travel`: the place was gone already.
-      if (err?.code !== 'not_on_travel') untold.add(travelId);
+      if (err?.code === 'not_on_travel') return;
+      const wait = TELL_AGAIN_MS[tries];
+      untold.set(travelId, wait ? setTimer(() => void giveBack(travelId, tries + 1), wait) : null);
     });
   }
 
@@ -168,7 +181,7 @@ export function createParty({ hub, visitKind, kept, flow, storage, atMenu, toMen
     const seat = trip?.seats.find((one) => one.userId === hub.link.playerId)?.state;
     if (here && (trip?.travelId !== here.travelId || seat !== 'entered')) here = null;
     elsewhere = trip && seat === 'held' && !dealt.has(trip.travelId) ? { travelId: trip.travelId, game: trip.game, here: false } : null;
-    if (seat === 'held' && untold.delete(trip.travelId)) void giveBack(trip.travelId);
+    if (seat === 'held' && untold.has(trip.travelId)) void giveBack(trip.travelId);
   }
 
   async function begin() {

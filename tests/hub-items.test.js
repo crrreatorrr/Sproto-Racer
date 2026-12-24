@@ -2,8 +2,10 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it, mock } from 'node:test';
 import { createHubSdk } from '@metaverse/hub-sdk/core';
+import { usableHere } from '@metaverse/hub-sdk/inventory';
 import { createMockHub } from '@metaverse/hub-sdk/mock';
 import { createItemBook } from '../src/hub/items.js';
+import { kartItemsKey } from '../src/kart-items.js';
 import { answers, held, signedOut, visit, wearInPlaza, withCatalog } from './mock-visit.js';
 
 // The item list on the SDK's mock hub: the real SDK, its real refusals, and the hub's own catalog.
@@ -30,6 +32,17 @@ beforeEach(() => { warn = mock.method(console, 'warn', () => {}); });
 afterEach(() => mock.restoreAll());
 
 describe('what the kart wears', () => {
+  it('has a model for every item that the catalog lets a kart wear', async () => {
+    const { api } = await opened([]);
+    const { defs } = await api.getInventory();
+    const forKarts = [...defs.values()].flatMap((def) => {
+      const slot = usableHere(def, 'sproto-racer', false)?.slot;
+      return slot in NOTHING ? [[slot, def.id]] : [];
+    });
+    assert.ok(forKarts.length >= RACER_ITEMS.length);
+    assert.deepEqual(forKarts.filter(([slot, id]) => kartItemsKey({ [slot]: id }) !== id), []);
+  });
+
   it('comes from `init`, without a read, and only for the slots of a kart', async () => {
     const hub = createMockHub();
     for (const id of ['hpos_speed_trail', 'pet_scrapjaw', 'marina_anchor']) hub.player().give(id);

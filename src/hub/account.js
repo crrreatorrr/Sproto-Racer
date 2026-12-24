@@ -13,17 +13,20 @@ const SYNC_TEXT = {
   error: 'cloud save failed (kept on this browser)',
 };
 const NOT_KEPT = 'this browser does not keep progress';
+const FULL = 'this browser\u2019s storage is full';
+/** What helps with an older SDK, where the page has no sign-in button. */
+const AGAIN = SDK_NEXT ? '' : '. Open the game from the hub again';
 
 /** What a failed visit says, by `failureKind` in `./link.js`. The code is in the console (HUB-8). */
 export const FAILURE_TEXT = {
-  link: 'Hub sign-in link expired or already used',
-  session: 'Hub session ended',
+  link: `Hub sign-in link expired or already used${AGAIN}`,
+  session: `Hub session ended${AGAIN}`,
   offline: 'Could not reach the hub',
   hub: 'The hub had a problem. Try again later',
   other: 'Hub sign-in failed',
 };
 
-/** @param {{ status: string, label: string, error: string, failure?: string, ended?: boolean, owner: string, sync: string, keeps?: boolean }} hub */
+/** @param {{ status: string, label: string, error: string, failure?: string, ended?: boolean, owner: string, sync: string, keeps?: boolean, full?: boolean }} hub */
 export function hubChipText(hub) {
   if (hub.status === 'connecting' || (hub.owner === 'pending' && hub.status !== 'error')) return 'Signing in to the hub…';
   const account = hub.status === 'error'
@@ -31,10 +34,10 @@ export function hubChipText(hub) {
     : hub.status === 'offline'
       ? 'Not signed in'
       : hub.ended ? FAILURE_TEXT.session : (hub.label || 'Guest');
-  const unkept = hub.keeps === false;
+  const unkept = hub.keeps === false, why = hub.full ? FULL : NOT_KEPT;
   const where = hub.owner === 'account' && hub.status !== 'error'
-    ? unkept && hub.sync === 'error' ? `cloud save failed, and ${NOT_KEPT}` : SYNC_TEXT[hub.sync] ?? ''
-    : unkept ? NOT_KEPT : 'saves on this browser';
+    ? unkept && hub.sync === 'error' ? `cloud save failed, and ${why}` : SYNC_TEXT[hub.sync] ?? ''
+    : unkept ? why : 'saves on this browser';
   return where ? `${account} · ${where}` : account;
 }
 
@@ -78,5 +81,6 @@ export function chipFrom(link, records, title = '') {
     owner: records.owner(),
     sync: records.sync(),
     keeps: records.keeps?.(),
+    full: records.full?.(),
   };
 }

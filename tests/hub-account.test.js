@@ -4,6 +4,7 @@ import { createHubSdk, GAME_IDS, isGameId, memoryKeyValue } from '@metaverse/hub
 import { chipFrom, hubChipText, paintAccount } from '../src/hub/account.js';
 import { HUB_GAME_ID, TRIAL_LAYOUT, trialRecordId } from '../src/hub/config.js';
 import { bootHub } from '../src/hub/boot.js';
+import { SDK_NEXT } from '../src/hub/sdk-next.js';
 import {
   errorCode, hubExitUrl, startHub, trustedHubUrl, usernameFromToken,
 } from '../src/hub/link.js';
@@ -15,6 +16,9 @@ import { nakamaServerKey } from '../src/hub/serverKey.js';
 import { createSession } from '../src/session.js';
 
 const jwt = (claims) => `h.${btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(claims)))).replace(/=+$/, '')}.s`;
+
+// Without a sign-in button the account line says what to do.
+const ENDED = SDK_NEXT ? 'Hub session ended' : 'Hub session ended. Open the game from the hub again';
 
 function memory() {
   const map = new Map();
@@ -201,21 +205,35 @@ describe('the account chip', () => {
     assert.equal(hubChipText(chip({ status: 'error', error: 'bad_game', failure: 'other', owner: 'device', sync: 'local' })), 'Hub sign-in failed · saves on this browser');
     assert.equal(hubChipText(chip({ status: 'error', error: 'x', owner: 'device', sync: 'local' })), 'Hub sign-in failed · saves on this browser');
     // A session that ended keeps the account's book open here, but nothing reaches the cloud (HUB-2).
-    assert.equal(hubChipText(chip({ status: 'error', error: 'session_closed', failure: 'session' })), 'Hub session ended · saves on this browser');
+    assert.equal(hubChipText(chip({ status: 'error', error: 'session_closed', failure: 'session' })), `${ENDED} · saves on this browser`);
     // Most endings only stop online races and rewards: saves still reach the cloud.
-    assert.equal(hubChipText(chip({ ended: true })), 'Hub session ended · times in the cloud');
+    assert.equal(hubChipText(chip({ ended: true })), `${ENDED} · times in the cloud`);
   });
 
   it('does not say that this browser saves when it refuses to', () => {
     const unkept = (over) => hubChipText(chip({ keeps: false, ...over }));
     assert.equal(unkept({ status: 'offline', label: '', owner: 'device', sync: 'local' }), 'Not signed in · this browser does not keep progress');
-    assert.equal(unkept({ status: 'error', failure: 'session' }), 'Hub session ended · this browser does not keep progress');
+    assert.equal(unkept({ status: 'error', failure: 'session' }), `${ENDED} · this browser does not keep progress`);
     assert.equal(unkept({ sync: 'error' }), 'ken · cloud save failed, and this browser does not keep progress');
     assert.equal(unkept({ sync: 'synced' }), 'ken · times in the cloud');
     assert.equal(hubChipText(chip({ sync: 'error' })), 'ken · cloud save failed (kept on this browser)');
     const records = createRecordBook({ storage: null });
     assert.equal(hubChipText(chipFrom({ status: 'offline' }, records)), 'Not signed in · this browser does not keep progress');
     assert.equal(hubChipText(chipFrom({ status: 'offline' }, createRecordBook({ storage: memory() }))), 'Not signed in · saves on this browser');
+  });
+
+  it('says that the storage is full when that is why nothing is saved', () => {
+    const full = (over) => hubChipText(chip({ keeps: false, full: true, ...over }));
+    assert.equal(full({ status: 'offline', label: '', owner: 'device', sync: 'local' }), 'Not signed in · this browser’s storage is full');
+    assert.equal(full({ sync: 'error' }), 'ken · cloud save failed, and this browser’s storage is full');
+    assert.equal(full({ sync: 'synced' }), 'ken · times in the cloud');
+    const storage = memory();
+    const records = createRecordBook({ storage });
+    noteTrial(records, trialRecordId('track01'), null, { time: 60, length: 1000, car: 'apex', driver: 'sproto', frames: [] });
+    storage.setItem = () => { throw new Error('quota'); };
+    assert.equal(hubChipText(chipFrom({ status: 'offline' }, records)), 'Not signed in · saves on this browser');
+    records.grantStory('visited_paddock');
+    assert.equal(hubChipText(chipFrom({ status: 'offline' }, records)), 'Not signed in · this browser’s storage is full');
   });
 
   it('paints the paddock chip and hides the race chip until an account is signed in', () => {

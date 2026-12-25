@@ -104,6 +104,13 @@ describe('the race screen under two thumbs', () => {
     expect(value(document.querySelector('.race-bottom'), ['pointer-events'], SIDEWAYS[0]).raw).toBe('none');
   });
 
+  it.each([...SIDEWAYS, ...UPRIGHT, ...TABLET])('$name: the mode stands in its plate without a cut', (screen) => {
+    expect(value($('course-tag'), ['display'], screen)?.raw).toBe('none');
+    // The longest one is "ONLINE RACE". A letter of the mono font is 0.612 times its size wide.
+    const tag = $('mode-tag'), space = value(tag, ['letter-spacing'], screen)?.raw === '0' ? 0 : 0.08;
+    expect(11 * (0.612 + space) * fontSize(tag, screen)).toBeLessThanOrEqual(px(tag, 'max-width', screen));
+  });
+
   it('keeps the usual HUD while the touch controls are away', () => {
     // A copy: happy-dom remembers which rules matched an element, also after the attribute has gone.
     const away = $('game').cloneNode(true), [screen] = TABLET;
@@ -113,6 +120,7 @@ describe('the race screen under two thumbs', () => {
     expect(raw('#meterbox', 'position')).toBe('absolute');
     expect(raw('#minimap', 'position')).toBe(undefined);
     expect(raw('#boost-key', 'display')).toBe(undefined);
+    expect(raw('#course-tag', 'display')).toBe(undefined);
   });
 
   it('does not let two thumbs zoom, scroll or select', () => {

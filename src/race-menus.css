@@ -6,7 +6,7 @@
 #lobby[data-view="circuits"]:not(.garage-open) .race-setup {display:flex}
 #lobby[data-view="modes"]:not(.garage-open) .mode-section {display:block}
 #lobby.garage-open #hero,#lobby.garage-open .paddock-info {display:block}
-#lobby.garage-open {padding:clamp(12px,2.5vw,42px) max(clamp(12px,2.5vw,42px),env(safe-area-inset-right)) max(clamp(12px,2.5vw,42px),env(safe-area-inset-bottom)) max(clamp(12px,2.5vw,42px),env(safe-area-inset-left)); max-width:1500px; margin:auto}
+#lobby.garage-open {padding:max(clamp(12px,2.5vw,42px),env(safe-area-inset-top)) max(clamp(12px,2.5vw,42px),env(safe-area-inset-right)) max(clamp(12px,2.5vw,42px),env(safe-area-inset-bottom)) max(clamp(12px,2.5vw,42px),env(safe-area-inset-left)); max-width:1500px; margin:auto}
 #lobby.garage-open #hero {height:39svh; min-height:155px}
 #lobby .paddock-info {margin-top:20px}
 .paddock-info .hub-relics {margin:8px 0}

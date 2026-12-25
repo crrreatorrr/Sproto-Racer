@@ -717,7 +717,7 @@ dB offsets add up; lowpass cut-offs take the lowest; the presence EQ is on if an
 
 | Modifier | When | Treatment | In / out |
 |---|---|---|---|
-| `paused` | offline race with a pause modal open (pause, settings, driving, tools, race-exit, restart, hub-exit, story) or the controller panel | music −8 dB with a 900 Hz lowpass (layer included); `sfx.player`/`engine`/`rival`/`world`/`items` −60 dB; ambience −10 dB with a 1.2 kHz lowpass; UI, voice and the legacy synth untouched | .25 / .35 s |
+| `paused` | offline race with a pause modal open (pause, settings, driving, tools, race-exit, restart, story) or the controller panel | music −8 dB with a 900 Hz lowpass (layer included); `sfx.player`/`engine`/`rival`/`world`/`items` −60 dB; ambience −10 dB with a 1.2 kHz lowpass; UI, voice and the legacy synth untouched | .25 / .35 s |
 | `onlineMenu` | online, same modals (the race goes on) | music −4 dB with a 2 kHz lowpass; sfx −6 dB | .25 / .35 s |
 | `panel` | a modal in the paddock | music −3 dB | .3 s |
 | `battle` | the battle detector is on (§12.5) | presence EQ (peaking +2.5 dB @ 3 kHz, lowshelf +1.5 dB @ 120 Hz) and music +1 dB | 1.0 / 2.0 s |

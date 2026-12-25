@@ -310,6 +310,14 @@ describe('the screens before a race on a phone held sideways', () => {
     expect($('circuits').contains($('circuits-back'))).toBe(false);
   });
 
+  it.each(PHONES)('$name: the garage starts below the notch', (screen) => {
+    const lobby = $('lobby'), opened = lobby.classList.contains('garage-open');
+    lobby.classList.add('garage-open');
+    const top = value(lobby, ['padding', 'padding-block'], screen);
+    lobby.classList.toggle('garage-open', opened);
+    expect(pixels(split(top.raw, ' ')[0], screen)).toBeGreaterThanOrEqual(screen.inset?.top ?? 0);
+  });
+
   it.each(PHONES)('$name: the garage keeps its buttons in view', (screen) => {
     expect(raw(one('.garage-actions'), 'position', screen)).toBe('sticky');
   });

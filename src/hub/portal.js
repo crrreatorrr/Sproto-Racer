@@ -1,13 +1,3 @@
-/** Copy for the mid-race confirm. Keep racing is the default. */
-export function hubConfirmCopy() {
-  return {
-    title: 'Return to hub?',
-    body: 'This race ends here.',
-    stay: 'KEEP RACING',
-    leave: 'RETURN TO HUB',
-  };
-}
-
 /** Standard mapping: A, B, up, down, left, right, Menu / Options. */
 export function padEdges(pad) {
   const axis = (index) => Number(pad.axes?.[index]) || 0;
@@ -60,8 +50,8 @@ function besideIndex(boxes, index, direction) {
 }
 
 /**
- * Pause, finish, test tools and the mid-race hub confirm. B / Circle and Menu / Options step back.
- * Leaving a race asks first: the confirm panel's back action returns to the pause menu.
+ * Pause, finish, test tools and the question before a race is left. B / Circle and Menu / Options step back.
+ * That question is asked once, for the paddock and for the hub; its back action returns to the pause menu.
  * `boxes` says where each control stands. Only the online screens pass it: there left and right also
  * move along a row of buttons, and A goes on from a list to the next control.
  */
@@ -69,7 +59,6 @@ export function modalPadAction({ modal, edges, index, count, tagName, boxes = nu
   const [confirm, cancel, up, down, left, right, menu] = edges;
   if (cancel || menu) {
     if (modal === 'finish') return { type: 'home' };
-    if (modal === 'hub-exit') return { type: 'back-to-pause' };
     return { type: 'close' };
   }
   if (up || down) {
@@ -95,7 +84,6 @@ export function modalPadAction({ modal, edges, index, count, tagName, boxes = nu
 export function menuKeyAction({ modal, code, activeRole }) {
   if (code === 'Escape' && modal) {
     if (modal === 'finish') return { type: 'home' };
-    if (modal === 'hub-exit') return { type: 'back-to-pause' };
     return { type: 'close' };
   }
   if (code === 'Enter' && !modal && activeRole === 'body') return { type: 'launch' };

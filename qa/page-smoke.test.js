@@ -230,6 +230,25 @@ describe('the page (src/main.js)', () => {
     }
   });
 
+  it('leaves the race for the hub after one question', async () => {
+    const { bootHub } = await import('../src/hub/boot.js');
+    const leave = vi.spyOn(bootHub(), 'leaveForHub').mockImplementation(() => {});
+    key('Escape');
+    step(1);
+    $('leave-race').click();
+    expect(overlay()).toBe('race-exit');
+    $('pause-hub').click();
+    expect(leave).toHaveBeenCalledTimes(1);
+    // The page is still here: the race waits behind the same question.
+    window.dispatchEvent(new Event('pageshow'));
+    leave.mockRestore();
+    expect(overlay()).toBe('race-exit');
+    $('stay-racing').click();
+    expect(overlay()).toBe('pause');
+    $('resume').click();
+    step(1);
+  });
+
   it('leaves the race for the paddock from the pause menu', () => {
     key('Escape');
     step(1);

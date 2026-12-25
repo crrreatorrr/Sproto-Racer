@@ -24,7 +24,7 @@ import { createRaceSfx } from './race-sfx.js';
 import { createUiSounds } from './ui-sounds.js';
 
 // Modals that pause an offline race (§12.3); online, the same modals only soften the mix.
-const PAUSE_MODALS = new Set(['pause', 'settings', 'driving', 'tools', 'race-exit', 'restart', 'hub-exit', 'story']);
+const PAUSE_MODALS = new Set(['pause', 'settings', 'driving', 'tools', 'race-exit', 'restart', 'story']);
 const QUEUE_CAP = 128;
 const EARLY_TONE_MS = 300;
 const EARLY_CAP = 16;

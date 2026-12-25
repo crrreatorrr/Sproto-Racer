@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { createHubPortal, HUB_PORTAL_POSITION } from '../src/hub/portal-mesh.js';
 import {
-  controlRole, hubConfirmCopy, lobbyPadAction, menuKeyAction, modalPadAction, padEdges,
+  controlRole, lobbyPadAction, menuKeyAction, modalPadAction, padEdges,
 } from '../src/hub/portal.js';
 
 const edges = (on) => [false, false, false, false, false, false, false].map((_, i) => on.includes(i));
@@ -31,13 +31,10 @@ describe('hub portal controls', () => {
   });
 
   it('asks before leaving a race, and the pad can stay or go', () => {
-    const copy = hubConfirmCopy();
-    assert.equal(copy.stay, 'KEEP RACING');
-    assert.equal(copy.leave, 'RETURN TO HUB');
-    assert.equal(modalPadAction({ modal: 'hub-exit', edges: edges([0]), index: 0, count: 2, tagName: 'BUTTON' }).type, 'click');
-    assert.equal(modalPadAction({ modal: 'hub-exit', edges: edges([3]), index: 0, count: 2, tagName: 'BUTTON' }).index, 1);
-    assert.equal(modalPadAction({ modal: 'hub-exit', edges: edges([1]), index: 1, count: 2, tagName: 'BUTTON' }).type, 'back-to-pause');
-    assert.equal(modalPadAction({ modal: 'hub-exit', edges: edges([6]), index: 1, count: 2, tagName: 'BUTTON' }).type, 'back-to-pause');
+    assert.equal(modalPadAction({ modal: 'race-exit', edges: edges([0]), index: 0, count: 3, tagName: 'BUTTON' }).type, 'click');
+    assert.equal(modalPadAction({ modal: 'race-exit', edges: edges([3]), index: 0, count: 3, tagName: 'BUTTON' }).index, 1);
+    assert.equal(modalPadAction({ modal: 'race-exit', edges: edges([1]), index: 1, count: 3, tagName: 'BUTTON' }).type, 'close');
+    assert.equal(modalPadAction({ modal: 'race-exit', edges: edges([6]), index: 1, count: 3, tagName: 'BUTTON' }).type, 'close');
     assert.equal(modalPadAction({ modal: 'pause', edges: edges([6]), index: 0, count: 4, tagName: 'BUTTON' }).type, 'close');
     assert.equal(modalPadAction({ modal: 'finish', edges: edges([1]), index: 0, count: 3, tagName: 'BUTTON' }).type, 'home');
     // A focused volume slider (a range input) steps left and right like a select.
@@ -46,7 +43,7 @@ describe('hub portal controls', () => {
   });
 
   it('Escape steps back, and Enter on the portal button is the button’s own click', () => {
-    assert.equal(menuKeyAction({ modal: 'hub-exit', code: 'Escape', activeRole: 'button' }).type, 'back-to-pause');
+    assert.equal(menuKeyAction({ modal: 'race-exit', code: 'Escape', activeRole: 'button' }).type, 'close');
     assert.equal(menuKeyAction({ modal: 'pause', code: 'Escape', activeRole: 'button' }).type, 'close');
     assert.equal(menuKeyAction({ modal: 'finish', code: 'Escape', activeRole: 'button' }).type, 'home');
     assert.equal(menuKeyAction({ modal: '', code: 'Enter', activeRole: 'body' }).type, 'launch');

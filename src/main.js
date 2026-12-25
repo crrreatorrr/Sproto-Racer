@@ -50,7 +50,7 @@ import {bindItemsPanel,itemsPanelHtml,patchItemsPanel} from './hub/items-panel.j
 import {paintRelics} from './hub/relics.js';
 import {holdButton,secondFingerTap} from './hud-touch.js';
 import {TOUCH_TIP,createTouchDrive,touchHelp} from './touch-drive.js';
-import {controlRole,hubConfirmCopy,lobbyPadAction,menuKeyAction,modalPadAction,padEdges} from './hub/portal.js';
+import {controlRole,lobbyPadAction,menuKeyAction,modalPadAction,padEdges} from './hub/portal.js';
 import {pageStory} from './story.js';
 import {lapReadout,leaveScript} from './dialogue.js';
 import {createAudio} from './audio/audio.js';
@@ -332,7 +332,7 @@ function showPanel(name,html,back=null){
   panelBack=back;
   $('lobby').inert=true;$('game').inert=true;
   overlay.dataset.panel=name;
-  overlay.classList.toggle('timing', ['pause','settings','driving','race-exit','restart','hub-exit','online','items','hub-ended','hub-import','hub-earned'].includes(name));
+  overlay.classList.toggle('timing', ['pause','settings','driving','race-exit','restart','online','items','hub-ended','hub-import','hub-earned'].includes(name));
   const id=screen==='game'?track.id:'track07';
   overlay.style.setProperty('--course-photo','url('+courseImage(id==='track07'?'breakwater-bend':id)+')');
   const pad=input.rawPad();
@@ -451,7 +451,7 @@ function raceReady(title){
   resetKartWingPose(ghostModel);
   $('drive-toolbar').hidden=mode!=='test';
   inventory.hidden=mode!=='test';
-  setText('mode-tag',track.name.toUpperCase()+' · '+title.toUpperCase());
+  setText('course-tag',track.name.toUpperCase()+' · ');setText('mode-name',title.toUpperCase());
   for(const m of models)if(m)m.visible=false;
   if(ghostModel)ghostModel.visible=false;
   lookingBack=false;syncWorld(0);hud();timingHUD();
@@ -710,13 +710,7 @@ function confirmRaceAction(restart,back=()=>pause(restart?'retry':'leave-race'))
     <button id="stay-racing">Cancel</button>${restart?'<button id="confirm-restart">Restart</button>':'<button id="back-home">Return to paddock</button><button id="pause-hub">Return to hub</button>'}</div>`,back);
   $('stay-racing').onclick=back;
   if(restart)$('confirm-restart').onclick=restartSection;
-  else{$('back-home').onclick=home;$('pause-hub').onclick=confirmHub;}
-}
-function confirmHub(){
-  const copy=hubConfirmCopy();
-  const back=()=>confirmRaceAction(false);
-  showPanel('hub-exit',boardHeading(copy.title)+`<p>${copy.body}</p><div class="timing-rows"><button id="stay-racing">Cancel</button><button id="confirm-hub">Return to hub</button></div>`,back);
-  $('stay-racing').onclick=back;$('confirm-hub').onclick=returnToHub;
+  else{$('back-home').onclick=home;$('pause-hub').onclick=returnToHub;}
 }
 // The moment the player crossed the line, which is what the race is ranked by and what is saved.
 const raceTime=()=>player?.finish??state.elapsed;
@@ -1106,7 +1100,7 @@ function menuPad(){
     const index=Math.max(0,list.indexOf(document.activeElement)), current=list[index];
     const boxes=$('overlay').querySelector('.online-screen,.items-screen')?list.map(el=>el.getBoundingClientRect()):null;
     const action=modalPadAction({modal,edges:edge,index,count:list.length,tagName:current?.tagName,boxes});
-    if(['close','home','back-to-pause'].includes(action.type))backFromPanel();
+    if(['close','home'].includes(action.type))backFromPanel();
     else if(action.type==='focus'){
       // Drivers, times and items to earn have no control to stop at, so the ends of the list bring the ends of the panel.
       const panel=$('overlay').firstElementChild;

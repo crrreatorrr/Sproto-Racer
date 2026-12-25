@@ -9,7 +9,7 @@ import { DESKTOP, SIDEWAYS, SMALLEST, TABLET, UPRIGHT, fontSize, loadStyles, pix
 
 vi.mock('three', async (importOriginal) => (await import('./page-stand-ins.js')).withFakeRenderer(await importOriginal()));
 
-const SHEETS = ['src/audio/volume-ui.css', 'src/controller.css', 'src/style.css', 'src/race-menus.css', 'src/touch.css', 'src/online/online.css', 'src/hub/items.css'];
+const SHEETS = ['src/audio/volume-ui.css', 'src/controller.css', 'src/style.css', 'src/race-menus.css', 'src/touch.css', 'src/online/online.css', 'src/hub/items.css', 'src/trip-card.css'];
 const LYING = [SMALLEST, ...SIDEWAYS];
 const PHONES = [...LYING, ...UPRIGHT];
 const one = (selector) => document.querySelector(selector);
@@ -270,9 +270,42 @@ describe('the end of a race', () => {
   });
 });
 
+describe('the card of the party’s trip at the top', () => {
+  const ROOM_SCREENS = [...PHONES, ...TABLET, ...DESKTOP];
+  // What main.js sets while the card shows: here a card of two lines.
+  const under = (element, names, screen) => pixels(raw(element, names, screen).replace(/var\(--trip,0px\)/g, '101px'), screen);
+  it.each(ROOM_SCREENS)('$name: every screen of the menu ends where the page ends, and starts below it', (screen) => {
+    expect(raw($('lobby'), 'padding', screen)).toBe('var(--trip,0px) 0 0');
+    for (const part of ['.start-line', '.mode-section']) expect(under(one(part), 'min-height', screen), part).toBe(screen.height - 101);
+    const setup = raw(one('.race-setup'), 'height', screen) ? 'height' : 'min-height';
+    expect(under(one('.race-setup'), setup, screen)).toBe(screen.height - 101);
+    $('lobby').dataset.view = 'main';
+    expect(under(one('#lobby .paddock-info'), 'top', screen)).toBeGreaterThanOrEqual(101 + 12);
+    expect(raw($('overlay'), 'inset', screen)).toBe('var(--trip,0px) 0 0');
+  });
+
+  it.each(ROOM_SCREENS)('$name: an open panel is as much shorter as the card is high', (screen) => {
+    const panel = document.createElement('section');
+    panel.className = 'panel';
+    $('overlay').append(panel);
+    const timing = $('overlay').classList.contains('timing');
+    $('overlay').classList.remove('timing');
+    const height = under(panel, 'max-height', screen);
+    $('overlay').classList.toggle('timing', timing);
+    panel.remove();
+    expect(height).toBeCloseTo(0.94 * screen.height - 101);
+  });
+
+  it.each(ROOM_SCREENS)('$name: both buttons are as high as a fingertip', (screen) => {
+    expect(px($('trip-go'), 'min-height', screen)).toBeGreaterThanOrEqual(44);
+    expect(px($('trip-stay'), 'min-height', screen)).toBeGreaterThanOrEqual(44);
+    expect(Number(raw($('trip-card'), 'z-index', screen))).toBeGreaterThan(Number(raw($('overlay'), 'z-index', screen)));
+  });
+});
+
 describe('the screens before a race on a phone held sideways', () => {
   it.each(LYING)('$name: the circuits scroll between the title and the way back', (screen) => {
-    expect([raw(one('.race-setup'), 'height', screen), raw(one('.race-setup'), 'min-height', screen)]).toEqual(['100svh', '0']);
+    expect([raw(one('.race-setup'), 'height', screen), raw(one('.race-setup'), 'min-height', screen)]).toEqual(['calc(100svh - var(--trip,0px))', '0']);
     expect([raw($('circuits'), 'overflow-y', screen), raw($('circuits'), 'min-height', screen)]).toEqual(['auto', '0']);
     expect($('circuits').contains($('circuits-back'))).toBe(false);
   });

@@ -1,8 +1,9 @@
-import './hub/visit.js';
+import {hubVisit} from './hub/visit.js';
 import * as THREE from 'three';
 import './style.css';
 import './race-menus.css';
 import './touch.css';
+import './trip-card.css';
 import {mountUI,MODES} from './ui.js';
 import {icon} from './icons.js';
 import {createInput,bindingName,keyNames} from './input.js';
@@ -44,6 +45,7 @@ import {chipFrom,paintAccount,paintSignIn} from './hub/account.js';
 import {endedText,paintEarnedNotice,paintEndedNotice,paintImportQuestion,paintImportResult} from './hub/notices.js';
 import {tellEarned,tellWaited} from './hub/earned.js';
 import {createItemBook} from './hub/items.js';
+import {createParty,tripText} from './hub/party.js';
 import {bindItemsPanel,itemsPanelHtml,patchItemsPanel} from './hub/items-panel.js';
 import {paintRelics} from './hub/relics.js';
 import {holdButton,secondFingerTap} from './hud-touch.js';
@@ -206,7 +208,7 @@ function showNotice(name,paint){
   first.focus({preventScroll:true});
 }
 function nextNotice(){
-  if(!notices.length||noticesWait||modal||garage.active||hubLeaving||$('lobby').dataset.view!=='main')return;
+  if(!notices.length||noticesWait||party.arriving||modal||garage.active||hubLeaving||$('lobby').dataset.view!=='main')return;
   notices.shift()();
 }
 function stampAccount(){
@@ -301,7 +303,7 @@ function backInLobby(){
   if(view==='modes')setLobbyView('circuits',$('choose-mode'));
   else if(view==='circuits')setLobbyView('main');
 }
-let modalOrigin=null, panelBack=null;
+let modalOrigin=null, panelBack=null, titleHeldUntil=0;
 function backFromPanel(){
   if(panelBack)panelBack();
   else if(modal==='finish')home();
@@ -311,6 +313,8 @@ function backFromPanel(){
 function availableControls(root){
   return [...root.querySelectorAll('button:not(:disabled),select:not(:disabled),input[type=range]:not(:disabled),input[type=text]:not(:disabled)')].filter(el=>el.getClientRects().length);
 }
+// What the keys and the controller walk through: the menu itself, then the card of the party's trip.
+const menuControls=root=>[...availableControls(root),...availableControls($('trip-card'))];
 // Forget fingers on the HUD when the page takes the race away from them.
 function releaseHudTouches(){itemTouch.cancel();pauseTouch.cancel();touchDrive.release();}
 window.addEventListener('blur',releaseHudTouches);
@@ -337,14 +341,16 @@ function showPanel(name,html,back=null){
   // Every panel is drawn in the same box, which keeps how far the one before was scrolled.
   $('overlay').firstElementChild.scrollTop=0;
   $('overlay').querySelector('.primary,button,select')?.focus({preventScroll:true});fx.pause();
+  paintTrip();
 }
 function closePanel(){
   const closed=modal;
-  modal='';panelBack=null;syncMusic();$('overlay').hidden=true;$('lobby').inert=false;$('game').inert=false;previous=performance.now();
+  modal='';panelBack=null;syncMusic();$('overlay').hidden=true;$('lobby').inert=!!titleHeldUntil;$('game').inert=false;previous=performance.now();
   // The race itself, not the Pause button: Enter must not open the menu again.
   if(screen==='game')$('game').focus({preventScroll:true});
   else if(modalOrigin?.isConnected&&modalOrigin.getClientRects().length)modalOrigin.focus({preventScroll:true});
   else if(screen==='lobby')availableControls($('lobby'))[0]?.focus({preventScroll:true});
+  paintTrip();
   // Backing out of the online lobby before the race is set up leaves the match.
   if(closed==='online-lobby'&&online&&!runner.world)leaveOnline();
 }
@@ -504,6 +510,52 @@ $('open-items').onclick=openItems;
 $('race-online').onclick=()=>onlineFlow.open();
 setLobbyView('main');
 let hubLeaving=false,hubLeaveTimer=0,hubSessionLeft=false;
+// While the hub is asked whether the player came here with their party, the title takes no input: one
+// answer long, and never longer than this. Without parties on the hub nothing is held (src/hub/party.js).
+const TITLE_HOLD_MS=1500;
+let titleFocus=null;
+function holdTitle(on){
+  if(on===!!titleHeldUntil||(on&&screen!=='lobby'))return;
+  if(on)titleFocus=document.activeElement;
+  titleHeldUntil=on?performance.now()+TITLE_HOLD_MS:0;
+  $('lobby').inert=on||!!modal;
+  if(!on&&!modal&&screen==='lobby'&&document.activeElement===document.body&&titleFocus?.isConnected)titleFocus.focus({preventScroll:true});
+}
+// The card of the party's trip: in the menus, in the pause of a race and after it. Never while a race runs,
+// also not behind the menu of an online race. It opens by itself, so it does not take the focus.
+const TRIP_SETTLE_MS=500;
+let tripShown='',tripShownAt=-Infinity,tripMoved=false,tripPlace='';
+const tripFree=()=>!hubLeaving&&!controllerOpen&&!garage.active&&!titleHeldUntil&&modal!=='story'
+  &&!noticePanels.has(modal)&&!(modal==='online'&&onlineShown?.screen==='party')
+  &&(screen==='lobby'||modal==='finish'||(modal==='pause'&&!online&&!graphicsLost));
+function paintTrip(){
+  const going=party.card,place=screen+modal+$('lobby').dataset.view;
+  const shown=going&&tripFree()?going.travelId+(screen==='game'&&modal==='pause'):'';
+  // The menu was there first and has just moved down.
+  if(shown&&!tripShown){tripShownAt=performance.now();tripMoved=place===tripPlace;}
+  tripPlace=place;
+  if(shown===tripShown)return;
+  tripShown=shown;
+  const card=$('trip-card'),focused=card.contains(document.activeElement);
+  if(shown){
+    setText('trip-text',tripText(going,screen==='game'&&modal==='pause'));
+    setText('trip-go',going.here?'Join them':'Go');
+  }
+  $('trip-text').hidden=$('trip-actions').hidden=!shown;
+  card.toggleAttribute('data-shown',!!shown);
+  fitTrip();
+  if(focused&&!shown)availableControls($(modal?'overlay':'lobby'))[0]?.focus({preventScroll:true});
+}
+// Everything else keeps clear of the card, however many lines it needs.
+function fitTrip(){document.documentElement.style.setProperty('--trip',(tripShown?$('trip-card').offsetHeight:0)+'px');}
+window.addEventListener('resize',fitTrip);
+// A tap that was meant for what stood there before. Keys and the controller have their own focus.
+window.addEventListener('click',e=>{
+  if(!tripShown||performance.now()-tripShownAt>=TRIP_SETTLE_MS||!e.detail)return;
+  if(tripMoved||$('trip-card').contains(e.target)){e.preventDefault();e.stopPropagation();}
+},true);
+$('trip-go').onclick=()=>party.go();
+$('trip-stay').onclick=()=>{party.stay();paintTrip();};
 function returnToHub(){
   if(hubLeaving)return;
   if(screen==='lobby'&&!modal&&pageStory.confirmLeave()){
@@ -780,17 +832,24 @@ function onlineOver(){
 }
 // ---- Online races through the hub: src/online/flow.js decides, src/online/screens.js draws ----
 let onlineShown=null;
+// What the online panel shows has opened by itself, over whatever the player was about to press.
+let onlineUnasked=false;
+const roomMemory=createRoomMemory(tabStorage());
 const onlineFlow=createOnlineFlow({
   hub,racer:()=>garage.selection(),title:()=>hubItems.title(),
   courses:CIRCUITS.map(({id,name})=>({id,name})),courseId:()=>chosenCourse.id,
-  loadCourse:loadRoomCourse,memory:createRoomMemory(tabStorage()),
+  loadCourse:loadRoomCourse,memory:roomMemory,
   // The race can be set up before the lobby has loaded its circuit.
   createWorld(config){loadRoomCourse(config.courseId);return createSimWorld({...config,track,play});},
   onMatch(match){
     if(match){online=match;runner=match.runner;}
     else if(online?.live)onlineOver();
   },
-  onView:paintOnline,onWin:()=>tellEarned(hub.link,showEarned),
+  onView:paintOnline,onWin:()=>tellEarned(hub.link,showEarned),onAlone:()=>party.playAlone(),
+});
+const party=createParty({
+  hub,visitKind:()=>hubVisit.kind,kept:()=>roomMemory.read(),flow:onlineFlow,storage:tabStorage(),
+  atMenu:()=>screen==='lobby'&&!hubLeaving,toMenu(){leaveOnline();showPaddock();},leave:leaveForHubNow,hold:holdTitle,
 });
 // What an online win has earned, or a reward that waited: on the result while it is up, else as a panel at the main menu.
 const showEarned=({text})=>{
@@ -814,7 +873,7 @@ function loadRoomCourse(id){
 // The browser can refuse session storage altogether.
 function tabStorage(){try{return window.sessionStorage;}catch{return null;}}
 offerOnline(hub,{
-  atMenu:()=>screen==='lobby'&&!garage.active,resume:()=>onlineFlow.resume(),forget:()=>onlineFlow.forget(),
+  atMenu:()=>screen==='lobby'&&!garage.active,resume(){if(!party.goesFirst())onlineFlow.resume();},forget:()=>onlineFlow.forget(),
   show:offered=>setHidden($('race-online'),!offered),
 }).catch(error=>console.warn('[online] not offered',error));
 const onlineHeading=title=>`<h2 id="panel-title">${title}<i aria-hidden="true">///</i></h2>`;
@@ -834,10 +893,14 @@ function paintOnline(shown){
     showRaceScreen();raceReady('Online race');
     return;
   }
+  if(shown.screen==='party'&&garage.active)garage.close();
   // Changing the driver and car: the menu comes back when the garage closes.
   if(garage.active)return;
   const finished=shown.screen==='results',name=finished?'finish':'online',root=$('overlay').firstElementChild;
   if(modal===name&&before?.screen===shown.screen&&patchOnlineScreen(root,shown))return;
+  // The way into the party's room, and what comes of it.
+  onlineUnasked=shown.kind==='party'&&(before?.screen==='party'||['party','blocked'].includes(shown.screen));
+  if(onlineUnasked)resultsGuard.open(performance.now());
   if(finished){
     if(player)hud();
     audio.result({place:shown.results.place,racers:shown.results.racers,mode:'race',record:false});
@@ -1033,13 +1096,13 @@ function menuPad(){
   if(!pad){navPrev=[];return;}
   const down=padEdges(pad);
   let edge=down.map((v,i)=>v&&!navPrev[i]);navPrev=down;
-  if(guardedPanels.has(modal))edge=edge.map((v,i)=>v&&!resultsGuard.blocks('pad'+i,performance.now()));
+  if(isGuarded())edge=edge.map((v,i)=>v&&!resultsGuard.blocks('pad'+i,performance.now()));
   // The room code field spells with the pad (src/online/code-pad.js), also while a button is held.
   if(modal&&!controllerOpen&&document.activeElement?.padPress?.(edge,down,performance.now()))return;
   if(!edge.some(Boolean)||controllerOpen)return;
   const [accept,back,up,next,left,right,start]=edge;
   if(modal){
-    const list=availableControls($('overlay'));
+    const own=availableControls($('overlay')).length,list=menuControls($('overlay'));
     const index=Math.max(0,list.indexOf(document.activeElement)), current=list[index];
     const boxes=$('overlay').querySelector('.online-screen,.items-screen')?list.map(el=>el.getBoundingClientRect()):null;
     const action=modalPadAction({modal,edges:edge,index,count:list.length,tagName:current?.tagName,boxes});
@@ -1048,7 +1111,7 @@ function menuPad(){
       // Drivers, times and items to earn have no control to stop at, so the ends of the list bring the ends of the panel.
       const panel=$('overlay').firstElementChild;
       if(boxes&&action.index===0)panel.scrollTop=0;
-      else if(boxes&&action.index===list.length-1)panel.scrollTop=panel.scrollHeight;
+      else if(boxes&&action.index===own-1)panel.scrollTop=panel.scrollHeight;
       list[action.index]?.focus();
     }
     else if(action.type==='select'&&current.type!=='text'){
@@ -1062,6 +1125,7 @@ function menuPad(){
     }else if(action.type==='click')current.click();
     return;
   }
+  if(titleHeldUntil)return;
   if(garage.active){
     if(back)garage.back();
     else if(up||next||left||right)garage.move(up||left?-1:1);
@@ -1069,7 +1133,7 @@ function menuPad(){
     else if(accept)document.activeElement?.click();
   }else if(screen==='lobby'){
     if(back){backInLobby();return;}
-    const list=availableControls($('lobby')), index=Math.max(0,list.indexOf(document.activeElement));
+    const list=menuControls($('lobby')), index=Math.max(0,list.indexOf(document.activeElement));
     const current=list[index];
     const action=lobbyPadAction({edges:edge,index,count:list.length,role:controlRole(current)});
     if(action.type==='focus')moveFocus(list,up||left?-1:1,true);
@@ -1081,16 +1145,18 @@ function menuPad(){
 const resultsGuard=createResultsGuard();
 const noticePanels=new Set(['hub-ended','hub-import','hub-earned']);
 const guardedPanels=new Set(['finish',...noticePanels]);
+const isUnasked=()=>noticePanels.has(modal)||(modal==='online'&&onlineUnasked);
+const isGuarded=()=>guardedPanels.has(modal)||isUnasked();
 // The tap that was meant for the menu under it: an import cannot be undone.
-$('overlay').addEventListener('click',e=>{if(noticePanels.has(modal)&&resultsGuard.early(performance.now())){e.preventDefault();e.stopPropagation();}},true);
+$('overlay').addEventListener('click',e=>{if(isUnasked()&&resultsGuard.early(performance.now())){e.preventDefault();e.stopPropagation();}},true);
 const resultsKeys=new Set(['Space','Enter','NumpadEnter','KeyP','Escape','ArrowLeft','ArrowUp','ArrowRight','ArrowDown']);
 let ignoredKey=null;
 window.addEventListener('keydown',e=>{
-  if(guardedPanels.has(modal)&&resultsKeys.has(e.code)&&resultsGuard.blocks(e.code,performance.now(),e.repeat)){ignoredKey=e;e.preventDefault();}
+  if(isGuarded()&&resultsKeys.has(e.code)&&resultsGuard.blocks(e.code,performance.now(),e.repeat)){ignoredKey=e;e.preventDefault();}
   resultsGuard.down(e.code);
 },true);
 // Some browsers press a button on the key-up of Space.
-window.addEventListener('keyup',e=>{if(resultsGuard.up(e.code)&&guardedPanels.has(modal)&&resultsKeys.has(e.code))e.preventDefault();},true);
+window.addEventListener('keyup',e=>{if(resultsGuard.up(e.code)&&isGuarded()&&resultsKeys.has(e.code))e.preventDefault();},true);
 window.addEventListener('blur',()=>resultsGuard.clear());
 window.addEventListener('keydown',e=>{
   if(e===ignoredKey)return;
@@ -1098,7 +1164,7 @@ window.addEventListener('keydown',e=>{
   const arrows=['ArrowLeft','ArrowUp','ArrowRight','ArrowDown'];
   const action=menuKeyAction({modal,code:e.code,activeRole:document.activeElement===document.body?'body':controlRole(document.activeElement)});
   if(modal){
-    const buttons=availableControls($('overlay'));
+    const buttons=menuControls($('overlay'));
     if(action.type!=='none'||(e.code==='KeyP'&&screen==='game')){e.preventDefault();backFromPanel();input.consume(e.code);return;}
     if(e.key==='Tab'){
       const first=buttons[0],last=buttons.at(-1);
@@ -1109,12 +1175,12 @@ window.addEventListener('keydown',e=>{
     }
     return;
   }
-  if(screen!=='lobby')return;
+  if(screen!=='lobby'||titleHeldUntil)return;
   if(e.key==='Escape'){e.preventDefault();if(garage.active)garage.back();else backInLobby();}
   else if(arrows.includes(e.key)){
     e.preventDefault();
     const direction=arrows.indexOf(e.key)<2?-1:1;
-    if(garage.active)garage.move(direction);else moveFocus(availableControls($('lobby')),direction,true);
+    if(garage.active)garage.move(direction);else moveFocus(menuControls($('lobby')),direction,true);
   }else if(action.type==='launch')availableControls($('lobby'))[0]?.click();
 });
 // An online race cannot pause: a hidden page stops, and catches up when it is shown again.
@@ -1469,6 +1535,8 @@ function frameStep(now){
  if(online)online.pump(now);
  if(feedbackHold.held())return;
  if(onlineHeld)paintOnline(onlineHeld.shown);
+ if(titleHeldUntil&&performance.now()>titleHeldUntil)holdTitle(false);
+ paintTrip();
  const c=input.poll();
  if(controllerOpen){menuPad();if(racingOn())raceFrame(now,dt,rawDt,null);return;}
  if(screen==='lobby'){

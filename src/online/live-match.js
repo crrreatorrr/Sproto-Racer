@@ -132,9 +132,9 @@ export function createRoster({ askAgain = () => {} } = {}) {
  * `transport` is a joined match (`createHubMatchTransport`). `hello` is { car, driver }: the server
  * puts the account's own name in. `createWorld` and `now` go to the runner. `onClose(reason)` is
  * called once if the match closes for any reason but `dispose()`, `onRematch()` when there is news
- * about racing this group again.
+ * about racing this group again, `onHeard()` after every other message.
  */
-export function createLiveMatch({ transport, hello, createWorld, now, onClose, onRematch }) {
+export function createLiveMatch({ transport, hello, createWorld, now, onClose, onRematch, onHeard }) {
   let failure = null;
   let closed = null;
   let disposed = false;
@@ -159,6 +159,7 @@ export function createLiveMatch({ transport, hello, createWorld, now, onClose, o
         }
         cb(packet);
         roster.receive(packet.opCode, packet.data);
+        onHeard?.();
       }),
       onRejoin: (cb) => transport.onRejoin?.(() => {
         roster.rejoined();

@@ -109,6 +109,22 @@ const MESSAGES = new Map(Object.entries({
   rt_unavailable: say('This browser cannot race online', 'It has no way to stay connected to the race server. Try a newer browser.'),
 }));
 
+// The same for a page that came with its party (src/hub/party.js). The place there is given up by then,
+// so nothing here offers another try, but for a page that is out of date: the hub keeps that one's place.
+const NOT_IN_TIME = say('You did not get into the room', 'The race server did not answer in time. Check your internet connection. Your party can take you along again from the hub.');
+const PARTY_MESSAGES = new Map(Object.entries({
+  not_open: say('Online racing is not open for you yet', 'Your party races without you this time. Single player works as usual.'),
+  game_unavailable: say('No race with your party right now', 'The race server cannot open a room at the moment. Try again from the hub in a few minutes.'),
+  party_too_small: say('Not enough racers', 'Too few of your party came along, so there is no race together this time.'),
+  room_ended: say('The race of your party is over', 'Their room has closed. Your party can start another race from the hub.'),
+  race_started: say('The race started without you', 'Your party could not wait any longer. They can take you along to the next race from the hub.'),
+  match_full: say('The room of your party is full', 'All the places in it are taken.'),
+  removed: say('You are not on this trip any more', 'Your party has changed, or it went somewhere else.'),
+  already_in_match: say('You are still in another race', 'It has to end before you can join your party. Close it if it is open in another tab.'),
+  match_kicked: say('You are with your party somewhere else', 'This account joined them from another tab or device, so it stopped here.'),
+  version_mismatch: say('Your game is out of date', 'Reload the page to get the newest version. Then you join your party.', 'reload'),
+}));
+
 const UNKNOWN = say('Something went wrong', 'Online racing had a problem. Try again.', 'retry');
 
 /**
@@ -127,4 +143,14 @@ export function messageFor(err) {
   const known = MESSAGES.get(code);
   if (!known) console.warn('[online] no message for', code, err);
   return { code, ...(known ?? UNKNOWN) };
+}
+
+const NEVER_ANSWERED = /^(rt_|timeout$|room_failed$|rest_failed$|rpc_failed$|failed$|rejected$|unknown$|match_(ended|not_found)$)/;
+
+/** Why the player is not in the race of their party: { code, title, text, action }. */
+export function partyMessageFor(code) {
+  const known = PARTY_MESSAGES.get(code) ?? (NEVER_ANSWERED.test(code) ? NOT_IN_TIME : null);
+  if (known) return { code, ...known };
+  const message = messageFor(code);
+  return message.action === 'retry' ? { ...message, action: null } : message;
 }

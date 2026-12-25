@@ -102,7 +102,7 @@ describe('the online screens on a phone', () => {
   it.each(SIZES)('$name: the panel stays on the screen and scrolls inside itself', (screen) => {
     for (const name of ['menu', 'lobby', 'results']) {
       show(name);
-      expect(value(one('.panel'), 'max-height', screen), name).toBe('calc(100dvh - var(--above) - var(--below))');
+      expect(value(one('.panel'), 'max-height', screen), name).toBe('calc(100dvh - var(--trip,0px) - var(--above) - var(--below))');
       expect(value(one('.panel'), 'overflow', screen), name).toBe('auto');
     }
     // A long circuit name is cut short. Without this it pushed Create room off a narrow panel.

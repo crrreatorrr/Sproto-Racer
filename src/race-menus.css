@@ -1,5 +1,6 @@
 /* The title, road book and timing board share the circuit's racing livery. */
-#lobby {max-width:none; padding:0; margin:0; min-height:100svh}
+/* --trip: how much of the top the card of the party's trip takes (trip-card.css). */
+#lobby {max-width:none; padding:var(--trip,0px) 0 0; margin:0; min-height:100svh}
 #lobby :where(.start-line,.race-setup,.mode-section,#hero,.paddock-info) {display:none}
 #lobby[data-view="main"]:not(.garage-open) .start-line {display:block}
 #lobby[data-view="circuits"]:not(.garage-open) .race-setup {display:flex}
@@ -9,14 +10,14 @@
 #lobby.garage-open #hero {height:39svh; min-height:155px}
 #lobby .paddock-info {margin-top:20px}
 .paddock-info .hub-relics {margin:8px 0}
-#lobby[data-view="main"]:not(.garage-open) .paddock-info {display:block;position:absolute;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));max-width:40vw;margin:0;background:#10191cee;padding:6px 12px;font-size:14px}
+#lobby[data-view="main"]:not(.garage-open) .paddock-info {display:block;position:absolute;top:calc(var(--trip,0px) + max(12px,env(safe-area-inset-top)));left:max(12px,env(safe-area-inset-left));max-width:40vw;margin:0;background:#10191cee;padding:6px 12px;font-size:14px}
 #lobby:not(.garage-open) .paddock-info :is(.hub-relic-caption,.hub-relics){display:none}
 #lobby:not(.garage-open) .paddock-info .hub-account {font:700 13px/1.4 var(--mono)}
 #lobby:not(.garage-open) .paddock-info p {margin:6px 0 0}
 #hub-signin {display:block;min-height:36px;margin:4px 0 2px;padding:4px 14px;border:1px solid var(--lime);border-radius:0;background:transparent;color:var(--lime);font:700 13px/1.2 var(--mono)}
 #hub-signin:focus {background:var(--lime);color:#10191c;outline:none}
 #hub-signin[hidden],#lobby.garage-open #hub-signin {display:none}
-.start-line {position:relative;min-height:100svh;background:#17282c url('/circuits/track07.webp') center center/cover no-repeat}
+.start-line {position:relative;min-height:calc(100svh - var(--trip,0px));background:#17282c url('/circuits/track07.webp') center center/cover no-repeat}
 .race-logo {position:absolute;top:max(2.4%,env(safe-area-inset-top));right:0;display:grid;grid-template-columns:1fr auto;align-items:center;color:var(--paper);margin:0;padding:12px max(3vw,env(safe-area-inset-right)) 18px 7vw;clip-path:polygon(17% 0,100% 0,100% 100%,0 100%);background:#10191cf0;font:italic 900 clamp(54px,8.5vw,155px)/.77 var(--display);letter-spacing:-.035em;text-align:right}
 .race-logo strong {grid-column:1;color:var(--lime);font:inherit;margin-top:3px}
 .race-logo i {grid-column:2;grid-row:1/3;align-self:end;color:var(--orange);font:italic 900 .78em/.9 var(--display);margin-left:.13em}
@@ -29,7 +30,7 @@
 .start-actions nav button:focus {color:#121b1c;background:var(--lime);outline:none}
 .start-actions nav button:focus::before {content:'❯';width:auto;height:auto;background:none;transform:none}
 .start-actions #return-hub {position:static;display:block;width:auto;border:0;border-radius:0}
-.race-setup {min-height:100svh;padding:max(clamp(10px,2vw,28px),env(safe-area-inset-top)) max(clamp(10px,2vw,28px),env(safe-area-inset-right)) max(clamp(10px,2vw,28px),env(safe-area-inset-bottom)) max(clamp(10px,2vw,28px),env(safe-area-inset-left));gap:12px;flex-direction:column;background:linear-gradient(#15222aa8,#111a1df5),url('/circuits/track07.webp') center/cover}
+.race-setup {min-height:calc(100svh - var(--trip,0px));padding:max(clamp(10px,2vw,28px),env(safe-area-inset-top)) max(clamp(10px,2vw,28px),env(safe-area-inset-right)) max(clamp(10px,2vw,28px),env(safe-area-inset-bottom)) max(clamp(10px,2vw,28px),env(safe-area-inset-left));gap:12px;flex-direction:column;background:linear-gradient(#15222aa8,#111a1df5),url('/circuits/track07.webp') center/cover}
 .race-setup header {display:flex;align-items:center;justify-content:space-between;gap:16px}
 .race-setup h2,.mode-section h2 {margin:0;font:italic 900 clamp(38px,5.2vw,80px)/1 var(--display)}
 .race-setup header span {font:italic 900 clamp(19px,2.1vw,36px)/1 var(--display);text-transform:uppercase}
@@ -53,7 +54,7 @@
 .race-setup footer,.mode-section .launch-row {display:flex;align-items:center;justify-content:space-between;padding:5px 0;border-top:2px solid #657372}
 .race-setup footer button,.launch-row #modes-back {padding:6px 18px;border:1px solid #9ba9a6;font-size:clamp(20px,2.1vw,39px)}
 .race-setup footer button:focus,.mode-section button:focus {outline:3px solid var(--lime);outline-offset:1px}
-.mode-section {min-height:100svh;padding:max(8svh,env(safe-area-inset-top)) max(4.5vw,env(safe-area-inset-right)) max(8svh,env(safe-area-inset-bottom)) max(4.5vw,env(safe-area-inset-left));background:linear-gradient(90deg,#10191cf5,#10191cc9),url('/circuits/track07.webp') center/cover}
+.mode-section {min-height:calc(100svh - var(--trip,0px));padding:max(8svh,env(safe-area-inset-top)) max(4.5vw,env(safe-area-inset-right)) max(8svh,env(safe-area-inset-bottom)) max(4.5vw,env(safe-area-inset-left));background:linear-gradient(90deg,#10191cf5,#10191cc9),url('/circuits/track07.webp') center/cover}
 .mode-course {font:700 17px var(--mono);color:var(--lime)}
 .mode-section .inputs-summary {margin-top:20px}
 #overlay.timing {display:flex;justify-content:flex-start;align-items:center;isolation:isolate;background:#172c30 var(--course-photo) center/cover;padding:max(clamp(8px,2vw,32px),env(safe-area-inset-top)) max(clamp(8px,2vw,32px),env(safe-area-inset-right)) max(clamp(8px,2vw,32px),env(safe-area-inset-bottom)) max(clamp(8px,2vw,32px),env(safe-area-inset-left))}
@@ -80,7 +81,7 @@
   .start-line {background-position:35% center}
   .race-logo {font-size:clamp(50px,13vw,82px)}
   /* Under the logo, which takes the full width here. */
-  #lobby[data-view="main"]:not(.garage-open) .paddock-info {top:calc(2.4svh + 1.54*clamp(50px,13vw,82px) + 42px);max-width:calc(100vw - 24px)}
+  #lobby[data-view="main"]:not(.garage-open) .paddock-info {top:calc(var(--trip,0px) + 2.4svh + 1.54*clamp(50px,13vw,82px) + 42px);max-width:calc(100vw - 24px)}
   .race-setup {gap:8px}
   .race-setup header span {display:none}
   .setup-body {grid-template-columns:minmax(0,48%) minmax(0,1fr);gap:3px}
@@ -102,7 +103,7 @@
 }
 /* Every phone held sideways. The first iPhone SE is the narrowest, with 568 pixels. */
 @media(max-height:520px) and (min-width:560px){
-  .race-setup {min-height:0;height:100svh;padding-block:5px max(5px,env(safe-area-inset-bottom));gap:4px}
+  .race-setup {min-height:0;height:calc(100svh - var(--trip,0px));padding-block:5px max(5px,env(safe-area-inset-bottom));gap:4px}
   .race-setup header h2 {font-size:28px}
   .race-setup footer {padding:3px 0 0}
   .race-setup footer button {min-height:44px;font-size:20px}
@@ -183,7 +184,7 @@
   .start-actions p {margin-bottom:6px;font-size:13px}
   .start-actions nav {display:flex}
   .start-actions nav button {font-size:clamp(16px,3vw,30px)}
-  #lobby[data-view="main"]:not(.garage-open) .paddock-info {top:max(12px,env(safe-area-inset-top));max-width:50vw}
+  #lobby[data-view="main"]:not(.garage-open) .paddock-info {top:calc(var(--trip,0px) + max(12px,env(safe-area-inset-top)));max-width:50vw}
 }
 /* Upright, the garage is longer than the screen: its buttons stay at the bottom edge. */
 @media(max-width:680px) and (orientation:portrait){
@@ -220,7 +221,7 @@
 
 .start-actions nav button:hover:not(:focus),.timing-rows button:hover:not(:focus) {background:#26383f;color:var(--paper)}
 @media(min-height:600px) and (min-width:680px){
-  #overlay.timing .panel {min-height:84svh;display:flex;flex-direction:column}
+  #overlay.timing .panel {min-height:min(84svh,100%);display:flex;flex-direction:column}
   #overlay.timing .timing-rows {flex:1;align-content:space-evenly}
   #overlay.timing .timing-rows button,#overlay.timing .timing-rows .setting-row {min-height:clamp(52px,8.2svh,86px)}
 }

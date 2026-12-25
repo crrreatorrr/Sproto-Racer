@@ -6,7 +6,7 @@
   padding:var(--above) max(var(--edge),env(safe-area-inset-right)) var(--below) max(var(--edge),env(safe-area-inset-left));
 }
 /* The panel scrolls inside itself, and never past the notch or the home bar. */
-#overlay[data-panel]:has(.items-screen) .panel {max-height:calc(100dvh - var(--above) - var(--below));overflow:hidden auto;overscroll-behavior:contain}
+#overlay[data-panel]:has(.items-screen) .panel {max-height:calc(100dvh - var(--trip,0px) - var(--above) - var(--below));overflow:hidden auto;overscroll-behavior:contain}
 #overlay[data-panel]:has(.items-screen) .panel h2 {margin:0 0 14px;overflow-wrap:anywhere}
 /* This panel is often longer than the screen, and the bolts of the board would scroll with the list. */
 #overlay[data-panel]:has(.items-screen) .panel::before,#overlay[data-panel]:has(.items-screen) .panel::after {display:none}
